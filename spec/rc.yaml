@@ -1,0 +1,166 @@
+# Apex RC: 1:10 RC prototype of the Apex GT. Units/frames: ADR 0001 (SI, ISO 8855, origin = ground below
+# the front axle centre, hardpoints for the LEFT side). MODELLED until built and measured.
+# Datasheet numbers cite their source; "typ." = typical value for the class, to be confirmed on the bench.
+
+meta:
+  name: Apex RC
+  scale: 0.1                   # outside (body, wheelbase, track) is 1:10 of spec/car.yaml
+  status: modelled
+  spec_version: 1
+
+dimensions:
+  wheelbase: 0.245
+  track_front: 0.152
+  track_rear: 0.153
+  body_length: 0.405
+  body_width: 0.178
+  body_height: 0.124
+  ground_clearance: 0.006      # static, chassis plate underside
+  chassis_plate_thickness: 0.004
+
+mass:
+  target_total: 1.45           # kg ready to run incl. battery and body (CAD mass report compares)
+  front_share: 0.48
+  cg_height: 0.030
+  inertia_zz: 0.0080           # kg m^2 (estimate; CAD massprops replaces it)
+  unsprung_each: 0.060
+
+wheels:
+  diameter: 0.065              # standard 1:10 touring wheel + tyre, 12 mm hex
+  width: 0.026
+  hex: 0.012
+  rim_offset: 0.0
+  tyre: rubber touring, foam insert
+  # Magic Formula, rubber on carpet / smooth concrete (typ., to be fitted from a bench test)
+  mf_lateral: {B: 8.0, C: 1.35, D: 0.95, E: -0.5}
+  mf_longitudinal: {B: 10.0, C: 1.60, D: 1.00, E: 0.0}
+  rolling_resistance: 0.025
+
+powertrain:
+  layout: motor front-mid longitudinal (where the full car's engine sits) -> spur/pinion -> centre propshaft -> rear bevel gear diff
+  motor:
+    type: 540 brushed, 27T class
+    kv_rpm_per_v: 2200.0       # typ. 540 27T: ~16 000 rpm no-load at 7.2 V
+    resistance_ohm: 0.14       # terminal incl. brushes (typ.)
+    no_load_current: 1.6       # A at 7.2 V (typ.)
+    inertia: 4.5e-6            # kg m^2 armature (typ.)
+    can_diameter: 0.0358
+    can_length: 0.050
+    shaft_diameter: 0.00317
+    mount_holes_pcd: 0.025     # 2 x M3 on 25 mm
+    mass: 0.160
+  pinion_teeth: 30
+  spur_teeth: 70
+  gear_module: 0.0006          # 0.6 module (32 dp metric)
+  diff_ratio: 2.67             # 1:10 shaft-drive rear bevel diff (40/15), gear diff
+  driveline_efficiency: 0.85
+  battery:
+    chemistry: LiPo 2S hardcase shorty
+    cells: 2
+    capacity_mah: 3300         # fitted pack
+    capacity_mah_worst: 2200   # runtime target uses this
+    dims: [0.096, 0.047, 0.025]
+    internal_resistance_ohm: 0.012   # pack, typ. 50C shorty
+    connector: XT60
+    mass: 0.170
+    cutoff_v_per_cell: 3.4
+
+steering:
+  servo: standard size metal-gear (MG996R class)
+  servo_body: [0.0405, 0.0200, 0.0380]
+  servo_mount_hole_spacing: [0.0490, 0.0100]
+  servo_torque_nm_6v: 1.08     # 11 kg cm @ 6 V (MG996R class datasheet, typ.)
+  servo_speed_s_per_60deg: 0.14
+  servo_supply_v: 6.0
+  max_road_wheel_angle_deg: 30.0
+  ackermann_percent: 60
+  linkage: bellcrank + drag link + tie rods (servo saver)
+
+suspension:
+  # Double wishbone, coil-over on the lower arm, M3 ball studs / 3 mm hinge pins. Initial values = car x 0.1;
+  # owned by sim/kinematics.py (adjust for 65 mm wheels, 6 mm clearance and M3 hardware).
+  front:
+    wheel_centre:    [ 0.000, 0.0760, 0.0325]
+    lca_front_inner: [ 0.020, 0.0280, 0.0140]
+    lca_rear_inner:  [-0.020, 0.0280, 0.0150]
+    lca_outer:       [ 0.000, 0.0705, 0.0160]
+    uca_front_inner: [ 0.012, 0.0380, 0.0440]
+    uca_rear_inner:  [-0.014, 0.0380, 0.0445]
+    uca_outer:       [-0.0012, 0.0665, 0.0520]
+    tie_rod_inner:   [ 0.013, 0.0300, 0.0220]
+    tie_rod_outer:   [ 0.013, 0.0700, 0.0215]
+    damper_lower:    [ 0.000, 0.0610, 0.0185]
+    damper_upper:    [ 0.002, 0.0520, 0.0640]
+    static_camber_deg: -1.0
+    static_toe_deg: 0.0
+    spring_rate: 1200.0        # N/m at the spring (typ. 1:10 touring)
+    damper_c: 8.0              # N s/m oil damper (typ.)
+    travel_bump: 0.006
+    travel_droop: 0.006
+  rear:
+    wheel_centre:    [-0.245, 0.0765, 0.0325]
+    lca_front_inner: [-0.225, 0.0300, 0.0140]
+    lca_rear_inner:  [-0.265, 0.0300, 0.0150]
+    lca_outer:       [-0.245, 0.0705, 0.0160]
+    uca_front_inner: [-0.232, 0.0400, 0.0445]
+    uca_rear_inner:  [-0.260, 0.0400, 0.0450]
+    uca_outer:       [-0.246, 0.0670, 0.0525]
+    toe_link_inner:  [-0.262, 0.0320, 0.0235]
+    toe_link_outer:  [-0.260, 0.0700, 0.0220]
+    damper_lower:    [-0.245, 0.0610, 0.0185]
+    damper_upper:    [-0.247, 0.0520, 0.0650]
+    static_camber_deg: -1.5
+    static_toe_deg: 1.0
+    spring_rate: 1000.0
+    damper_c: 8.0
+    travel_bump: 0.006
+    travel_droop: 0.006
+
+print:
+  material: PETG
+  E: 2.1e+9
+  tensile_strength: 50.0e+6    # MPa-range for PETG along layers; across layers use 0.6x
+  interlayer_factor: 0.6
+  density: 1270.0
+  printer_bed: [0.220, 0.220]  # common hobby printer (Ender-3 class)
+  min_wall: 0.0012
+  hardware: M3 socket head, M3 ball studs, 3 mm steel hinge pins, 5x10x4 and 10x15x4 bearings
+
+electronics:
+  board_outline: [0.070, 0.050]          # m, main board
+  board_thickness: 0.0016
+  board_holes: {dia: 0.0032, inset: 0.0035}   # 4 x M3 at the corners
+  board_max_component_height_top: 0.012
+  board_max_component_height_bottom: 0.003
+  mcu: ESP32-S3-WROOM-1-N8R2
+  gate_driver: DRV8701
+  mosfets: 4 x N-ch 30 V, <= 2 mohm, PowerPAK SO-8 / SON5x6
+  current_limit_a: 30.0                  # continuous, firmware + DRV8701 chopping
+  peak_current_a: 60.0
+  servo_supply: 6.0 V, 3 A buck
+  logic_supply: 3.3 V
+  imu: ICM-42688-P
+  wheel_speed: hall sensor + 2 magnets on the spur gear
+  lights: 2 white head, 2 red tail (scale lights), status RGB
+  connectors: XT60 pads, motor 2 x 4 mm bullet pads, servo 3-pin 2.54, USB-C, SWD-less (USB-JTAG on S3)
+  pwm_frequency_hz: 20000
+
+control:
+  link: BLE gamepad (Bluepad32), Xbox Series controller
+  control_rate_hz: 500
+  failsafe_timeout_s: 0.25
+  steering_expo: 0.3
+  traction_slip_target: 0.10
+  yaw_gain: 0.5
+
+targets:            # PLAN.md sec. 4, never loosened silently
+  top_speed_kmh_min: 25.0
+  runtime_min_min: 12.0
+  mosfet_tj_max_c: 100.0
+  servo_torque_margin_min: 2.0
+  arm_sf_min: 2.0
+  drop_g: 5.0
+  failsafe_stop_s_max: 0.5
+  tc_slip_max: 0.15
+  tc_mu: 0.4
+  yaw_overshoot_reduction_min: 0.5

@@ -1,0 +1,166 @@
+# Apex GT: full-size 2-seat front-mid-engine RWD coupe. MODELLED, not a copy of any production car.
+# Units and frames: ADR 0001 (SI, ISO 8855 x fwd / y left / z up, origin = ground below front axle centre,
+# hardpoints for the LEFT side). Exponents carry an explicit sign.
+#
+# Sources for typical values:
+#   [Gil]   T. D. Gillespie, "Fundamentals of Vehicle Dynamics", SAE 1992.
+#   [M&M]   W. F. Milliken, D. L. Milliken, "Race Car Vehicle Dynamics", SAE 1995.
+#   [Pac]   H. B. Pacejka, "Tire and Vehicle Dynamics", 3rd ed., 2012 (Magic Formula).
+#   [ETRTO] tyre dimensions from the size code (rim + 2 x section x aspect).
+#   [RL]    Ashtonantony28/redline-engine (engine CAD, WOT curve spec/data/redline_wot.csv, all modelled).
+
+meta:
+  name: Apex GT
+  status: modelled
+  spec_version: 1
+
+dimensions:
+  overall_length: 4.05
+  overall_width: 1.78          # body, excluding mirrors
+  overall_height: 1.24
+  wheelbase: 2.45
+  track_front: 1.52            # contact-patch centre to centre
+  track_rear: 1.53
+  front_overhang: 0.82         # body nose ahead of the front axle
+  ground_clearance: 0.120      # static, lowest chassis point (excluding splitter)
+  seating: 2
+
+mass:
+  curb: 1080.0                 # kg, fluids + 90 % fuel, no driver (target; CAD mass report compares)
+  driver: 75.0
+  front_share: 0.52            # static curb weight share on the front axle
+  cg_height: 0.46              # m, curb
+  inertia_zz: 1650.0           # kg m^2, yaw (k ~ 1.2 m radius of gyration, sports car range [M&M] ch. 4)
+  inertia_xx: 380.0            # kg m^2, roll
+  inertia_yy: 1600.0           # kg m^2, pitch
+  unsprung_front_each: 38.0    # kg per corner incl. wheel, tyre, upright, brake, half the arms
+  unsprung_rear_each: 42.0
+
+tyres:
+  front: {size: 205/45R17, section: 0.205, aspect: 0.45, rim_in: 17, rim_width_in: 7.5}
+  rear:  {size: 225/45R17, section: 0.225, aspect: 0.45, rim_in: 17, rim_width_in: 8.0}
+  rolling_radius_factor: 0.97  # dynamic / unloaded radius [ETRTO]
+  pressure_bar: 2.2
+  # Magic Formula (simplified, combined-slip by friction ellipse), dry asphalt, typical UHP summer tyre [Pac] ch. 4
+  mf_lateral: {B: 10.0, C: 1.30, D: 1.05, E: -0.6}    # D = peak mu at nominal load
+  mf_longitudinal: {B: 12.0, C: 1.65, D: 1.10, E: 0.0}
+  load_sensitivity: -0.10      # d(mu)/d(Fz/Fz0 - 1)
+  nominal_load: 2800.0         # N
+  relaxation_length: 0.45      # m
+  rolling_resistance: 0.011
+
+aero:
+  drag_coefficient: 0.32
+  frontal_area: 1.85
+  lift_coefficient_front: 0.02  # small lift; no wing
+  lift_coefficient_rear: 0.04
+  air_density: 1.20
+
+powertrain:
+  engine: redline-2.0-NA       # [RL] 109 kW @ 6500, 200 Nm @ 4500 (modelled)
+  wot_curve: data/redline_wot.csv
+  redline_rpm: 7000
+  idle_rpm: 850
+  engine_inertia: 0.16         # kg m^2 incl. flywheel
+  layout: front-mid longitudinal, RWD
+  gear_ratios: [3.36, 2.10, 1.49, 1.15, 0.92, 0.76]
+  final_drive: 4.10
+  differential: torsen-type LSD, torque bias ratio 2.5
+  driveline_efficiency: 0.91
+  shift_time: 0.25             # s, torque interruption (manual, quick shift)
+  engine_position_x: -0.55     # m, crank centre-line front face of block behind the front axle (front-mid)
+  engine_crank_z: 0.36         # m, crank centre height
+  engine_mass: 118.0           # kg dressed (incl. manifolds, alternator)
+  gearbox_mass: 38.0
+
+brakes:
+  front_disc_diameter: 0.300
+  rear_disc_diameter: 0.280
+  front_bias: 0.66
+  max_decel_g: 1.15
+
+steering:
+  type: rack-and-pinion, rack ahead of the front axle
+  overall_ratio: 14.0          # steering-wheel angle / mean road-wheel angle on centre
+  max_road_wheel_angle_deg: 36.0
+  ackermann_percent: 60
+  steering_wheel_diameter: 0.350
+  lock_to_lock_turns: 2.6
+
+suspension:
+  # Double wishbone all round, coil-over damper on the lower wishbone. Hardpoints (m, left side) are
+  # owned by sim/kinematics.py and tuned to the targets in `targets`. Initial values 2026-12-02.
+  front:
+    wheel_centre:        [ 0.000, 0.760, 0.299]
+    lca_front_inner:     [ 0.200, 0.280, 0.140]
+    lca_rear_inner:      [-0.200, 0.280, 0.150]
+    lca_outer:           [ 0.000, 0.705, 0.140]
+    uca_front_inner:     [ 0.120, 0.380, 0.420]
+    uca_rear_inner:      [-0.140, 0.380, 0.425]
+    uca_outer:           [-0.012, 0.665, 0.500]
+    tie_rod_inner:       [ 0.130, 0.300, 0.205]
+    tie_rod_outer:       [ 0.130, 0.700, 0.195]
+    damper_lower:        [ 0.000, 0.610, 0.165]
+    damper_upper:        [ 0.020, 0.520, 0.600]
+    static_camber_deg: -1.5
+    static_toe_deg: 0.0
+    spring_rate: 45000.0       # N/m at the spring
+    damper_c_bump: 3500.0      # N s/m at the damper, linear
+    damper_c_rebound: 6000.0
+    antiroll_bar_rate: 18000.0 # N/m equivalent at the wheel, per axle
+    travel_bump: 0.050
+    travel_droop: 0.050
+  rear:
+    wheel_centre:        [-2.450, 0.765, 0.308]
+    lca_front_inner:     [-2.250, 0.300, 0.140]
+    lca_rear_inner:      [-2.650, 0.300, 0.150]
+    lca_outer:           [-2.450, 0.705, 0.145]
+    uca_front_inner:     [-2.320, 0.400, 0.430]
+    uca_rear_inner:      [-2.600, 0.400, 0.435]
+    uca_outer:           [-2.460, 0.670, 0.505]
+    toe_link_inner:      [-2.620, 0.320, 0.215]
+    toe_link_outer:      [-2.600, 0.700, 0.200]
+    damper_lower:        [-2.450, 0.610, 0.170]
+    damper_upper:        [-2.470, 0.520, 0.610]
+    static_camber_deg: -1.8
+    static_toe_deg: 0.15
+    spring_rate: 55000.0
+    damper_c_bump: 4000.0
+    damper_c_rebound: 7000.0
+    antiroll_bar_rate: 12000.0
+    travel_bump: 0.050
+    travel_droop: 0.050
+
+chassis:
+  type: tubular spaceframe + composite (GFRP/CFRP) body panels
+  tube_material: {name: 4130 normalised, E: 205.0e+9, G: 80.0e+9, yield: 435.0e+6, density: 7850.0}
+  main_tube: {od: 0.0381, wall: 0.0016}      # 1.5 x 0.065 in, main rails, roll structure
+  secondary_tube: {od: 0.0254, wall: 0.00124} # 1.0 x 0.049 in, bracing
+  roll_hoop_tube: {od: 0.0445, wall: 0.0024}
+  target_torsion_knm_per_deg: 12.0
+  load_cases_g: {bump: 3.0, cornering: 1.2, braking: 1.2, combined_corner_brake: [0.9, 0.9]}
+
+body:
+  style: low fastback coupe, short front-mid nose, cab-forward glasshouse, rounded tail with ducktail
+  panel_thickness: 0.0025
+  windscreen_rake_deg: 62      # from vertical
+  door_count: 2
+
+interior:
+  seat_hip_point: [-1.30, 0.36, 0.30]    # left (driver) H-point, LHD
+  steering_wheel_centre: [-0.92, 0.36, 0.72]
+  steering_column_angle_deg: 22          # from horizontal
+  pedal_heel_point: [-0.38, 0.36, 0.17]
+
+targets:            # PLAN.md sec. 4, never loosened silently
+  accel_0_100_s_max: 7.5
+  top_speed_kmh_min: 200
+  brake_100_0_m_max: 38.0
+  skidpad_g_min: 0.95
+  understeer_gradient_deg_per_g: [0.5, 2.5]
+  torsion_knm_per_deg_min: 12.0
+  roll_centre_front_m: [0.020, 0.080]
+  roll_centre_rear_m: [0.040, 0.110]
+  bump_steer_deg_max: 0.15     # over +-50 mm
+  camber_gain_deg_per_25mm: [-1.2, -0.3]
+  turning_circle_m_max: 11.0

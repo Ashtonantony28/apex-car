@@ -1,0 +1,6 @@
+out/
+__pycache__/
+*.pyc
+build/
+.pytest_cache/
+rc/ecad/**/build/
