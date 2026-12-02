@@ -1,0 +1,111 @@
+# Apex RC firmware tuning: firmware-only constants that are NOT vehicle facts (those live in spec/rc.yaml)
+# and NOT board facts (those live in rc/ecad/io_map.yaml). gen_params.py turns all three into core/params.hpp.
+# Units follow ADR 0001 (SI; key suffix names the unit otherwise). Every value is a starting point for the
+# bench, chosen as stated in the comment; changing one is a reviewed change (re-run gen_params + tests + SIL).
+
+input:
+  stick_deadband: 0.06          # Xbox Series stick centre wander is ~3-5 % of full scale
+  trigger_deadband: 0.04        # trigger rest noise ~1 %; 4 % keeps "neutral" robust for arming
+  throttle_rate_per_s: 8.0      # full throttle in 125 ms: softens launches, still feels direct
+  steer_rate_per_s: 12.0        # stick slew; the servo itself needs 0.14 s/60 deg
+  reverse_scale: 0.6            # reverse duty = 60 % of the stick (hobby ESC "reverse speed")
+
+esc:
+  stop_speed_mps: 0.15          # below this (wheel AND estimate) the car counts as stopped
+  stop_hold_s: 0.15             # ... for this long
+  drag_brake: 0.0               # drag-brake duty applied at neutral while rolling (0 = off, hobby default)
+
+current:
+  peak_time_s: 2.0              # I^2t budget: peak_current_a may be held for this long from cold
+  budget_recover_frac: 0.5      # after the budget is spent, peak is allowed again once it refills to this
+  loop_gain: 0.5                # current-controller gain g (geometric convergence rate 1 - g per step, stable < 2)
+  bemf_min_current_a: 0.5       # back-EMF observer needs current above this (SO resolution at small duty)
+  min_sense_duty: 0.08          # below this duty the averaged shunt reading is too small to divide by duty
+  sense_tau_s: 0.002            # motor-current estimate low-pass
+  hw_chop_margin: 0.95          # i >= margin * I_chop -> DRV8701 is chopping; freeze the trim integrator
+  brake_current_frac: 1.0       # brake (and failsafe active-brake) current limit as a fraction of the drive limit
+
+estimator:                      # speed estimator (docs/FIRMWARE.md "Speed estimator")
+  k_wheel_nonslip_per_s: 8.0    # pull toward rear wheel speed when the rear wheel is not slipping
+  k_wheel_slip_per_s: 0.15      # weak pull while slipping (bounds IMU drift without following wheelspin)
+  k_bias_per_s2: 6.0            # accelerometer bias learning gain (non-slip phases only); loop poles -0.84, -7.2 /s
+  bias_innov_max_mps: 0.3       # learn the bias only from innovations smaller than this (transients are not bias)
+  bias_max_mps2: 1.0            # |bias| clamp (ICM-42688-P offset is +-20 mg typ; 1 m/s^2 ~ 100 mg)
+  nonslip_slip_max: 0.04        # |slip| below this counts as rolling
+  nonslip_accel_max_mps2: 2.0   # |wheel accel - body accel| below this counts as rolling
+  zupt_hold_s: 0.3              # wheel at 0 and |accel| small for this long -> speed = 0 (zero-velocity update)
+  zupt_accel_max_mps2: 0.5
+  slip_speed_floor_mps: 1.0     # slip denominator floor: finite at launch, hall lag (~0.06 m/s at 4 m/s^2) < target
+  hall_window_s: 0.004          # min time between edge groups for a period measurement
+  hall_timeout_s: 0.4           # no edge for this long -> wheel speed 0
+  wheel_accel_tau_s: 0.02
+  fusion_tau_s: 0.15            # hall corrects the back-EMF wheel speed with this time constant (R drift, etc.)
+
+traction:                       # output: drive-current target = scale x peak_current_a (torque limit)
+  kp: 0.8                       # torque cut per unit slip error (SIL sweep: 1.5 limit-cycles at ~15 Hz)
+  ki_per_s: 15.0                # integral, per unit slip error per second
+  min_current_a: 2.0            # floor of the TC current target (keeps the motor turning against friction)
+  min_speed_mps: 0.0            # active from standstill (slip uses the floor above)
+  release_rate_per_s: 4.0       # the cut releases at most this fast once slip is back under target
+  brake_slip_enable: true       # same loop limits lock-up under braking (rear wheel slower than the car)
+
+yaw:
+  deadband_rad_s: 0.08          # yaw-rate excess tolerated before acting (gyro noise + model error)
+  min_speed_mps: 1.0            # below this the bicycle reference is meaningless
+  max_countersteer_frac: 0.5    # counter-steer authority as a fraction of max road-wheel angle
+  throttle_cut_per_rad_s: 1.5   # throttle scale reduction per rad/s of yaw excess
+  ref_tau_s: 0.0                # optional reference lag (0 = static bicycle reference)
+
+failsafe:
+  brake_duty: 0.8               # link loss: short-brake duty while rolling
+  active_brake_below_mps: 2.0   # below this the short brake is weak (E/R falls with speed): plug-brake
+  active_brake_max_duty: 1.0    # plug-brake duty ceiling (the current controller sets the real duty)
+  active_brake_current_frac: 0.8  # plug-brake current = this x the rear-axle traction-limit current (no lock-up)
+  active_brake_end_mps: 0.3     # plug braking ends here (IMU-based estimate): never drive the car backwards
+  arm_neutral_hold_s: 0.3       # throttle must be neutral this long after link-up before arming
+  imu_timeout_s: 0.02           # IMU sample older than this = stale (10 samples at 500 Hz)
+  imu_fault_derate: 0.5         # limp mode without IMU (no TC / yaw control)
+  ntc_fault_derate: 0.5         # limp mode when a temperature sensor reads open/short
+  mosfet_derate_start_c: 80.0   # board NTC next to the FETs; Tj ~ NTC + few C at 30 A (sim/ thermal), target 100 C
+  mosfet_cut_c: 95.0
+  motor_derate_start_c: 80.0    # 540 can: enamel class ~130 C, magnets weaken past ~100 C
+  motor_cut_c: 100.0
+  temp_hysteresis_c: 10.0       # a cut clears once the sensor is this far below the cut temperature
+  derate_floor: 0.25            # derates scale throttle down to this before the cut
+  batt_derate_margin_v_per_cell: 0.15  # derate from (cutoff + margin) x cells down to cutoff x cells
+  batt_sag_tau_s: 1.5           # IR-compensated pack voltage low-pass (rides through acceleration sag)
+  batt_cutoff_confirm_s: 1.0    # filtered voltage below cutoff this long -> latched cutoff
+  batt_derate_floor: 0.3
+  adc_min_counts: 16            # ADC reading at/below this or at/above max - this = open/short/saturated
+  vbatt_min_plausible_v: 3.0    # below this the divider/battery reading is implausible (not a pack)
+
+lights:
+  indicator_threshold: 0.35     # |steer| above this blinks the indicator on that side
+  blink_hz: 1.5
+  tail_dim: 0.25                # tail-light duty when not braking
+  head_dim: 1.0
+
+telemetry:
+  rate_hz: 50
+
+servo:                          # MG996R-class servo calibration (bench-check centre and direction on the car)
+  frame_hz: 50                  # analog MG996R class: 50 Hz is the safe frame rate (spec range 50-333 Hz)
+  centre_us: 1500.0
+  us_per_rad: 636.62            # 1000 us per 90 deg (MG996R class: 500-2500 us ~ 180 deg); + = left. Bench-check
+  min_us: 1000.0                # io_map SERVO_PWM note: 1000-2000 us
+  max_us: 2000.0
+
+imu:                            # ICM-42688-P configuration chosen by the firmware (DS-000347 rev 1.8)
+  accel_full_scale_g: 16.0
+  gyro_full_scale_dps: 2000.0
+  odr_hz: 1000                  # >= 2x control rate; the sketch reads the latest sample each step
+  # chip axis -> vehicle axis (ISO 8855 x fwd, y left, z up): vehicle_x = sign * chip[axis]. Default: chip
+  # mounted with its x toward the nose and the pin-1 corner up (bench-check: tilt nose down -> ax > 0)
+  axis_vehicle_x: [0, 1]        # [chip axis index 0..2, sign]
+  axis_vehicle_y: [1, 1]
+  axis_vehicle_z: [2, 1]
+
+link:
+  report_timeout_note: "Bluepad32 delivers a report on every gamepad input change; Xbox Series pads over BLE also send periodic reports. Bench-check the report interval with the 'link' telemetry line before relying on the 250 ms failsafe."
+  tc_toggle_button: Y           # Xbox Y toggles traction control (rumble: 1 pulse on, 2 off)
+  yaw_toggle_button: X          # Xbox X toggles yaw control
