@@ -41,9 +41,13 @@ tyres:
   rear:  {size: 225/45R17, section: 0.225, aspect: 0.45, rim_in: 17, rim_width_in: 8.0}
   rolling_radius_factor: 0.97  # dynamic / unloaded radius [ETRTO]
   pressure_bar: 2.2
-  # Magic Formula (simplified, combined-slip by friction ellipse), dry asphalt, typical UHP summer tyre [Pac] ch. 4
-  mf_lateral: {B: 10.0, C: 1.30, D: 1.05, E: -0.6}    # D = peak mu at nominal load
-  mf_longitudinal: {B: 12.0, C: 1.65, D: 1.10, E: 0.0}
+  # Magic Formula (simplified, combined-slip by friction ellipse), dry asphalt [Pac] ch. 4.
+  # Tyre class: road-legal track-oriented summer tyre (treadwear ~200-240). Was a generic UHP tyre (D 1.05/1.10);
+  # changed 2026-12-02 because the 100-0 m target failed tyre-limited at 38.7 m: the fix is the tyre choice a
+  # light sports car of this kind would actually ship with, not a looser target. Peak mu ~1.1-1.2 is typical
+  # of this class on dry asphalt (published magazine skidpad 1.0-1.1 g and 100-0 ~33-36 m for ~1100 kg cars).
+  mf_lateral: {B: 10.0, C: 1.30, D: 1.10, E: -0.6}    # D = peak mu at nominal load
+  mf_longitudinal: {B: 12.0, C: 1.65, D: 1.18, E: 0.0}
   load_sensitivity: -0.10      # d(mu)/d(Fz/Fz0 - 1)
   nominal_load: 2800.0         # N
   relaxation_length: 0.45      # m
@@ -63,13 +67,18 @@ powertrain:
   idle_rpm: 850
   engine_inertia: 0.16         # kg m^2 incl. flywheel
   layout: front-mid longitudinal, RWD
-  gear_ratios: [3.36, 2.10, 1.49, 1.15, 0.92, 0.76]
+  gear_ratios: [3.15, 1.90, 1.42, 1.12, 0.92, 0.76]
+  # ^ changed by sim/performance.py 2026-12-02 (was [3.36, 2.10, 1.49, 1.15, 0.92, 0.76]): 2nd at 2.10 ran out of
+  #   revs at 94 km/h, so 0-100 needed two shifts (8.05 s modelled). 2nd = 1.90 reaches 103 km/h at the 6950 rpm
+  #   shift point (one shift); 1st = 3.15 is still traction-limited to ~45 km/h and closes the 1-2 gap; 3rd/4th
+  #   re-spaced evenly (steps 1.66, 1.34, 1.27, 1.22, 1.21). Top speed is unchanged (6th).
   final_drive: 4.10
   differential: torsen-type LSD, torque bias ratio 2.5
   driveline_efficiency: 0.91
   shift_time: 0.25             # s, torque interruption (manual, quick shift)
-  engine_position_x: -0.55     # m, crank centre-line front face of block behind the front axle (front-mid)
-  engine_crank_z: 0.36         # m, crank centre height
+  engine_position_x: -0.12     # m, block front face behind the front axle (front-mid). Was -0.55: the real Redline
+                               # plenum hit the steering wheel and the header reached the seat (car CAD, 2026-12-02)
+  engine_crank_z: 0.375        # m, crank centre height (0.36 put the header flange 13 mm below ground clearance)
   engine_mass: 118.0           # kg dressed (incl. manifolds, alternator)
   gearbox_mass: 38.0
 
@@ -91,17 +100,25 @@ suspension:
   # Double wishbone all round, coil-over damper on the lower wishbone. Hardpoints (m, left side) are
   # owned by sim/kinematics.py and tuned to the targets in `targets`. Initial values 2026-12-02.
   front:
-    wheel_centre:        [ 0.000, 0.760, 0.299]
-    lca_front_inner:     [ 0.200, 0.280, 0.140]
-    lca_rear_inner:      [-0.200, 0.280, 0.150]
-    lca_outer:           [ 0.000, 0.705, 0.140]
-    uca_front_inner:     [ 0.120, 0.380, 0.420]
-    uca_rear_inner:      [-0.140, 0.380, 0.425]
-    uca_outer:           [-0.012, 0.665, 0.500]
-    tie_rod_inner:       [ 0.130, 0.300, 0.205]
-    tie_rod_outer:       [ 0.130, 0.700, 0.195]
-    damper_lower:        [ 0.000, 0.610, 0.165]
-    damper_upper:        [ 0.020, 0.520, 0.600]
+    # Tuned by sim/kinematics.py 2026-12-02 (modelled). Why each point moved from the initial guess:
+    #  - wheel_centre y = track/2 - r*sin(camber) so the CONTACT PATCH sits on the 1.52 m track.
+    #  - ball joints moved inside the 17 in rim barrel (radius <= 0.17 m from the spin axis) and outboard:
+    #    KPI 5.8 deg, scrub radius 22 mm (was 47), caster 6.2 deg / trail 25 mm (was 1.9 deg / 5 mm).
+    #  - inner pivot heights: roll centre 50 mm, camber gain -0.65 deg / 25 mm (was 91 mm, -1.08).
+    #    LCA axis rises to the rear, UCA axis falls to the rear: 26 % anti-dive (was pro-dive).
+    #  - tie rod: inner ball on the bump-steer-free locus (was 1.17 deg / 50 mm, now < 0.02 deg);
+    #    outer ball outboard of the kingpin and rack moved back to x = 0.040 for ~55-60 % Ackermann.
+    wheel_centre:        [ 0.0000,  0.7520,  0.2990]
+    lca_front_inner:     [ 0.2000,  0.2800,  0.1435]
+    lca_rear_inner:      [-0.2000,  0.2800,  0.1575]
+    lca_outer:           [ 0.0080,  0.7220,  0.1500]
+    uca_front_inner:     [ 0.1200,  0.4000,  0.4330]
+    uca_rear_inner:      [-0.1400,  0.4000,  0.4210]
+    uca_outer:           [-0.0260,  0.6900,  0.4650]
+    tie_rod_inner:       [ 0.0400,  0.3020,  0.1930]
+    tie_rod_outer:       [ 0.1150,  0.7350,  0.2000]
+    damper_lower:        [ 0.0040,  0.6400,  0.1600]
+    damper_upper:        [ 0.0200,  0.5400,  0.6000]
     static_camber_deg: -1.5
     static_toe_deg: 0.0
     spring_rate: 45000.0       # N/m at the spring
@@ -111,20 +128,24 @@ suspension:
     travel_bump: 0.050
     travel_droop: 0.050
   rear:
-    wheel_centre:        [-2.450, 0.765, 0.308]
-    lca_front_inner:     [-2.250, 0.300, 0.140]
-    lca_rear_inner:      [-2.650, 0.300, 0.150]
-    lca_outer:           [-2.450, 0.705, 0.145]
-    uca_front_inner:     [-2.320, 0.400, 0.430]
-    uca_rear_inner:      [-2.600, 0.400, 0.435]
-    uca_outer:           [-2.460, 0.670, 0.505]
-    toe_link_inner:      [-2.620, 0.320, 0.215]
-    toe_link_outer:      [-2.600, 0.700, 0.200]
-    damper_lower:        [-2.450, 0.610, 0.170]
-    damper_upper:        [-2.470, 0.520, 0.610]
+    # Tuned by sim/kinematics.py 2026-12-02 (modelled): contact patch on the 1.53 m track; ball joints
+    # inside the rim; roll centre 75 mm, camber gain -0.75 deg / 25 mm (was 84 mm, -1.07); both arm axes
+    # rise to the front (3.7 deg) for ~32 % anti-squat (was pro-squat); toe-link inner ball on the
+    # bump-steer-free locus (was 1.5 deg / 50 mm, now < 0.01 deg).
+    wheel_centre:        [-2.4500,  0.7555,  0.3080]
+    lca_front_inner:     [-2.2500,  0.3000,  0.1765]
+    lca_rear_inner:      [-2.6500,  0.3000,  0.1505]
+    lca_outer:           [-2.4500,  0.7220,  0.1550]
+    uca_front_inner:     [-2.3200,  0.4100,  0.4400]
+    uca_rear_inner:      [-2.6000,  0.4100,  0.4240]
+    uca_outer:           [-2.4550,  0.6900,  0.4700]
+    toe_link_inner:      [-2.6000,  0.3165,  0.2025]
+    toe_link_outer:      [-2.5900,  0.7050,  0.2050]
+    damper_lower:        [-2.3650,  0.6100,  0.1680]   # moved 85 mm ahead of the axle onto the front leg of the LCA (was x -2.450, y 0.640):
+    damper_upper:        [-2.3650,  0.5300,  0.6100]   # the coil-over was in line with the CV half-shaft (CAD request); spring rate raised to keep the wheel rate
     static_camber_deg: -1.8
     static_toe_deg: 0.15
-    spring_rate: 55000.0
+    spring_rate: 65500.0       # was 55000: damper moved onto the LCA front leg (motion ratio 0.776 -> 0.711); 65.5 kN/m keeps the 33.1 kN/m wheel rate
     damper_c_bump: 4000.0
     damper_c_rebound: 7000.0
     antiroll_bar_rate: 12000.0
@@ -146,11 +167,11 @@ body:
   windscreen_rake_deg: 62      # from vertical
   door_count: 2
 
-interior:
-  seat_hip_point: [-1.30, 0.36, 0.30]    # left (driver) H-point, LHD
-  steering_wheel_centre: [-0.92, 0.36, 0.72]
+interior:                    # cabin moved 0.20 m rearward with the engine move (2026-12-02)
+  seat_hip_point: [-1.50, 0.36, 0.30]    # left (driver) H-point, LHD
+  steering_wheel_centre: [-1.12, 0.36, 0.72]
   steering_column_angle_deg: 22          # from horizontal
-  pedal_heel_point: [-0.38, 0.36, 0.17]
+  pedal_heel_point: [-0.58, 0.36, 0.17]
 
 targets:            # PLAN.md sec. 4, never loosened silently
   accel_0_100_s_max: 7.5
@@ -164,3 +185,35 @@ targets:            # PLAN.md sec. 4, never loosened silently
   bump_steer_deg_max: 0.15     # over +-50 mm
   camber_gain_deg_per_25mm: [-1.2, -0.3]
   turning_circle_m_max: 11.0
+
+sim:   # model-only parameters, owned by the simulation workstream (sim/). All typical values, MODELLED.
+  wheel_inertia_front: 1.10     # kg m^2 per corner: 17 in wheel + tyre + disc + hub (~20 kg at k ~ 0.235 m), estimate
+  wheel_inertia_rear: 1.30      # + half-shaft and wider tyre
+  load_transfer_lag_s: 0.08     # first-order lag on load transfer, ~ the 2 Hz roll/pitch mode [M&M] ch. 18
+  low_speed_blend: 1.0          # m/s, slip denominators are clamped below this speed (numerical)
+  pneumatic_trail: 0.035        # m at small slip, falls linearly to 0 at the force peak [Pac] ch. 1, [Gil] fig. 10.17
+  steering_stiffness: 20000.0   # N m/rad, both road wheels about the kingpins vs a fixed steering wheel
+                                # (column + rack + mounts), typ. 15-30 kN m/rad -> compliance understeer [Gil] ch. 6 eq. 6-40
+  steering_compliance_lag_s: 0.02
+  brake_rise_time: 0.15         # s, pedal/hydraulic build-up to full pressure (typ. 0.1-0.2 s)
+  abs_slip_target: 0.11         # ABS holds each wheel near the longitudinal peak slip
+  launch_rpm: 4500              # clutch-slip launch at peak torque
+  traction_slip_target: 0.11    # driver / TC modulates throttle to this rear slip on launch
+  shift_rpm: 6950               # upshift just below the 7000 rpm limiter
+  driver_preview_s: 0.12        # s, lane-change driver: curvature feed-forward lead (covers steering + yaw lag)
+  driver_gain: 1.0              # rad/rad heading-error feedback
+  driver_lateral_gain: 0.05     # rad/m lateral-error feedback (car; x10 for the 1:10 RC)
+  dlc_early_m: 5.0              # the reference line starts each lane change this far before the lane ends
+  dlc_inset_m: 0.04             # and runs this far off the lane centres towards the next lane
+  lane_change_speed_kmh: 80.0   # ISO 3888-1 entry speed used for the report run
+  step_steer_speed_kmh: 100.0   # ISO 7401 step steer: speed and target steady-state lateral acceleration
+  step_steer_ay_g: 0.4
+  lsd_torque_bias_ratio: 2.5    # powertrain.differential (torsen-type), as a number for the model
+  lsd_lock_speed: 1.0           # rad/s wheel-speed difference over which the bias torque builds up (smooth tanh)
+  payload_cg:                   # structural load cases: where the lumped payload masses sit (estimates)
+    engine_cg_behind_front_face: 0.30   # m, engine + gearbox CG behind the block front face
+    engine_cg_above_crank: 0.10         # m, I4 CG above the crank axis
+    occupant_cg_above_hip: 0.20         # m, seated occupant CG above the H-point
+    mount_max_z: 0.30                   # m, payload outriggers pick up frame nodes below this height (floor / mounts)
+  skidpad_radius: 30.0          # m (constant-radius test, ISO 4138 style)
+

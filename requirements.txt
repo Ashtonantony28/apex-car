@@ -5,3 +5,4 @@ pyyaml
 matplotlib
 trimesh
 pytest
+pyserial          # esptool (ESP32-S3 firmware build: rc/firmware/build.sh)

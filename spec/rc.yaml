@@ -77,20 +77,34 @@ steering:
   linkage: bellcrank + drag link + tie rods (servo saver)
 
 suspension:
+  kinematic_targets:   # car targets scaled 1:10 (lengths /10, angles kept); owned by sim/kinematics.py
+    roll_centre_front_m: [0.002, 0.008]
+    roll_centre_rear_m: [0.004, 0.011]
+    bump_steer_deg_max: 0.15           # over the full +-6 mm travel
+    camber_gain_deg_per_25mm: [-1.2, -0.3]   # per camber_gain_ref_travel (2.5 mm = 25 mm / 10)
+    camber_gain_ref_travel: 0.0025
+    turning_circle_m_max: 1.2          # kerb to kerb at 30 deg mean lock (car 11.0 m / 10, plus 0.1 m: the
+                                       # car reaches 36 deg; a servo-saver linkage is limited to 30 deg)
   # Double wishbone, coil-over on the lower arm, M3 ball studs / 3 mm hinge pins. Initial values = car x 0.1;
   # owned by sim/kinematics.py (adjust for 65 mm wheels, 6 mm clearance and M3 hardware).
   front:
-    wheel_centre:    [ 0.000, 0.0760, 0.0325]
-    lca_front_inner: [ 0.020, 0.0280, 0.0140]
-    lca_rear_inner:  [-0.020, 0.0280, 0.0150]
-    lca_outer:       [ 0.000, 0.0705, 0.0160]
-    uca_front_inner: [ 0.012, 0.0380, 0.0440]
-    uca_rear_inner:  [-0.014, 0.0380, 0.0445]
-    uca_outer:       [-0.0012, 0.0665, 0.0520]
-    tie_rod_inner:   [ 0.013, 0.0300, 0.0220]
-    tie_rod_outer:   [ 0.013, 0.0700, 0.0215]
-    damper_lower:    [ 0.000, 0.0610, 0.0185]
-    damper_upper:    [ 0.002, 0.0520, 0.0640]
+    # Tuned by sim/kinematics.py 2026-12-02 (modelled), not a plain x0.1 of the car: 65 mm wheels put the
+    # ball studs inside a ~48 mm rim, hinge pins sit ~5 mm above the 4 mm plate (6 mm clearance), arm
+    # axes level (simple to print). Roll centre 5 mm, camber gain -0.65 deg / 2.5 mm, bump steer (toe change)
+    # < 0.03 deg over +-6 mm, caster 4.9 deg, KPI 4.6 deg, scrub 4.8 mm, ~55-60 % Ackermann.
+    servo_arm_radius: 0.0120   # m, servo horn hole radius driving the drag link (standard horn, 2nd hole);
+                               # drag-link travel = r * sin(servo angle); full lock at ~33 deg of servo arm
+    wheel_centre:    [ 0.0000,  0.0754,  0.0325]
+    lca_front_inner: [ 0.0200,  0.0260,  0.0152]
+    lca_rear_inner:  [-0.0200,  0.0260,  0.0152]
+    lca_outer:       [ 0.0010,  0.0700,  0.0150]
+    uca_front_inner: [ 0.0120,  0.0380,  0.0457]
+    uca_rear_inner:  [-0.0140,  0.0380,  0.0457]
+    uca_outer:       [-0.0020,  0.0672,  0.0500]
+    tie_rod_inner:   [ 0.0070,  0.0320,  0.0222]
+    tie_rod_outer:   [ 0.0140,  0.0720,  0.0235]
+    damper_lower:    [ 0.0005,  0.0580,  0.0165]
+    damper_upper:    [ 0.0005,  0.0460,  0.0620]
     static_camber_deg: -1.0
     static_toe_deg: 0.0
     spring_rate: 1200.0        # N/m at the spring (typ. 1:10 touring)
@@ -98,17 +112,19 @@ suspension:
     travel_bump: 0.006
     travel_droop: 0.006
   rear:
-    wheel_centre:    [-0.245, 0.0765, 0.0325]
-    lca_front_inner: [-0.225, 0.0300, 0.0140]
-    lca_rear_inner:  [-0.265, 0.0300, 0.0150]
-    lca_outer:       [-0.245, 0.0705, 0.0160]
-    uca_front_inner: [-0.232, 0.0400, 0.0445]
-    uca_rear_inner:  [-0.260, 0.0400, 0.0450]
-    uca_outer:       [-0.246, 0.0670, 0.0525]
-    toe_link_inner:  [-0.262, 0.0320, 0.0235]
-    toe_link_outer:  [-0.260, 0.0700, 0.0220]
-    damper_lower:    [-0.245, 0.0610, 0.0185]
-    damper_upper:    [-0.247, 0.0520, 0.0650]
+    # Tuned by sim/kinematics.py 2026-12-02 (modelled): roll centre 7.5 mm, camber gain -0.75 deg / 2.5 mm,
+    # bump steer < 0.03 deg over +-6 mm; fixed toe link behind the axle.
+    wheel_centre:    [-0.2450,  0.0757,  0.0325]
+    lca_front_inner: [-0.2250,  0.0280,  0.0161]
+    lca_rear_inner:  [-0.2650,  0.0280,  0.0161]
+    lca_outer:       [-0.2450,  0.0700,  0.0150]
+    uca_front_inner: [-0.2320,  0.0400,  0.0459]
+    uca_rear_inner:  [-0.2600,  0.0400,  0.0459]
+    uca_outer:       [-0.2455,  0.0675,  0.0500]
+    toe_link_inner:  [-0.2620,  0.0313,  0.0217]
+    toe_link_outer:  [-0.2600,  0.0690,  0.0220]
+    damper_lower:    [-0.2330,  0.0580,  0.0165]   # x moved 12 mm ahead of the axle (was -0.245): coil-over clears the dogbone (RC CAD request)
+    damper_upper:    [-0.2330,  0.0460,  0.0620]
     static_camber_deg: -1.5
     static_toe_deg: 1.0
     spring_rate: 1000.0
@@ -164,3 +180,43 @@ targets:            # PLAN.md sec. 4, never loosened silently
   tc_slip_max: 0.15
   tc_mu: 0.4
   yaw_overshoot_reduction_min: 0.5
+
+sim:   # model-only parameters, owned by the simulation workstream (sim/). Typical values, MODELLED, to be measured.
+  wheel_inertia: 2.0e-5         # kg m^2 per wheel + tyre (30 g at ~26 mm radius of gyration), estimate
+  wheel_mass: 0.030             # kg, wheel + tyre + insert
+  aero_cda: 0.010               # m^2, Cd*A: Cd ~0.45 x (0.178 x 0.124) frontal box
+  air_density: 1.20
+  load_transfer_lag_s: 0.03     # first-order lag on load transfer (stiff, short-travel chassis)
+  low_speed_blend: 0.30         # m/s, slip denominators are clamped below this speed (numerical)
+  motor_inductance: 1.0e-4      # H, 540 27T typ.; L/R < 1 ms so the plant treats the current as quasi-static
+  motor_thermal: {rth_c_per_w: 6.0, cth_j_per_c: 60.0}   # winding -> ambient with car airflow; 160 g motor, ~380 J/kg K
+  mosfet_defaults:              # used only when rc/ecad/parts.yaml is absent (keys mosfet.rds_on_ohm, mosfet.rth_ja_c_per_w)
+    rds_on_ohm: 0.002           # electronics.mosfets "<= 2 mohm" at 25 C
+    rth_ja_c_per_w: 40.0        # SON5x6 on 2 oz copper pour, datasheet-class value (1 in^2)
+  mosfet_cth_j_per_c: 0.40      # package + local copper lump (sets the ~15 s thermal time constant)
+  mosfet_rds_tempco_per_c: 0.004  # Rds_on rises ~0.4 %/K (silicon MOSFET, typ. datasheet curve)
+  mosfet_switch_time_s: 6.0e-8  # rise + fall with the DRV8701 gate drive (typ.)
+  ambient_c: 25.0
+  battery_ocv_v_per_cell: {soc: [0.0, 0.05, 0.2, 0.5, 0.8, 1.0], v: [3.30, 3.55, 3.70, 3.82, 4.02, 4.20]}  # LiPo typ. discharge curve
+  electronics_current_a: 0.35   # MCU + radio + IMU + lights + servo idle, from the pack
+  servo_time_constant_s: 0.02   # first-order lag in front of the datasheet slew-rate limit
+  servo_max_angle_deg: 60.0     # MG996R-class travel each side
+  imu_accel_noise_ms2: 0.05     # rms per sample at 500 Hz (ICM-42688-P: 70 ug/rtHz x sqrt(250 Hz) ~ 0.011; x5 for chassis vibration)
+  imu_gyro_noise_rad_s: 0.004   # rms per sample (2.8 mdps/rtHz x sqrt(250 Hz) ~ 0.0008; x5 for vibration)
+  carpet_mu: 1.0                # tyre friction scale on carpet (wheels.mf_* are for carpet)
+  mixed_cycle:                  # runtime drive cycle, repeated: [duration s, target speed / top speed, steer / full lock]
+    - [2.5, 0.90, 0.00]         # straight, near flat out            (corner speeds chosen for ~0.5-0.6 g on carpet;
+    - [1.0, 0.36, 0.00]         # brake in a straight line            the car is rear-brake only, so it brakes before turning)
+    - [1.6, 0.36, 0.25]         # corner, R ~1.9 m
+    - [1.5, 0.65, -0.08]        # sweeper, R ~6 m
+    - [0.9, 0.22, 0.00]         # brake in a straight line
+    - [1.2, 0.22, 0.50]         # hairpin, R ~0.9 m
+    - [1.3, 0.00, 0.00]         # stop
+  cycle_speed_gain: 1.2         # duty per (m/s) of speed error: the runtime cycle's proportional driver
+  topspeed_soc: 0.5             # state of charge at which the top-speed target is evaluated (mid-pack, 3.82 V/cell)
+  skidpad_radius: 3.0           # m, constant-radius test for the RC
+  step_steer_speed_kmh: 15.0    # step-steer test speed and target steady lateral acceleration
+  step_steer_ay_g: 0.4
+  contact_patch: [0.012, 0.022] # m, length x width of the tyre footprint at static load (soft rubber + foam insert, estimate)
+  arm_section: {width: 0.016, height: 0.006, shear_web: 0.0}   # printed lower arm: solid rectangular section at the root (CAD may refine)
+
