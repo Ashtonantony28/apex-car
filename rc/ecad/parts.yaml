@@ -1,0 +1,223 @@
+# Apex RC main board: chosen parts, datasheet numbers and board settings (M4, rc/ecad).
+#
+# Consumers: the RC powertrain / thermal model in sim/ (mosfet.*, shunt.*, drv8701.*, thermal.*),
+# rc/ecad/design_calcs.py (every derived number below is recomputed there and pytest fails if
+# this file disagrees), rc/ecad/check_design.py (datasheet limits).
+#
+# Format (stable): plain YAML, SI units unless the key ends in a unit suffix
+# (_v, _a, _ohm, _mohm, _nc, _c, _c_per_w, _w, _hz, _uf, _uh, _mm). Each block has `source:`
+# (document number of the datasheet the numbers were read from). `verify:` lists numbers that
+# were recalled from memory or read off a graph, not from a datasheet table; confirm before fab.
+# All results are MODELLED (ADR 0001): nothing on this board has been built or measured.
+
+mosfet:
+  part: CSD17573Q5B                 # TI NexFET, 30 V N-ch, SON 5x6 (Q5B), x8 (Q1..Q8), two per switch
+  count: 8
+  parallel: 2                       # FETs per switch: per-FET current = current / parallel (sim must divide)
+  manufacturer: Texas Instruments
+  source: TI SLPS472 (CSD17573Q5B datasheet), Electrical Characteristics + Thermal Information
+  why: >-
+    Lowest-loss 30 V SON5x6 TI part that is specified for switching (the 0.69 mohm CSD17570Q5B is
+    an ORing/hot-swap part with Qgd = 34 nC, which at the DRV8701's 150 mA maximum gate current
+    costs more in switching loss at 20 kHz than it saves in conduction). Leads visible at the
+    package edge, so it can be hand soldered with a hot-air pencil or hot plate.
+  vds_max_v: 30.0
+  vgs_max_v: 20.0                   # +/- 20 V abs max
+  vgs_th_max_v: 1.8
+  rds_on_ohm:                       # at the 4.5 V gate drive the DRV8701 guarantees at VM = 8 V (5.5 V min)
+    vgs_4v5_typ_25c: 0.00119
+    vgs_4v5_max_25c: 0.00145
+    vgs_10v_typ_25c: 0.00084
+    vgs_10v_max_25c: 0.00100
+    max_25c: 0.00145                # design value at 25 C (max, VGS = 4.5 V)
+    max_100c: 0.00203               # = max_25c x tempco_100c
+  rds_tempco_100c: 1.40             # normalized RDS(on) at TJ = 100 C (datasheet Figure 8, read off the graph)
+  qg_nc: 49.0                       # total gate charge at VGS = 4.5 V (typ; 64 max)
+  qgd_nc: 11.9
+  qgs_nc: 17.1
+  qg_th_nc: 8.6
+  qrr_nc: 29.0
+  vsd_v: 0.8                        # body diode, 35 A typ (1.0 max)
+  rth_jc_c_per_w: 0.8               # max, junction to case (drain pad)
+  rth_ja_datasheet_1in2_c_per_w: 40.0   # typ, 1 in^2 2 oz pad on a 1.5 x 1.5 in board (datasheet note)
+  id_pulsed_a: 400.0
+  tj_max_c: 150.0
+  # Board-level thermal resistance on THIS layout, from rc/ecad/thermal.py (2-D finite-volume model of
+  # both 2 oz copper layers + FR4 + vias, natural convection + radiation on both faces, the four 12 AWG
+  # leads as self-heated pin fins, and a DC current-flow solution of the 30 A copper for the copper
+  # Joule heat and the current sharing of the paralleled FETs). Design scenario S3 with the design
+  # cooling of thermal.cooling, ambient spec sim.ambient_c (25 C), worst case F99 (30 A, 99 % duty),
+  # hottest FET = the PWM high side Q6.
+  # Two equivalent forms of the same result (worst case Tj 80.9 C):
+  #  - per FET (current / parallel per FET; P_sw per FET = 1/2 V I_total t_single-gate f):
+  #      Tj = Ta + rth_ja_per_fet_c_per_w x P_cond + rth_ja_self_c_per_w x P_sw
+  #  - switch-equivalent, read by the present sim/performance.py closed form (one FET at the full current):
+  #      rth_ja_c_per_w reproduces the same Tj; keep using it until the sim divides by `parallel`.
+  # Both are EFFECTIVE: they carry the heat of the other FETs, the copper (1.7 W), the shunt (0.9 W), the
+  # leads and the fixed sources, so they are far above a datasheet RthJA.
+  # rth_ja_self_c_per_w: that FET heated alone with 1 W (all other sources off).
+  rth_ja_c_per_w: 26.5
+  rth_ja_per_fet_c_per_w: 103.3
+  rth_ja_self_c_per_w: 21.9
+  rth_method: rc/ecad/thermal.py scenario S3, thermal.cooling per case, ambient spec sim.ambient_c, placement copper (FILL)
+  switching:                        # per FET of the PWM pair, sim formula 1/2 V I (t_on + t_off) f
+    q_sw_nc: 20.4                   # Qgs - Qg(th) + Qgd = 17.1 - 8.6 + 11.9
+    t_on_s: 2.72e-7                 # q_sw / (150 mA / 2 gates)
+    t_off_s: 1.36e-7                # q_sw / (300 mA / 2 gates)
+    p_sw_w_at_30a_8v4: 0.514        # unchanged by paralleling: twice the time at half the current
+  verify: [rds_tempco_100c]
+
+drv8701:
+  part: DRV8701PRGER                # PWM (IN1/IN2) variant, VQFN-24 4x4 (spec gate_driver: DRV8701)
+  manufacturer: Texas Instruments
+  source: TI SLVSCX5B (DRV8701, July 2015)
+  variant: P                        # IN1/IN2: 00 coast, 10 forward, 01 reverse, 11 brake (Table 2)
+  vm_op_min_v: 5.9
+  vm_op_max_v: 45.0
+  vm_abs_max_v: 47.0
+  uvlo_falling_max_v: 5.8
+  vghs_min_v_at_vm8: 5.5            # high-side gate drive at VM = 8 V (6.4 typ)
+  vghs_min_v_at_vm5v9: 3.5
+  vgls_min_v_at_vm5v9: 3.9
+  vgs_clamp_max_v: 13.0
+  ivcp_a_vm_below_8v: 0.008         # charge pump capacity 5.9 V < VM < 8 V
+  logic_input_max_v: 5.75
+  av_typ: 20.0                      # current shunt amplifier gain, V/V
+  av_min: 18.0                      # 50 mV < VSP < 200 mV
+  av_max: 22.0
+  voff_typ_v: 0.050
+  voff_max_v: 0.250
+  avdd_typ_v: 4.8
+  avdd_min_v: 4.4
+  avdd_max_v: 5.2
+  sp_abs_max_v: 1.0
+  vsp_ocp_min_v: 0.8
+  vds_ocp_min_v: 0.8
+  t_drive_s: 2.5e-6
+  t_dead_s: 3.8e-7
+  so_cap_max_f: 1.0e-9
+  idrive: {setting: 68k to AVDD, source_a: 0.150, sink_a: 0.300}   # Table 5, the maximum setting
+  idrive_note: per-gate current is half of this with two FETs per switch (thermal.py, switching above)
+  vref_divider: {r_top_ohm: 10000.0, r_bottom_ohm: 10000.0, tolerance: 0.01, from: 3V3}
+  # ICHOP = (VREF - VOFF) / (AV x RSENSE), Eq. 9. VREF from the regulated 3V3 (LMR33630 VFB 0.985-1.015 V,
+  # FB divider 100k / 43.2k 1 %: 3V3 = 3.220-3.411 V) instead of AVDD (4.4-5.2 V). Tolerance stack:
+  #   min: VREF min 1.594 V (3V3 min, divider low), VOFF max 0.25 V, AV max 22, RSENSE +1 %  -> 60.5 A
+  #   nom: VREF 1.657 V, VOFF 0.05 V, AV 20, RSENSE 1 mohm                                   -> 80.4 A
+  #   max: VREF max 1.723 V, VOFF 0 V, AV min 18, RSENSE -1 %                                 -> 96.7 A
+  # min sits just above the 60 A firmware peak (spec peak_current_a); max = 48 A per FET of a pair
+  # (IDM 400 A), cycle-by-cycle, behind the firmware limit. Checked in modules/bridge.zen and check_design.
+  chop_limit_a_nominal: 80.4
+  chop_limit_a_min: 60.5
+  chop_limit_a_max: 96.7
+  vref_v: {min: 1.594, nom: 1.657, max: 1.723}
+  so_scale_v_per_a: 0.020           # SO = VOFF + I x RSENSE x AV (valid only while the low side conducts)
+
+shunt:
+  part: WSLP2512R0010FEA
+  manufacturer: Vishay Dale
+  source: Vishay WSLP datasheet (doc 30128)
+  r_ohm: 0.001
+  tolerance: 0.01
+  power_rating_w: 3.0
+  package: "2512"
+  verify: [power_rating_w]
+
+bulk_caps:
+  # sized in design_calcs.py: RMS ripple current of a sign-magnitude H-bridge at 20 kHz / 30 A
+  # (worst at D = 0.5) and peak-to-peak bus ripple
+  polymer: {part: 16SVPF560M, manufacturer: Panasonic, count: 3, c_uf: 560.0, v_rated: 16.0,
+            esr_ohm: 0.012, i_ripple_a: 5.6, size_mm: [10.0, 8.0], source: Panasonic OS-CON SVPF series table}
+  ceramic: {part: GRM31CR71E106KA12L, manufacturer: Murata, count: 4, c_uf: 10.0, v_rated: 25.0,
+            dielectric: X7R, package: "1206", dc_bias_derate: 0.5}
+  ripple_rms_a_at_30a: 15.0
+  bus_ripple_pp_v: 0.34              # linear sum of the capacitive and ESR terms (design_calcs.bulk)
+  verify: [polymer]
+
+tvs:
+  part: SMBJ10A-E3/52
+  manufacturer: Vishay
+  source: Vishay SMBJ5.0A thru SMBJ188A (doc 88392)
+  vrwm_v: 10.0
+  vbr_min_v: 11.1
+  vc_v: 17.0                        # at IPPM = 35.3 A, 10/1000 us
+  ippm_a: 35.3
+
+buck_servo:
+  part: LMR33630ADDAR               # 400 kHz, HSOIC-8 (gull wing + thermal pad)
+  manufacturer: Texas Instruments
+  source: TI SNVSAN3F (LMR33630, Nov 2020)
+  vin_op_min_v: 3.8
+  vin_op_max_v: 36.0
+  vin_abs_max_v: 38.0
+  iout_max_a: 3.0
+  ilimit_ls_min_a: 2.9              # low-side (valley) current limit, min
+  isc_hs_min_a: 3.85                # high-side peak current limit, min
+  vfb_min_v: 0.985
+  vfb_typ_v: 1.0
+  vfb_max_v: 1.015
+  ven_rise_typ_v: 1.231
+  fsw_hz: 400000.0
+  rds_on_hs_max_ohm: 0.160
+  vout_v: 6.0
+  rfbt_ohm: 100000.0
+  rfbb_ohm: 20000.0
+  inductor: {part: SRP7028A-6R8M, manufacturer: Bourns, l_uh: 6.8, isat_a: 7.5, dcr_ohm: 0.031}
+  servo_stall_a: 2.5                # MG996R class at 6 V (spec steering.servo), see design_calcs.py
+  verify: [inductor]
+
+buck_logic:
+  part: LMR33630ADDAR
+  manufacturer: Texas Instruments
+  source: TI SNVSAN3F Table 9-2 (400 kHz, 3.3 V row)
+  vout_v: 3.3
+  rfbt_ohm: 100000.0
+  rfbb_ohm: 43200.0
+  inductor: {part: SRP7028A-6R8M, manufacturer: Bourns, l_uh: 6.8}
+  load_a: 0.6                       # ESP32-S3 Wi-Fi TX peak 0.5 A + IMU + LEDs
+
+mcu:
+  part: ESP32-S3-WROOM-1-N8R2
+  manufacturer: Espressif
+  source: Espressif ESP32-S3-WROOM-1/1U datasheet v1.8, Table 3-1 / Table 4-1
+  adc_full_scale_v: 3.1             # ADC1 at 12 dB attenuation (ESP-IDF ADC guide; recalled)
+  gpio_abs_max_v: 3.6
+  verify: [adc_full_scale_v]
+
+thermal:
+  # ambient: spec/rc.yaml sim.ambient_c (25 C); thermal.py --ambient 40 is the hot-day sensitivity
+  h_top_w_per_m2k: 10.0             # natural convection, small horizontal plate facing up
+  h_bottom_w_per_m2k: 5.0           # facing down
+  cooling:                          # design cooling per operating case (thermal.py)
+    # forced air on the power stage from a 30 mm 5-6 V fan (fed from J12, V6) aimed at the FETs from
+    # <= 10 mm, or an equivalent duct: h >= 45 W/m2K over this 30 x 30 mm area (mm, board centre;
+    # impinging-jet estimate, VERIFY by measurement on the first board)
+    fan: [-10.0, -17.0, 20.0, 13.0, 45.0]
+    # F99 (30 A at 99 % duty) means the motor turns at speed, so the car is moving: body-shell airflow
+    # of ~2-3 m/s, flat-plate forced convection ~30 W/m2K top / 25 bottom (estimate, VERIFY)
+    F99: {h_top_w_per_m2k: 30.0, h_bottom_w_per_m2k: 25.0}
+    STALL: {}                       # locked rotor at the current limit: still air apart from the fan
+  emissivity: 0.9                   # solder mask
+  lead_count: 4                     # 2 battery + 2 motor leads, 12 AWG silicone, act as pin fins
+  lead_awg12_d_mm: 2.05
+  lead_od_mm: 3.6
+  lead_h_w_per_m2k: 10.0
+  current_a: 30.0                   # spec electronics.current_limit_a
+  worst_duty: 0.99
+  forward: high side B + low side A # firmware convention: the PWM high side is the leg next to BAT+
+  # thermal.py results (MODELLED), design scenario S3, 30 A, design cooling (thermal.cooling):
+  tj_hottest_c: 80.9                # F99 (car moving + fan), PWM high side Q6; STALL (fan only) 77.9 (Q7)
+  tj_hottest_c_ambient_40c: 97.1    # hot-day sensitivity [--ambient 40]; STALL 93.8
+  t_imu_c: 58.8                     # IMU site (moved clear of the B_MOT_A island), worst case STALL; 73.5 at 40 C ambient (limit 85)
+  options_tj_c:                     # what-if runs of thermal.py, F99 unless noted (flags in brackets)
+    still_air_no_fan_25c: 117.7                  # [--h 10 5 --fan 0 0 0 0 0 --ambient 25]
+    still_air_no_fan_40c: 132.9                  # one FET per switch, still air, 40 C: 183.9 [--scenario S0]
+    still_air_no_fan_20a_40c: 87.8               # [--current 20 --ambient 40]
+    fan_heatsink_h120_airflow_40c: 86.8          # finned heatsink + fan
+    one_fet_per_switch_design_cooling: 117.6     # [--scenario S0], worst case STALL
+  verdict: >-
+    The dissipation floor at 30 A is ~6 W (FETs 3.0-3.3, copper 1.3-1.8, shunt 0.9, logic 0.6) against
+    ~0.12 W/K of natural convection + radiation from a 70 x 50 mm board, so 30 A continuous in still
+    air cannot meet Tj <= 100 C (118 C at 25 C ambient). The design therefore needs forced air on the
+    power stage: a 30 mm fan on J12 (or a duct) for the stall case, plus the car's own airflow in the
+    99 %-duty case. With that, Tj 81 C (25 C ambient) / 97 C (40 C). Without a fan the board is good
+    for ~20 A continuous at 40 C still air.

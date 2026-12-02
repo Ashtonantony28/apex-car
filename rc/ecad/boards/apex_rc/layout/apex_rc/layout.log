@@ -1,0 +1,1244 @@
+INFO: Creating new board file at /home/user/apex-car/rc/ecad/boards/apex_rc/layout/apex_rc/apex_rc.kicad_pcb
+INFO: Parsing JSON netlist from /tmp/.tmpGbMa6W/netlist.json
+DEBUG: Found module BRG with layout_path: None
+DEBUG: Found module BRG.C_AVDD with layout_path: None
+DEBUG: Found module BRG.C_CSW with layout_path: None
+DEBUG: Found module BRG.C_DVDD with layout_path: None
+DEBUG: Found module BRG.C_SO with layout_path: None
+DEBUG: Found module BRG.C_TH_FET with layout_path: None
+DEBUG: Found module BRG.C_VCP with layout_path: None
+DEBUG: Found module BRG.C_VM1 with layout_path: None
+DEBUG: Found module BRG.C_VM2 with layout_path: None
+DEBUG: Found module BRG.C_VREF with layout_path: None
+DEBUG: Found module BRG.J3 with layout_path: None
+DEBUG: Found module BRG.J4 with layout_path: None
+DEBUG: Found module BRG.Q1 with layout_path: None
+DEBUG: Found module BRG.Q2 with layout_path: None
+DEBUG: Found module BRG.Q3 with layout_path: None
+DEBUG: Found module BRG.Q4 with layout_path: None
+DEBUG: Found module BRG.Q5 with layout_path: None
+DEBUG: Found module BRG.Q6 with layout_path: None
+DEBUG: Found module BRG.Q7 with layout_path: None
+DEBUG: Found module BRG.Q8 with layout_path: None
+DEBUG: Found module BRG.R_GH1A with layout_path: None
+DEBUG: Found module BRG.R_GH1B with layout_path: None
+DEBUG: Found module BRG.R_GH2A with layout_path: None
+DEBUG: Found module BRG.R_GH2B with layout_path: None
+DEBUG: Found module BRG.R_GL1A with layout_path: None
+DEBUG: Found module BRG.R_GL1B with layout_path: None
+DEBUG: Found module BRG.R_GL2A with layout_path: None
+DEBUG: Found module BRG.R_GL2B with layout_path: None
+DEBUG: Found module BRG.R_IDRIVE with layout_path: None
+DEBUG: Found module BRG.R_NFAULT with layout_path: None
+DEBUG: Found module BRG.R_NSLEEP with layout_path: None
+DEBUG: Found module BRG.R_SHUNT with layout_path: None
+DEBUG: Found module BRG.R_SNSOUT with layout_path: None
+DEBUG: Found module BRG.R_SO with layout_path: None
+DEBUG: Found module BRG.R_TH_FET with layout_path: None
+DEBUG: Found module BRG.R_VREF_B with layout_path: None
+DEBUG: Found module BRG.R_VREF_T with layout_path: None
+DEBUG: Found module BRG.TH_FET with layout_path: None
+DEBUG: Found module BRG.U2 with layout_path: None
+DEBUG: Found module MCU with layout_path: None
+DEBUG: Found module MCU.C_EN with layout_path: None
+DEBUG: Found module MCU.C_U1_BULK with layout_path: None
+DEBUG: Found module MCU.C_U1_HF with layout_path: None
+DEBUG: Found module MCU.C_VBUS with layout_path: None
+DEBUG: Found module MCU.D4 with layout_path: None
+DEBUG: Found module MCU.J11 with layout_path: None
+DEBUG: Found module MCU.R_BOOT with layout_path: None
+DEBUG: Found module MCU.R_CC1 with layout_path: None
+DEBUG: Found module MCU.R_CC2 with layout_path: None
+DEBUG: Found module MCU.R_EN with layout_path: None
+DEBUG: Found module MCU.R_LED_B with layout_path: None
+DEBUG: Found module MCU.R_LED_G with layout_path: None
+DEBUG: Found module MCU.R_LED_R with layout_path: None
+DEBUG: Found module MCU.SW1 with layout_path: None
+DEBUG: Found module MCU.SW2 with layout_path: None
+DEBUG: Found module MCU.U1 with layout_path: None
+DEBUG: Found module MCU.U6 with layout_path: None
+DEBUG: Found module PER with layout_path: None
+DEBUG: Found module PER.C_HALL with layout_path: None
+DEBUG: Found module PER.C_IMU_VDD1 with layout_path: None
+DEBUG: Found module PER.C_IMU_VDD2 with layout_path: None
+DEBUG: Found module PER.C_IMU_VIO with layout_path: None
+DEBUG: Found module PER.C_TH_MOT with layout_path: None
+DEBUG: Found module PER.J12 with layout_path: None
+DEBUG: Found module PER.J5 with layout_path: None
+DEBUG: Found module PER.J6 with layout_path: None
+DEBUG: Found module PER.J7 with layout_path: None
+DEBUG: Found module PER.J8 with layout_path: None
+DEBUG: Found module PER.J9 with layout_path: None
+DEBUG: Found module PER.Q10 with layout_path: None
+DEBUG: Found module PER.Q11 with layout_path: None
+DEBUG: Found module PER.Q12 with layout_path: None
+DEBUG: Found module PER.Q9 with layout_path: None
+DEBUG: Found module PER.R_ESC with layout_path: None
+DEBUG: Found module PER.R_HALL with layout_path: None
+DEBUG: Found module PER.R_HALL_PU with layout_path: None
+DEBUG: Found module PER.R_IMU_CS with layout_path: None
+DEBUG: Found module PER.R_LED1 with layout_path: None
+DEBUG: Found module PER.R_LED2 with layout_path: None
+DEBUG: Found module PER.R_LED3 with layout_path: None
+DEBUG: Found module PER.R_LED4 with layout_path: None
+DEBUG: Found module PER.R_LG1 with layout_path: None
+DEBUG: Found module PER.R_LG2 with layout_path: None
+DEBUG: Found module PER.R_LG3 with layout_path: None
+DEBUG: Found module PER.R_LG4 with layout_path: None
+DEBUG: Found module PER.R_LPD1 with layout_path: None
+DEBUG: Found module PER.R_LPD2 with layout_path: None
+DEBUG: Found module PER.R_LPD3 with layout_path: None
+DEBUG: Found module PER.R_LPD4 with layout_path: None
+DEBUG: Found module PER.R_SERVO with layout_path: None
+DEBUG: Found module PER.R_TH_MOT with layout_path: None
+DEBUG: Found module PER.U5 with layout_path: None
+DEBUG: Found module PWR with layout_path: None
+DEBUG: Found module PWR.C1 with layout_path: None
+DEBUG: Found module PWR.C2 with layout_path: None
+DEBUG: Found module PWR.C3 with layout_path: None
+DEBUG: Found module PWR.C_3V3_1 with layout_path: None
+DEBUG: Found module PWR.C_3V3_2 with layout_path: None
+DEBUG: Found module PWR.C_3V3_3 with layout_path: None
+DEBUG: Found module PWR.C_BULK_MLCC1 with layout_path: None
+DEBUG: Found module PWR.C_BULK_MLCC2 with layout_path: None
+DEBUG: Found module PWR.C_BULK_MLCC3 with layout_path: None
+DEBUG: Found module PWR.C_BULK_MLCC4 with layout_path: None
+DEBUG: Found module PWR.C_LG_BOOT with layout_path: None
+DEBUG: Found module PWR.C_LG_IN1 with layout_path: None
+DEBUG: Found module PWR.C_LG_IN2 with layout_path: None
+DEBUG: Found module PWR.C_LG_VCC with layout_path: None
+DEBUG: Found module PWR.C_SV_BOOT with layout_path: None
+DEBUG: Found module PWR.C_SV_IN1 with layout_path: None
+DEBUG: Found module PWR.C_SV_IN2 with layout_path: None
+DEBUG: Found module PWR.C_SV_VCC with layout_path: None
+DEBUG: Found module PWR.C_V6_1 with layout_path: None
+DEBUG: Found module PWR.C_V6_2 with layout_path: None
+DEBUG: Found module PWR.C_V6_3 with layout_path: None
+DEBUG: Found module PWR.C_V6_4 with layout_path: None
+DEBUG: Found module PWR.C_V6_S with layout_path: None
+DEBUG: Found module PWR.C_VBAT_S with layout_path: None
+DEBUG: Found module PWR.D1 with layout_path: None
+DEBUG: Found module PWR.D2 with layout_path: None
+DEBUG: Found module PWR.D3 with layout_path: None
+DEBUG: Found module PWR.J1 with layout_path: None
+DEBUG: Found module PWR.J10 with layout_path: None
+DEBUG: Found module PWR.J2 with layout_path: None
+DEBUG: Found module PWR.L1 with layout_path: None
+DEBUG: Found module PWR.L2 with layout_path: None
+DEBUG: Found module PWR.R_LG_EN_B with layout_path: None
+DEBUG: Found module PWR.R_LG_EN_T with layout_path: None
+DEBUG: Found module PWR.R_LG_FBB with layout_path: None
+DEBUG: Found module PWR.R_LG_FBT with layout_path: None
+DEBUG: Found module PWR.R_SV_EN_B with layout_path: None
+DEBUG: Found module PWR.R_SV_EN_T with layout_path: None
+DEBUG: Found module PWR.R_SV_FBB with layout_path: None
+DEBUG: Found module PWR.R_SV_FBT with layout_path: None
+DEBUG: Found module PWR.R_V6_B with layout_path: None
+DEBUG: Found module PWR.R_V6_T with layout_path: None
+DEBUG: Found module PWR.R_VBAT_B with layout_path: None
+DEBUG: Found module PWR.R_VBAT_T with layout_path: None
+DEBUG: Found module PWR.U3 with layout_path: None
+DEBUG: Found module PWR.U4 with layout_path: None
+DEBUG: Found module TP1 with layout_path: None
+DEBUG: Found module TP10 with layout_path: None
+DEBUG: Found module TP11 with layout_path: None
+DEBUG: Found module TP12 with layout_path: None
+DEBUG: Found module TP13 with layout_path: None
+DEBUG: Found module TP14 with layout_path: None
+DEBUG: Found module TP15 with layout_path: None
+DEBUG: Found module TP16 with layout_path: None
+DEBUG: Found module TP17 with layout_path: None
+DEBUG: Found module TP18 with layout_path: None
+DEBUG: Found module TP2 with layout_path: None
+DEBUG: Found module TP3 with layout_path: None
+DEBUG: Found module TP4 with layout_path: None
+DEBUG: Found module TP5 with layout_path: None
+DEBUG: Found module TP6 with layout_path: None
+DEBUG: Found module TP7 with layout_path: None
+DEBUG: Found module TP8 with layout_path: None
+DEBUG: Found module TP9 with layout_path: None
+INFO: --------------------------------------------------------------------------------
+INFO: Running step: ImportNetlist
+INFO: --------------------------------------------------------------------------------
+INFO: Starting ImportNetlist...
+INFO: Running lens-based netlist sync
+INFO: Starting lens-based layout sync
+INFO: Source: 157 footprints, 4 groups, 107 nets
+INFO: Changes: +157 -0 footprints
+INFO: NEW FPV path=BRG.C_AVDD.C ref=C4 value="1uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=BRG.C_CSW.C ref=C5 value="100nF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=BRG.C_DVDD.C ref=C6 value="1uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=BRG.C_SO.C ref=C7 value="1nF 50V C0G" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1nF", "Dielectric=C0G", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=BRG.C_TH_FET.C ref=C8 value="100nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=BRG.C_VCP.C ref=C9 value="1uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=BRG.C_VM1.C ref=C10 value="100nF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=BRG.C_VM2.C ref=C11 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=BRG.C_VREF.C ref=C12 value="10nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=10nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=BRG.J3.X ref=J3 value=MOT_A fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm bom=false fields=["Prefix=J", "Type=connector"]
+INFO: NEW FPV path=BRG.J4.X ref=J4 value=MOT_B fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm bom=false fields=["Prefix=J", "Type=connector"]
+INFO: NEW FPV path=BRG.Q1.X ref=Q1 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q2.X ref=Q2 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q3.X ref=Q3 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q4.X ref=Q4 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q5.X ref=Q5 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q6.X ref=Q6 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q7.X ref=Q7 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.Q8.X ref=Q8 value=CSD17573Q5B fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm fields=["Manufacturer=Texas Instruments", "Mpn=CSD17573Q5B", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=BRG.R_GH1A.R ref=R1 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GH1B.R ref=R2 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GH2A.R ref=R3 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GH2B.R ref=R4 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GL1A.R ref=R5 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GL1B.R ref=R6 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GL2A.R ref=R7 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_GL2B.R ref=R8 value="2.2 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=2.2 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_IDRIVE.R ref=R9 value="68k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=68k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_NFAULT.R ref=R10 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_NSLEEP.R ref=R11 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_SHUNT.R ref=R12 value="1m 1% 3W" fpid=stdlib_kicad-footprints_Resistor_SMD:R_2512_6332Metric fields=["Manufacturer=Vishay Dale", "Mpn=WSLP2512R0010FEA", "Package=2512", "Power=3W", "Prefix=R", "Resistance=1m 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_SNSOUT.R ref=R13 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_SO.R ref=R14 value="470 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=470 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_TH_FET.R ref=R15 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_VREF_B.R ref=R16 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.R_VREF_T.R ref=R17 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=BRG.TH_FET.TH ref=TH1 value="10k NTC" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Manufacturer=Murata", "Mpn=NCP18XH103F03RB", "Package=0603", "Prefix=TH", "Resistance=10k", "Type=thermistor"]
+INFO: NEW FPV path=BRG.U2.X ref=U2 value=DRV8701PRGER fpid=workspace_lib_footprints:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias fields=["Manufacturer=Texas Instruments", "Mpn=DRV8701PRGER", "Prefix=U"]
+INFO: NEW FPV path=H1 ref=H1 value=MountingHole fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 bom=false pos=false fields=["Prefix=H"]
+INFO: NEW FPV path=H2 ref=H2 value=MountingHole fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 bom=false pos=false fields=["Prefix=H"]
+INFO: NEW FPV path=H3 ref=H3 value=MountingHole fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 bom=false pos=false fields=["Prefix=H"]
+INFO: NEW FPV path=H4 ref=H4 value=MountingHole fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 bom=false pos=false fields=["Prefix=H"]
+INFO: NEW FPV path=MCU.C_EN.C ref=C13 value="1uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=MCU.C_U1_BULK.C ref=C14 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=MCU.C_U1_HF.C ref=C15 value="100nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=MCU.C_VBUS.C ref=C16 value="1uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=MCU.D4.X ref=D4 value=RGB fpid=workspace_lib_footprints:LED_RGB_5050-6 fields=["Manufacturer=Cree LED", "Mpn=CLV1A-FKB-CK1N1G1BB7R4S3", "Prefix=D", "Type=led"]
+INFO: NEW FPV path=MCU.J11.X ref=J11 value=TYPE-C-31-M-12 fpid=workspace_lib_footprints:USB_C_Receptacle_HRO_TYPE-C-31-M-12 fields=["Manufacturer=Korean Hroparts Elec", "Mpn=TYPE-C-31-M-12", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=MCU.R_BOOT.R ref=R18 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.R_CC1.R ref=R19 value="5.1k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=5.1k 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.R_CC2.R ref=R20 value="5.1k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=5.1k 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.R_EN.R ref=R21 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.R_LED_B.R ref=R22 value="47 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=47 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.R_LED_G.R ref=R23 value="47 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=47 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.R_LED_R.R ref=R24 value="150 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=150 1%", "Type=resistor"]
+INFO: NEW FPV path=MCU.SW1.X ref=SW1 value=BOOT fpid=workspace_lib_footprints:SW_SPST_TS-1088-xR020 fields=["Manufacturer=XKB Connectivity", "Mpn=TS-1088-AR02016", "Prefix=SW", "Type=switch"]
+INFO: NEW FPV path=MCU.SW2.X ref=SW2 value=RESET fpid=workspace_lib_footprints:SW_SPST_TS-1088-xR020 fields=["Manufacturer=XKB Connectivity", "Mpn=TS-1088-AR02016", "Prefix=SW", "Type=switch"]
+INFO: NEW FPV path=MCU.U1.X ref=U1 value=ESP32-S3-WROOM-1-N8R2 fpid=workspace_lib_footprints:ESP32-S3-WROOM-1 fields=["Manufacturer=Espressif", "Mpn=ESP32-S3-WROOM-1-N8R2", "Prefix=U"]
+INFO: NEW FPV path=MCU.U6.X ref=U6 value=USBLC6-2SC6 fpid=workspace_lib_footprints:SOT-23-6 fields=["Manufacturer=STMicroelectronics", "Mpn=USBLC6-2SC6", "Prefix=U"]
+INFO: NEW FPV path=PER.C_HALL.C ref=C17 value="1nF 50V C0G" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1nF", "Dielectric=C0G", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=PER.C_IMU_VDD1.C ref=C18 value="100nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=PER.C_IMU_VDD2.C ref=C19 value="2.2uF 10V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=2.2uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=10V"]
+INFO: NEW FPV path=PER.C_IMU_VIO.C ref=C20 value="10nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=10nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=PER.C_TH_MOT.C ref=C21 value="100nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=PER.J12.X ref=J12 value=FAN fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300211121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PER.J5.X ref=J5 value=SERVO fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300311121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PER.J6.X ref=J6 value="EXT ESC" fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300311121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PER.J7.X ref=J7 value=LIGHTS fpid=workspace_lib_footprints:PinHeader_1x05_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300511121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PER.J8.X ref=J8 value=HALL fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300311121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PER.J9.X ref=J9 value="MOTOR NTC" fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300211121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PER.Q10.X ref=Q10 value=AO3400A fpid=workspace_lib_footprints:SOT-23 fields=["Manufacturer=Alpha & Omega", "Mpn=AO3400A", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=PER.Q11.X ref=Q11 value=AO3400A fpid=workspace_lib_footprints:SOT-23 fields=["Manufacturer=Alpha & Omega", "Mpn=AO3400A", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=PER.Q12.X ref=Q12 value=AO3400A fpid=workspace_lib_footprints:SOT-23 fields=["Manufacturer=Alpha & Omega", "Mpn=AO3400A", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=PER.Q9.X ref=Q9 value=AO3400A fpid=workspace_lib_footprints:SOT-23 fields=["Manufacturer=Alpha & Omega", "Mpn=AO3400A", "Prefix=Q", "Type=mosfet"]
+INFO: NEW FPV path=PER.R_ESC.R ref=R25 value="220 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=220 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_HALL.R ref=R26 value="100 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_HALL_PU.R ref=R27 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_IMU_CS.R ref=R28 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LED1.R ref=R29 value="150 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric fields=["Package=0805", "Prefix=R", "Resistance=150 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LED2.R ref=R30 value="150 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric fields=["Package=0805", "Prefix=R", "Resistance=150 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LED3.R ref=R31 value="200 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric fields=["Package=0805", "Prefix=R", "Resistance=200 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LED4.R ref=R32 value="200 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric fields=["Package=0805", "Prefix=R", "Resistance=200 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LG1.R ref=R33 value="100 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LG2.R ref=R34 value="100 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LG3.R ref=R35 value="100 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LG4.R ref=R36 value="100 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LPD1.R ref=R37 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LPD2.R ref=R38 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LPD3.R ref=R39 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_LPD4.R ref=R40 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_SERVO.R ref=R41 value="220 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=220 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.R_TH_MOT.R ref=R42 value="10k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=10k 1%", "Type=resistor"]
+INFO: NEW FPV path=PER.U5.X ref=U5 value=ICM-42688-P fpid=workspace_lib_footprints:Bosch_LGA-14_3x2.5mm_P0.5mm fields=["Manufacturer=TDK InvenSense", "Mpn=ICM-42688-P", "Prefix=U"]
+INFO: NEW FPV path=PWR.C1.X ref=C1 value="560uF 16V polymer" fpid=workspace_lib_footprints:CP_Elec_10x10 fields=["Manufacturer=Panasonic", "Mpn=16SVPF560M", "Prefix=C", "Type=capacitor"]
+INFO: NEW FPV path=PWR.C2.X ref=C2 value="560uF 16V polymer" fpid=workspace_lib_footprints:CP_Elec_10x10 fields=["Manufacturer=Panasonic", "Mpn=16SVPF560M", "Prefix=C", "Type=capacitor"]
+INFO: NEW FPV path=PWR.C3.X ref=C3 value="560uF 16V polymer" fpid=workspace_lib_footprints:CP_Elec_10x10 fields=["Manufacturer=Panasonic", "Mpn=16SVPF560M", "Prefix=C", "Type=capacitor"]
+INFO: NEW FPV path=PWR.C_3V3_1.C ref=C22 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_3V3_2.C ref=C23 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_3V3_3.C ref=C24 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_BULK_MLCC1.C ref=C25 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_BULK_MLCC2.C ref=C26 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_BULK_MLCC3.C ref=C27 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_BULK_MLCC4.C ref=C28 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_LG_BOOT.C ref=C29 value="100nF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_LG_IN1.C ref=C30 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_LG_IN2.C ref=C31 value="220nF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=220nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_LG_VCC.C ref=C32 value="1uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_SV_BOOT.C ref=C33 value="100nF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_SV_IN1.C ref=C34 value="10uF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=10uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_SV_IN2.C ref=C35 value="220nF 25V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=220nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=25V"]
+INFO: NEW FPV path=PWR.C_SV_VCC.C ref=C36 value="1uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=1uF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_V6_1.C ref=C37 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_V6_2.C ref=C38 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_V6_3.C ref=C39 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_V6_4.C ref=C40 value="22uF 16V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric fields=["Capacitance=22uF", "Dielectric=X7R", "Package=1206", "Prefix=C", "Type=capacitor", "Voltage=16V"]
+INFO: NEW FPV path=PWR.C_V6_S.C ref=C41 value="100nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=PWR.C_VBAT_S.C ref=C42 value="100nF 50V X7R" fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric fields=["Capacitance=100nF", "Dielectric=X7R", "Package=0603", "Prefix=C", "Type=capacitor", "Voltage=50V"]
+INFO: NEW FPV path=PWR.D1.D ref=D1 value="10V TVS Diode" fpid=stdlib_kicad-footprints_Diode_SMD:D_SMB fields=["Direction=Unidirectional", "Manufacturer=Vishay", "Mpn=SMBJ10A-E3/52", "Package=DO-214AA", "Prefix=D", "Reverse Clamping Voltage=17V", "Reverse Standoff Voltage=10V", "Type=tvs"]
+INFO: NEW FPV path=PWR.D2.X ref=D2 value=B5819W fpid=workspace_lib_footprints:D_SOD-123 fields=["Manufacturer=Diodes Incorporated", "Mpn=B5819W", "Prefix=D", "Type=rectifier"]
+INFO: NEW FPV path=PWR.D3.X ref=D3 value=B5819W fpid=workspace_lib_footprints:D_SOD-123 fields=["Manufacturer=Diodes Incorporated", "Mpn=B5819W", "Prefix=D", "Type=rectifier"]
+INFO: NEW FPV path=PWR.J1.X ref=J1 value=BAT+ fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm bom=false fields=["Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PWR.J10.X ref=J10 value="POWER SW" fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical fields=["Manufacturer=Wurth Elektronik", "Mpn=61300211121", "Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PWR.J2.X ref=J2 value=BAT- fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm bom=false fields=["Prefix=J", "Type=connector"]
+INFO: NEW FPV path=PWR.L1.X ref=L1 value=6.8uH fpid=workspace_lib_footprints:L_Bourns_SRP7028A_7.3x6.6mm fields=["Manufacturer=Bourns", "Mpn=SRP7028A-6R8M", "Prefix=L", "Type=inductor"]
+INFO: NEW FPV path=PWR.L2.X ref=L2 value=6.8uH fpid=workspace_lib_footprints:L_Bourns_SRP7028A_7.3x6.6mm fields=["Manufacturer=Bourns", "Mpn=SRP7028A-6R8M", "Prefix=L", "Type=inductor"]
+INFO: NEW FPV path=PWR.R_LG_EN_B.R ref=R43 value="46.4k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=46.4k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_LG_EN_T.R ref=R44 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_LG_FBB.R ref=R45 value="43.2k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=43.2k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_LG_FBT.R ref=R46 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_SV_EN_B.R ref=R47 value="26.1k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=26.1k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_SV_EN_T.R ref=R48 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_SV_FBB.R ref=R49 value="20k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=20k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_SV_FBT.R ref=R50 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_V6_B.R ref=R51 value="56k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=56k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_V6_T.R ref=R52 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_VBAT_B.R ref=R53 value="47k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=47k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.R_VBAT_T.R ref=R54 value="100k 1%" fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric fields=["Package=0603", "Prefix=R", "Resistance=100k 1%", "Type=resistor"]
+INFO: NEW FPV path=PWR.U3.X ref=U3 value=LMR33630ADDAR fpid=workspace_lib_footprints:TI_SO-PowerPAD-8_ThermalVias fields=["Manufacturer=Texas Instruments", "Mpn=LMR33630ADDAR", "Prefix=U"]
+INFO: NEW FPV path=PWR.U4.X ref=U4 value=LMR33630ADDAR fpid=workspace_lib_footprints:TI_SO-PowerPAD-8_ThermalVias fields=["Manufacturer=Texas Instruments", "Mpn=LMR33630ADDAR", "Prefix=U"]
+INFO: NEW FPV path=TP1.TP ref=TP1 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP10.TP ref=TP10 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP11.TP ref=TP11 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP12.TP ref=TP12 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP13.TP ref=TP13 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP14.TP ref=TP14 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP15.TP ref=TP15 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP16.TP ref=TP16 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP17.TP ref=TP17 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP18.TP ref=TP18 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP2.TP ref=TP2 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP3.TP ref=TP3 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP4.TP ref=TP4 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP5.TP ref=TP5 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP6.TP ref=TP6 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP7.TP ref=TP7 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP8.TP ref=TP8 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW FPV path=TP9.TP ref=TP9 value=TestPoint_Small fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm bom=false pos=false fields=["Prefix=TP", "Variant=Pad_D1.0mm"]
+INFO: NEW GRV path=BRG members=[BRG.C_AVDD.C, BRG.C_CSW.C, BRG.C_DVDD.C, BRG.C_SO.C, BRG.C_TH_FET.C, BRG.C_VCP.C, BRG.C_VM1.C, BRG.C_VM2.C, BRG.C_VREF.C, BRG.J3.X, BRG.J4.X, BRG.Q1.X, BRG.Q2.X, BRG.Q3.X, BRG.Q4.X, BRG.Q5.X, BRG.Q6.X, BRG.Q7.X, BRG.Q8.X, BRG.R_GH1A.R, BRG.R_GH1B.R, BRG.R_GH2A.R, BRG.R_GH2B.R, BRG.R_GL1A.R, BRG.R_GL1B.R, BRG.R_GL2A.R, BRG.R_GL2B.R, BRG.R_IDRIVE.R, BRG.R_NFAULT.R, BRG.R_NSLEEP.R, BRG.R_SHUNT.R, BRG.R_SNSOUT.R, BRG.R_SO.R, BRG.R_TH_FET.R, BRG.R_VREF_B.R, BRG.R_VREF_T.R, BRG.TH_FET.TH, BRG.U2.X]
+INFO: NEW GRV path=MCU members=[MCU.C_EN.C, MCU.C_U1_BULK.C, MCU.C_U1_HF.C, MCU.C_VBUS.C, MCU.D4.X, MCU.J11.X, MCU.R_BOOT.R, MCU.R_CC1.R, MCU.R_CC2.R, MCU.R_EN.R, MCU.R_LED_B.R, MCU.R_LED_G.R, MCU.R_LED_R.R, MCU.SW1.X, MCU.SW2.X, MCU.U1.X, MCU.U6.X]
+INFO: NEW GRV path=PER members=[PER.C_HALL.C, PER.C_IMU_VDD1.C, PER.C_IMU_VDD2.C, PER.C_IMU_VIO.C, PER.C_TH_MOT.C, PER.J12.X, PER.J5.X, PER.J6.X, PER.J7.X, PER.J8.X, PER.J9.X, PER.Q10.X, PER.Q11.X, PER.Q12.X, PER.Q9.X, PER.R_ESC.R, PER.R_HALL.R, PER.R_HALL_PU.R, PER.R_IMU_CS.R, PER.R_LED1.R, PER.R_LED2.R, PER.R_LED3.R, PER.R_LED4.R, PER.R_LG1.R, PER.R_LG2.R, PER.R_LG3.R, PER.R_LG4.R, PER.R_LPD1.R, PER.R_LPD2.R, PER.R_LPD3.R, PER.R_LPD4.R, PER.R_SERVO.R, PER.R_TH_MOT.R, PER.U5.X]
+INFO: NEW GRV path=PWR members=[PWR.C1.X, PWR.C2.X, PWR.C3.X, PWR.C_3V3_1.C, PWR.C_3V3_2.C, PWR.C_3V3_3.C, PWR.C_BULK_MLCC1.C, PWR.C_BULK_MLCC2.C, PWR.C_BULK_MLCC3.C, PWR.C_BULK_MLCC4.C, PWR.C_LG_BOOT.C, PWR.C_LG_IN1.C, PWR.C_LG_IN2.C, PWR.C_LG_VCC.C, PWR.C_SV_BOOT.C, PWR.C_SV_IN1.C, PWR.C_SV_IN2.C, PWR.C_SV_VCC.C, PWR.C_V6_1.C, PWR.C_V6_2.C, PWR.C_V6_3.C, PWR.C_V6_4.C, PWR.C_V6_S.C, PWR.C_VBAT_S.C, PWR.D1.D, PWR.D2.X, PWR.D3.X, PWR.J1.X, PWR.J10.X, PWR.J2.X, PWR.L1.X, PWR.L2.X, PWR.R_LG_EN_B.R, PWR.R_LG_EN_T.R, PWR.R_LG_FBB.R, PWR.R_LG_FBT.R, PWR.R_SV_EN_B.R, PWR.R_SV_EN_T.R, PWR.R_SV_FBB.R, PWR.R_SV_FBT.R, PWR.R_V6_B.R, PWR.R_V6_T.R, PWR.R_VBAT_B.R, PWR.R_VBAT_T.R, PWR.U3.X, PWR.U4.X]
+INFO: NEW FPC path=BRG.C_AVDD.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_CSW.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_DVDD.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_SO.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_TH_FET.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_VCP.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_VM1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_VM2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.C_VREF.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.J3.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.J4.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q1.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q3.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q4.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q5.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q6.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q7.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.Q8.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GH1A.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GH1B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GH2A.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GH2B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GL1A.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GL1B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GL2A.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_GL2B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_IDRIVE.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_NFAULT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_NSLEEP.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_SHUNT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_SNSOUT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_SO.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_TH_FET.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_VREF_B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.R_VREF_T.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.TH_FET.TH x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=BRG.U2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=H1 x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=H2 x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=H3 x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=H4 x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.C_EN.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.C_U1_BULK.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.C_U1_HF.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.C_VBUS.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.D4.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.J11.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_BOOT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_CC1.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_CC2.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_EN.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_LED_B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_LED_G.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.R_LED_R.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.SW1.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.SW2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.U1.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=MCU.U6.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.C_HALL.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.C_IMU_VDD1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.C_IMU_VDD2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.C_IMU_VIO.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.C_TH_MOT.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.J12.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.J5.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.J6.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.J7.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.J8.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.J9.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.Q10.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.Q11.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.Q12.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.Q9.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_ESC.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_HALL.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_HALL_PU.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_IMU_CS.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LED1.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LED2.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LED3.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LED4.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LG1.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LG2.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LG3.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LG4.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LPD1.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LPD2.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LPD3.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_LPD4.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_SERVO.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.R_TH_MOT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PER.U5.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C1.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C3.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_3V3_1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_3V3_2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_3V3_3.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_BULK_MLCC1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_BULK_MLCC2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_BULK_MLCC3.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_BULK_MLCC4.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_LG_BOOT.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_LG_IN1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_LG_IN2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_LG_VCC.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_SV_BOOT.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_SV_IN1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_SV_IN2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_SV_VCC.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_V6_1.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_V6_2.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_V6_3.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_V6_4.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_V6_S.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.C_VBAT_S.C x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.D1.D x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.D2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.D3.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.J1.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.J10.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.J2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.L1.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.L2.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_LG_EN_B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_LG_EN_T.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_LG_FBB.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_LG_FBT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_SV_EN_B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_SV_EN_T.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_SV_FBB.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_SV_FBT.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_V6_B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_V6_T.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_VBAT_B.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.R_VBAT_T.R x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.U3.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=PWR.U4.X x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP1.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP10.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP11.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP12.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP13.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP14.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP15.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP16.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP17.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP18.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP2.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP3.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP4.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP5.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP6.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP7.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP8.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: NEW FPC path=TP9.TP x=0 y=0 orient=0.0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_AVDD.C ref=C4 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_CSW.C ref=C5 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_DVDD.C ref=C6 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_SO.C ref=C7 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1nF 50V C0G" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_TH_FET.C ref=C8 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_VCP.C ref=C9 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_VM1.C ref=C10 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_VM2.C ref=C11 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.C_VREF.C ref=C12 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="10nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.J3.X ref=J3 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=MOT_A x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.J4.X ref=J4 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=MOT_B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q1.X ref=Q1 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q2.X ref=Q2 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q3.X ref=Q3 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q4.X ref=Q4 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q5.X ref=Q5 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q6.X ref=Q6 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q7.X ref=Q7 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.Q8.X ref=Q8 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GH1A.R ref=R1 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GH1B.R ref=R2 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GH2A.R ref=R3 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GH2B.R ref=R4 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GL1A.R ref=R5 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GL1B.R ref=R6 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GL2A.R ref=R7 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_GL2B.R ref=R8 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_IDRIVE.R ref=R9 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="68k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_NFAULT.R ref=R10 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_NSLEEP.R ref=R11 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_SHUNT.R ref=R12 fpid=stdlib_kicad-footprints_Resistor_SMD:R_2512_6332Metric value="1m 1% 3W" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_SNSOUT.R ref=R13 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_SO.R ref=R14 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="470 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_TH_FET.R ref=R15 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_VREF_B.R ref=R16 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.R_VREF_T.R ref=R17 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.TH_FET.TH ref=TH1 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k NTC" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=BRG.U2.X ref=U2 fpid=workspace_lib_footprints:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias value=DRV8701PRGER x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=H1 ref=H1 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=H2 ref=H2 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=H3 ref=H3 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=H4 ref=H4 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.C_EN.C ref=C13 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.C_U1_BULK.C ref=C14 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.C_U1_HF.C ref=C15 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.C_VBUS.C ref=C16 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.D4.X ref=D4 fpid=workspace_lib_footprints:LED_RGB_5050-6 value=RGB x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.J11.X ref=J11 fpid=workspace_lib_footprints:USB_C_Receptacle_HRO_TYPE-C-31-M-12 value=TYPE-C-31-M-12 x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_BOOT.R ref=R18 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_CC1.R ref=R19 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="5.1k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_CC2.R ref=R20 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="5.1k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_EN.R ref=R21 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_LED_B.R ref=R22 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="47 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_LED_G.R ref=R23 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="47 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.R_LED_R.R ref=R24 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="150 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.SW1.X ref=SW1 fpid=workspace_lib_footprints:SW_SPST_TS-1088-xR020 value=BOOT x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.SW2.X ref=SW2 fpid=workspace_lib_footprints:SW_SPST_TS-1088-xR020 value=RESET x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.U1.X ref=U1 fpid=workspace_lib_footprints:ESP32-S3-WROOM-1 value=ESP32-S3-WROOM-1-N8R2 x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=MCU.U6.X ref=U6 fpid=workspace_lib_footprints:SOT-23-6 value=USBLC6-2SC6 x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.C_HALL.C ref=C17 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1nF 50V C0G" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.C_IMU_VDD1.C ref=C18 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.C_IMU_VDD2.C ref=C19 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="2.2uF 10V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.C_IMU_VIO.C ref=C20 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="10nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.C_TH_MOT.C ref=C21 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.J12.X ref=J12 fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical value=FAN x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.J5.X ref=J5 fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical value=SERVO x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.J6.X ref=J6 fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical value="EXT ESC" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.J7.X ref=J7 fpid=workspace_lib_footprints:PinHeader_1x05_P2.54mm_Vertical value=LIGHTS x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.J8.X ref=J8 fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical value=HALL x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.J9.X ref=J9 fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical value="MOTOR NTC" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.Q10.X ref=Q10 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.Q11.X ref=Q11 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.Q12.X ref=Q12 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.Q9.X ref=Q9 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_ESC.R ref=R25 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="220 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_HALL.R ref=R26 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_HALL_PU.R ref=R27 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_IMU_CS.R ref=R28 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LED1.R ref=R29 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="150 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LED2.R ref=R30 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="150 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LED3.R ref=R31 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="200 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LED4.R ref=R32 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="200 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LG1.R ref=R33 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LG2.R ref=R34 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LG3.R ref=R35 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LG4.R ref=R36 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LPD1.R ref=R37 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LPD2.R ref=R38 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LPD3.R ref=R39 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_LPD4.R ref=R40 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_SERVO.R ref=R41 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="220 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.R_TH_MOT.R ref=R42 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PER.U5.X ref=U5 fpid=workspace_lib_footprints:Bosch_LGA-14_3x2.5mm_P0.5mm value=ICM-42688-P x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C1.X ref=C1 fpid=workspace_lib_footprints:CP_Elec_10x10 value="560uF 16V polymer" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C2.X ref=C2 fpid=workspace_lib_footprints:CP_Elec_10x10 value="560uF 16V polymer" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C3.X ref=C3 fpid=workspace_lib_footprints:CP_Elec_10x10 value="560uF 16V polymer" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_3V3_1.C ref=C22 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_3V3_2.C ref=C23 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_3V3_3.C ref=C24 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_BULK_MLCC1.C ref=C25 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_BULK_MLCC2.C ref=C26 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_BULK_MLCC3.C ref=C27 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_BULK_MLCC4.C ref=C28 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_LG_BOOT.C ref=C29 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_LG_IN1.C ref=C30 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_LG_IN2.C ref=C31 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="220nF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_LG_VCC.C ref=C32 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_SV_BOOT.C ref=C33 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_SV_IN1.C ref=C34 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_SV_IN2.C ref=C35 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="220nF 25V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_SV_VCC.C ref=C36 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_V6_1.C ref=C37 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_V6_2.C ref=C38 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_V6_3.C ref=C39 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_V6_4.C ref=C40 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_V6_S.C ref=C41 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.C_VBAT_S.C ref=C42 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.D1.D ref=D1 fpid=stdlib_kicad-footprints_Diode_SMD:D_SMB value="10V TVS Diode" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.D2.X ref=D2 fpid=workspace_lib_footprints:D_SOD-123 value=B5819W x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.D3.X ref=D3 fpid=workspace_lib_footprints:D_SOD-123 value=B5819W x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.J1.X ref=J1 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=BAT+ x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.J10.X ref=J10 fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical value="POWER SW" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.J2.X ref=J2 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=BAT- x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.L1.X ref=L1 fpid=workspace_lib_footprints:L_Bourns_SRP7028A_7.3x6.6mm value=6.8uH x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.L2.X ref=L2 fpid=workspace_lib_footprints:L_Bourns_SRP7028A_7.3x6.6mm value=6.8uH x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_LG_EN_B.R ref=R43 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="46.4k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_LG_EN_T.R ref=R44 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_LG_FBB.R ref=R45 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="43.2k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_LG_FBT.R ref=R46 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_SV_EN_B.R ref=R47 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="26.1k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_SV_EN_T.R ref=R48 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_SV_FBB.R ref=R49 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="20k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_SV_FBT.R ref=R50 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_V6_B.R ref=R51 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="56k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_V6_T.R ref=R52 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_VBAT_B.R ref=R53 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="47k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.R_VBAT_T.R ref=R54 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.U3.X ref=U3 fpid=workspace_lib_footprints:TI_SO-PowerPAD-8_ThermalVias value=LMR33630ADDAR x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=PWR.U4.X ref=U4 fpid=workspace_lib_footprints:TI_SO-PowerPAD-8_ThermalVias value=LMR33630ADDAR x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP1.TP ref=TP1 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP10.TP ref=TP10 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP11.TP ref=TP11 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP12.TP ref=TP12 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP13.TP ref=TP13 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP14.TP ref=TP14 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP15.TP ref=TP15 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP16.TP ref=TP16 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP17.TP ref=TP17 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP18.TP ref=TP18 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP2.TP ref=TP2 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP3.TP ref=TP3 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP4.TP ref=TP4 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP5.TP ref=TP5 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP6.TP ref=TP6 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP7.TP ref=TP7 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP8.TP ref=TP8 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET FP_ADD path=TP9.TP ref=TP9 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu
+INFO: CHANGESET GR_ADD path=BRG members=38
+INFO: CHANGESET GR_ADD path=MCU members=17
+INFO: CHANGESET GR_ADD path=PER members=34
+INFO: CHANGESET GR_ADD path=PWR members=46
+INFO: Added footprint: BRG.C_AVDD.C
+INFO: Added footprint: BRG.C_CSW.C
+INFO: Added footprint: BRG.C_DVDD.C
+INFO: Added footprint: BRG.C_SO.C
+INFO: Added footprint: BRG.C_TH_FET.C
+INFO: Added footprint: BRG.C_VCP.C
+INFO: Added footprint: BRG.C_VM1.C
+INFO: Added footprint: BRG.C_VM2.C
+INFO: Added footprint: BRG.C_VREF.C
+INFO: Added footprint: BRG.J3.X
+INFO: Added footprint: BRG.J4.X
+INFO: Added footprint: BRG.Q1.X
+INFO: Added footprint: BRG.Q2.X
+INFO: Added footprint: BRG.Q3.X
+INFO: Added footprint: BRG.Q4.X
+INFO: Added footprint: BRG.Q5.X
+INFO: Added footprint: BRG.Q6.X
+INFO: Added footprint: BRG.Q7.X
+INFO: Added footprint: BRG.Q8.X
+INFO: Added footprint: BRG.R_GH1A.R
+INFO: Added footprint: BRG.R_GH1B.R
+INFO: Added footprint: BRG.R_GH2A.R
+INFO: Added footprint: BRG.R_GH2B.R
+INFO: Added footprint: BRG.R_GL1A.R
+INFO: Added footprint: BRG.R_GL1B.R
+INFO: Added footprint: BRG.R_GL2A.R
+INFO: Added footprint: BRG.R_GL2B.R
+INFO: Added footprint: BRG.R_IDRIVE.R
+INFO: Added footprint: BRG.R_NFAULT.R
+INFO: Added footprint: BRG.R_NSLEEP.R
+INFO: Added footprint: BRG.R_SHUNT.R
+INFO: Added footprint: BRG.R_SNSOUT.R
+INFO: Added footprint: BRG.R_SO.R
+INFO: Added footprint: BRG.R_TH_FET.R
+INFO: Added footprint: BRG.R_VREF_B.R
+INFO: Added footprint: BRG.R_VREF_T.R
+INFO: Added footprint: BRG.TH_FET.TH
+INFO: Added footprint: BRG.U2.X
+INFO: Added footprint: H1
+INFO: Added footprint: H2
+INFO: Added footprint: H3
+INFO: Added footprint: H4
+INFO: Added footprint: MCU.C_EN.C
+INFO: Added footprint: MCU.C_U1_BULK.C
+INFO: Added footprint: MCU.C_U1_HF.C
+INFO: Added footprint: MCU.C_VBUS.C
+INFO: Added footprint: MCU.D4.X
+INFO: Added footprint: MCU.J11.X
+INFO: Added footprint: MCU.R_BOOT.R
+INFO: Added footprint: MCU.R_CC1.R
+INFO: Added footprint: MCU.R_CC2.R
+INFO: Added footprint: MCU.R_EN.R
+INFO: Added footprint: MCU.R_LED_B.R
+INFO: Added footprint: MCU.R_LED_G.R
+INFO: Added footprint: MCU.R_LED_R.R
+INFO: Added footprint: MCU.SW1.X
+INFO: Added footprint: MCU.SW2.X
+INFO: Added footprint: MCU.U1.X
+INFO: Added footprint: MCU.U6.X
+INFO: Added footprint: PER.C_HALL.C
+INFO: Added footprint: PER.C_IMU_VDD1.C
+INFO: Added footprint: PER.C_IMU_VDD2.C
+INFO: Added footprint: PER.C_IMU_VIO.C
+INFO: Added footprint: PER.C_TH_MOT.C
+INFO: Added footprint: PER.J12.X
+INFO: Added footprint: PER.J5.X
+INFO: Added footprint: PER.J6.X
+INFO: Added footprint: PER.J7.X
+INFO: Added footprint: PER.J8.X
+INFO: Added footprint: PER.J9.X
+INFO: Added footprint: PER.Q10.X
+INFO: Added footprint: PER.Q11.X
+INFO: Added footprint: PER.Q12.X
+INFO: Added footprint: PER.Q9.X
+INFO: Added footprint: PER.R_ESC.R
+INFO: Added footprint: PER.R_HALL.R
+INFO: Added footprint: PER.R_HALL_PU.R
+INFO: Added footprint: PER.R_IMU_CS.R
+INFO: Added footprint: PER.R_LED1.R
+INFO: Added footprint: PER.R_LED2.R
+INFO: Added footprint: PER.R_LED3.R
+INFO: Added footprint: PER.R_LED4.R
+INFO: Added footprint: PER.R_LG1.R
+INFO: Added footprint: PER.R_LG2.R
+INFO: Added footprint: PER.R_LG3.R
+INFO: Added footprint: PER.R_LG4.R
+INFO: Added footprint: PER.R_LPD1.R
+INFO: Added footprint: PER.R_LPD2.R
+INFO: Added footprint: PER.R_LPD3.R
+INFO: Added footprint: PER.R_LPD4.R
+INFO: Added footprint: PER.R_SERVO.R
+INFO: Added footprint: PER.R_TH_MOT.R
+INFO: Added footprint: PER.U5.X
+INFO: Added footprint: PWR.C1.X
+INFO: Added footprint: PWR.C2.X
+INFO: Added footprint: PWR.C3.X
+INFO: Added footprint: PWR.C_3V3_1.C
+INFO: Added footprint: PWR.C_3V3_2.C
+INFO: Added footprint: PWR.C_3V3_3.C
+INFO: Added footprint: PWR.C_BULK_MLCC1.C
+INFO: Added footprint: PWR.C_BULK_MLCC2.C
+INFO: Added footprint: PWR.C_BULK_MLCC3.C
+INFO: Added footprint: PWR.C_BULK_MLCC4.C
+INFO: Added footprint: PWR.C_LG_BOOT.C
+INFO: Added footprint: PWR.C_LG_IN1.C
+INFO: Added footprint: PWR.C_LG_IN2.C
+INFO: Added footprint: PWR.C_LG_VCC.C
+INFO: Added footprint: PWR.C_SV_BOOT.C
+INFO: Added footprint: PWR.C_SV_IN1.C
+INFO: Added footprint: PWR.C_SV_IN2.C
+INFO: Added footprint: PWR.C_SV_VCC.C
+INFO: Added footprint: PWR.C_V6_1.C
+INFO: Added footprint: PWR.C_V6_2.C
+INFO: Added footprint: PWR.C_V6_3.C
+INFO: Added footprint: PWR.C_V6_4.C
+INFO: Added footprint: PWR.C_V6_S.C
+INFO: Added footprint: PWR.C_VBAT_S.C
+INFO: Added footprint: PWR.D1.D
+INFO: Added footprint: PWR.D2.X
+INFO: Added footprint: PWR.D3.X
+INFO: Added footprint: PWR.J1.X
+INFO: Added footprint: PWR.J10.X
+INFO: Added footprint: PWR.J2.X
+INFO: Added footprint: PWR.L1.X
+INFO: Added footprint: PWR.L2.X
+INFO: Added footprint: PWR.R_LG_EN_B.R
+INFO: Added footprint: PWR.R_LG_EN_T.R
+INFO: Added footprint: PWR.R_LG_FBB.R
+INFO: Added footprint: PWR.R_LG_FBT.R
+INFO: Added footprint: PWR.R_SV_EN_B.R
+INFO: Added footprint: PWR.R_SV_EN_T.R
+INFO: Added footprint: PWR.R_SV_FBB.R
+INFO: Added footprint: PWR.R_SV_FBT.R
+INFO: Added footprint: PWR.R_V6_B.R
+INFO: Added footprint: PWR.R_V6_T.R
+INFO: Added footprint: PWR.R_VBAT_B.R
+INFO: Added footprint: PWR.R_VBAT_T.R
+INFO: Added footprint: PWR.U3.X
+INFO: Added footprint: PWR.U4.X
+INFO: Added footprint: TP1.TP
+INFO: Added footprint: TP10.TP
+INFO: Added footprint: TP11.TP
+INFO: Added footprint: TP12.TP
+INFO: Added footprint: TP13.TP
+INFO: Added footprint: TP14.TP
+INFO: Added footprint: TP15.TP
+INFO: Added footprint: TP16.TP
+INFO: Added footprint: TP17.TP
+INFO: Added footprint: TP18.TP
+INFO: Added footprint: TP2.TP
+INFO: Added footprint: TP3.TP
+INFO: Added footprint: TP4.TP
+INFO: Added footprint: TP5.TP
+INFO: Added footprint: TP6.TP
+INFO: Added footprint: TP7.TP
+INFO: Added footprint: TP8.TP
+INFO: Added footprint: TP9.TP
+INFO: Added group: BRG
+INFO: Added group: MCU
+INFO: Added group: PER
+INFO: Added group: PWR
+INFO: HierPlace: placed 157 items
+INFO: OPLOG FP_ADD path=BRG.C_AVDD.C ref=C4 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_CSW.C ref=C5 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_DVDD.C ref=C6 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_SO.C ref=C7 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1nF 50V C0G" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_TH_FET.C ref=C8 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_VCP.C ref=C9 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_VM1.C ref=C10 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_VM2.C ref=C11 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.C_VREF.C ref=C12 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="10nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.J3.X ref=J3 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=MOT_A x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=BRG.J4.X ref=J4 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=MOT_B x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=BRG.Q1.X ref=Q1 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q2.X ref=Q2 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q3.X ref=Q3 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q4.X ref=Q4 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q5.X ref=Q5 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q6.X ref=Q6 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q7.X ref=Q7 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.Q8.X ref=Q8 fpid=workspace_lib_footprints:VSONP-8-1EP_5x6_P1.27mm value=CSD17573Q5B x=0 y=0 layer=F.Cu pads=13
+INFO: OPLOG FP_ADD path=BRG.R_GH1A.R ref=R1 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GH1B.R ref=R2 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GH2A.R ref=R3 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GH2B.R ref=R4 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GL1A.R ref=R5 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GL1B.R ref=R6 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GL2A.R ref=R7 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_GL2B.R ref=R8 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="2.2 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_IDRIVE.R ref=R9 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="68k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_NFAULT.R ref=R10 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_NSLEEP.R ref=R11 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_SHUNT.R ref=R12 fpid=stdlib_kicad-footprints_Resistor_SMD:R_2512_6332Metric value="1m 1% 3W" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_SNSOUT.R ref=R13 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_SO.R ref=R14 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="470 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_TH_FET.R ref=R15 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_VREF_B.R ref=R16 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.R_VREF_T.R ref=R17 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.TH_FET.TH ref=TH1 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k NTC" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=BRG.U2.X ref=U2 fpid=workspace_lib_footprints:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias value=DRV8701PRGER x=0 y=0 layer=F.Cu pads=39
+INFO: OPLOG FP_ADD path=H1 ref=H1 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=H2 ref=H2 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=H3 ref=H3 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=H4 ref=H4 fpid=workspace_lib_footprints:MountingHole_3.2mm_M3 value=MountingHole x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=MCU.C_EN.C ref=C13 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.C_U1_BULK.C ref=C14 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.C_U1_HF.C ref=C15 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.C_VBUS.C ref=C16 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.D4.X ref=D4 fpid=workspace_lib_footprints:LED_RGB_5050-6 value=RGB x=0 y=0 layer=F.Cu pads=6
+INFO: OPLOG FP_ADD path=MCU.J11.X ref=J11 fpid=workspace_lib_footprints:USB_C_Receptacle_HRO_TYPE-C-31-M-12 value=TYPE-C-31-M-12 x=0 y=0 layer=F.Cu pads=22
+INFO: OPLOG FP_ADD path=MCU.R_BOOT.R ref=R18 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.R_CC1.R ref=R19 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="5.1k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.R_CC2.R ref=R20 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="5.1k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.R_EN.R ref=R21 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.R_LED_B.R ref=R22 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="47 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.R_LED_G.R ref=R23 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="47 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.R_LED_R.R ref=R24 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="150 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.SW1.X ref=SW1 fpid=workspace_lib_footprints:SW_SPST_TS-1088-xR020 value=BOOT x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.SW2.X ref=SW2 fpid=workspace_lib_footprints:SW_SPST_TS-1088-xR020 value=RESET x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=MCU.U1.X ref=U1 fpid=workspace_lib_footprints:ESP32-S3-WROOM-1 value=ESP32-S3-WROOM-1-N8R2 x=0 y=0 layer=F.Cu pads=62
+INFO: OPLOG FP_ADD path=MCU.U6.X ref=U6 fpid=workspace_lib_footprints:SOT-23-6 value=USBLC6-2SC6 x=0 y=0 layer=F.Cu pads=6
+INFO: OPLOG FP_ADD path=PER.C_HALL.C ref=C17 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1nF 50V C0G" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.C_IMU_VDD1.C ref=C18 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.C_IMU_VDD2.C ref=C19 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="2.2uF 10V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.C_IMU_VIO.C ref=C20 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="10nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.C_TH_MOT.C ref=C21 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.J12.X ref=J12 fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical value=FAN x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.J5.X ref=J5 fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical value=SERVO x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.J6.X ref=J6 fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical value="EXT ESC" x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.J7.X ref=J7 fpid=workspace_lib_footprints:PinHeader_1x05_P2.54mm_Vertical value=LIGHTS x=0 y=0 layer=F.Cu pads=5
+INFO: OPLOG FP_ADD path=PER.J8.X ref=J8 fpid=workspace_lib_footprints:PinHeader_1x03_P2.54mm_Vertical value=HALL x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.J9.X ref=J9 fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical value="MOTOR NTC" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.Q10.X ref=Q10 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.Q11.X ref=Q11 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.Q12.X ref=Q12 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.Q9.X ref=Q9 fpid=workspace_lib_footprints:SOT-23 value=AO3400A x=0 y=0 layer=F.Cu pads=3
+INFO: OPLOG FP_ADD path=PER.R_ESC.R ref=R25 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="220 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_HALL.R ref=R26 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_HALL_PU.R ref=R27 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_IMU_CS.R ref=R28 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LED1.R ref=R29 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="150 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LED2.R ref=R30 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="150 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LED3.R ref=R31 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="200 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LED4.R ref=R32 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0805_2012Metric value="200 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LG1.R ref=R33 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LG2.R ref=R34 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LG3.R ref=R35 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LG4.R ref=R36 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LPD1.R ref=R37 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LPD2.R ref=R38 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LPD3.R ref=R39 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_LPD4.R ref=R40 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_SERVO.R ref=R41 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="220 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.R_TH_MOT.R ref=R42 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="10k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PER.U5.X ref=U5 fpid=workspace_lib_footprints:Bosch_LGA-14_3x2.5mm_P0.5mm value=ICM-42688-P x=0 y=0 layer=F.Cu pads=14
+INFO: OPLOG FP_ADD path=PWR.C1.X ref=C1 fpid=workspace_lib_footprints:CP_Elec_10x10 value="560uF 16V polymer" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C2.X ref=C2 fpid=workspace_lib_footprints:CP_Elec_10x10 value="560uF 16V polymer" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C3.X ref=C3 fpid=workspace_lib_footprints:CP_Elec_10x10 value="560uF 16V polymer" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_3V3_1.C ref=C22 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_3V3_2.C ref=C23 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_3V3_3.C ref=C24 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_BULK_MLCC1.C ref=C25 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_BULK_MLCC2.C ref=C26 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_BULK_MLCC3.C ref=C27 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_BULK_MLCC4.C ref=C28 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_LG_BOOT.C ref=C29 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_LG_IN1.C ref=C30 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_LG_IN2.C ref=C31 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="220nF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_LG_VCC.C ref=C32 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_SV_BOOT.C ref=C33 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_SV_IN1.C ref=C34 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="10uF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_SV_IN2.C ref=C35 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="220nF 25V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_SV_VCC.C ref=C36 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="1uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_V6_1.C ref=C37 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_V6_2.C ref=C38 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_V6_3.C ref=C39 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_V6_4.C ref=C40 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_1206_3216Metric value="22uF 16V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_V6_S.C ref=C41 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.C_VBAT_S.C ref=C42 fpid=stdlib_kicad-footprints_Capacitor_SMD:C_0603_1608Metric value="100nF 50V X7R" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.D1.D ref=D1 fpid=stdlib_kicad-footprints_Diode_SMD:D_SMB value="10V TVS Diode" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.D2.X ref=D2 fpid=workspace_lib_footprints:D_SOD-123 value=B5819W x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.D3.X ref=D3 fpid=workspace_lib_footprints:D_SOD-123 value=B5819W x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.J1.X ref=J1 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=BAT+ x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=PWR.J10.X ref=J10 fpid=workspace_lib_footprints:PinHeader_1x02_P2.54mm_Vertical value="POWER SW" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.J2.X ref=J2 fpid=workspace_lib_footprints:SolderWire-4sqmm_1x01_D3mm_OD6mm value=BAT- x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=PWR.L1.X ref=L1 fpid=workspace_lib_footprints:L_Bourns_SRP7028A_7.3x6.6mm value=6.8uH x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.L2.X ref=L2 fpid=workspace_lib_footprints:L_Bourns_SRP7028A_7.3x6.6mm value=6.8uH x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_LG_EN_B.R ref=R43 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="46.4k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_LG_EN_T.R ref=R44 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_LG_FBB.R ref=R45 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="43.2k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_LG_FBT.R ref=R46 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_SV_EN_B.R ref=R47 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="26.1k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_SV_EN_T.R ref=R48 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_SV_FBB.R ref=R49 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="20k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_SV_FBT.R ref=R50 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_V6_B.R ref=R51 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="56k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_V6_T.R ref=R52 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_VBAT_B.R ref=R53 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="47k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.R_VBAT_T.R ref=R54 fpid=stdlib_kicad-footprints_Resistor_SMD:R_0603_1608Metric value="100k 1%" x=0 y=0 layer=F.Cu pads=2
+INFO: OPLOG FP_ADD path=PWR.U3.X ref=U3 fpid=workspace_lib_footprints:TI_SO-PowerPAD-8_ThermalVias value=LMR33630ADDAR x=0 y=0 layer=F.Cu pads=19
+INFO: OPLOG FP_ADD path=PWR.U4.X ref=U4 fpid=workspace_lib_footprints:TI_SO-PowerPAD-8_ThermalVias value=LMR33630ADDAR x=0 y=0 layer=F.Cu pads=19
+INFO: OPLOG FP_ADD path=TP1.TP ref=TP1 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP10.TP ref=TP10 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP11.TP ref=TP11 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP12.TP ref=TP12 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP13.TP ref=TP13 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP14.TP ref=TP14 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP15.TP ref=TP15 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP16.TP ref=TP16 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP17.TP ref=TP17 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP18.TP ref=TP18 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP2.TP ref=TP2 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP3.TP ref=TP3 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP4.TP ref=TP4 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP5.TP ref=TP5 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP6.TP ref=TP6 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP7.TP ref=TP7 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP8.TP ref=TP8 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG FP_ADD path=TP9.TP ref=TP9 fpid=stdlib_kicad-footprints_TestPoint:TestPoint_Pad_D1.0mm value=TestPoint_Small x=0 y=0 layer=F.Cu pads=1
+INFO: OPLOG GR_ADD path=BRG
+INFO: OPLOG GR_ADD path=MCU
+INFO: OPLOG GR_ADD path=PER
+INFO: OPLOG GR_ADD path=PWR
+INFO: OPLOG NET_ADD name=BRG.AVDD
+INFO: OPLOG NET_ADD name=GND
+INFO: OPLOG NET_ADD name=BRG.CPH
+INFO: OPLOG NET_ADD name=BRG.CPL
+INFO: OPLOG NET_ADD name=BRG.DVDD
+INFO: OPLOG NET_ADD name=MOT_ISENSE
+INFO: OPLOG NET_ADD name=TEMP_FET
+INFO: OPLOG NET_ADD name=BRG.VCP
+INFO: OPLOG NET_ADD name=VBAT
+INFO: OPLOG NET_ADD name=BRG.VREF
+INFO: OPLOG NET_ADD name=MOT_A
+INFO: OPLOG NET_ADD name=MOT_B
+INFO: OPLOG NET_ADD name=BRG.GH1A_G
+INFO: OPLOG NET_ADD name=BRG.GH1B_G
+INFO: OPLOG NET_ADD name=BRG.GL1A_G
+INFO: OPLOG NET_ADD name=BRG.MOT_SP
+INFO: OPLOG NET_ADD name=BRG.GL1B_G
+INFO: OPLOG NET_ADD name=BRG.GH2A_G
+INFO: OPLOG NET_ADD name=BRG.GH2B_G
+INFO: OPLOG NET_ADD name=BRG.GL2A_G
+INFO: OPLOG NET_ADD name=BRG.GL2B_G
+INFO: OPLOG NET_ADD name=BRG.GH1
+INFO: OPLOG NET_ADD name=BRG.GH2
+INFO: OPLOG NET_ADD name=BRG.GL1
+INFO: OPLOG NET_ADD name=BRG.GL2
+INFO: OPLOG NET_ADD name=BRG.IDRIVE
+INFO: OPLOG NET_ADD name=3V3
+INFO: OPLOG NET_ADD name=MOT_NFAULT
+INFO: OPLOG NET_ADD name=MOT_NSLEEP
+INFO: OPLOG NET_ADD name=MOT_SNSOUT
+INFO: OPLOG NET_ADD name=BRG.SO
+INFO: OPLOG NET_ADD name=MOT_IN1
+INFO: OPLOG NET_ADD name=MOT_IN2
+INFO: OPLOG NET_ADD name=EN
+INFO: OPLOG NET_ADD name=VBUS
+INFO: OPLOG NET_ADD name=MCU.LED_BA
+INFO: OPLOG NET_ADD name=MCU.LED_GA
+INFO: OPLOG NET_ADD name=MCU.LED_RA
+INFO: OPLOG NET_ADD name=MCU.CC1
+INFO: OPLOG NET_ADD name=MCU.CC2
+INFO: OPLOG NET_ADD name=MCU.J11.NC_X_SBU1
+INFO: OPLOG NET_ADD name=MCU.J11.NC_X_SBU2
+INFO: OPLOG NET_ADD name=MCU.USB_DN
+INFO: OPLOG NET_ADD name=MCU.USB_DP
+INFO: OPLOG NET_ADD name=BOOT
+INFO: OPLOG NET_ADD name=MCU.LED_B
+INFO: OPLOG NET_ADD name=MCU.LED_G
+INFO: OPLOG NET_ADD name=MCU.LED_R
+INFO: OPLOG NET_ADD name=ESC_PWM
+INFO: OPLOG NET_ADD name=IMU_CS
+INFO: OPLOG NET_ADD name=IMU_INT1
+INFO: OPLOG NET_ADD name=IMU_MISO
+INFO: OPLOG NET_ADD name=IMU_MOSI
+INFO: OPLOG NET_ADD name=IMU_SCLK
+INFO: OPLOG NET_ADD name=LIGHT_HEAD_L
+INFO: OPLOG NET_ADD name=LIGHT_HEAD_R
+INFO: OPLOG NET_ADD name=LIGHT_TAIL_L
+INFO: OPLOG NET_ADD name=LIGHT_TAIL_R
+INFO: OPLOG NET_ADD name=MCU.U1.NC_X_IO3
+INFO: OPLOG NET_ADD name=MCU.U1.NC_X_IO35
+INFO: OPLOG NET_ADD name=MCU.U1.NC_X_IO36
+INFO: OPLOG NET_ADD name=MCU.U1.NC_X_IO37
+INFO: OPLOG NET_ADD name=MCU.U1.NC_X_IO45
+INFO: OPLOG NET_ADD name=MCU.U1.NC_X_IO46
+INFO: OPLOG NET_ADD name=SERVO_PWM
+INFO: OPLOG NET_ADD name=TEMP_MOTOR
+INFO: OPLOG NET_ADD name=UART_RX
+INFO: OPLOG NET_ADD name=UART_TX
+INFO: OPLOG NET_ADD name=V6_SENSE
+INFO: OPLOG NET_ADD name=VBAT_SENSE
+INFO: OPLOG NET_ADD name=WHEEL_HALL
+INFO: OPLOG NET_ADD name=V6
+INFO: OPLOG NET_ADD name=PER.SERVO_S
+INFO: OPLOG NET_ADD name=PER.ESC_S
+INFO: OPLOG NET_ADD name=PER.J6.NC_X_2
+INFO: OPLOG NET_ADD name=PER.LIGHT1_K
+INFO: OPLOG NET_ADD name=PER.LIGHT2_K
+INFO: OPLOG NET_ADD name=PER.LIGHT3_K
+INFO: OPLOG NET_ADD name=PER.LIGHT4_K
+INFO: OPLOG NET_ADD name=PER.HALL_IN
+INFO: OPLOG NET_ADD name=PER.LIGHT2_D
+INFO: OPLOG NET_ADD name=PER.LIGHT2_G
+INFO: OPLOG NET_ADD name=PER.LIGHT3_D
+INFO: OPLOG NET_ADD name=PER.LIGHT3_G
+INFO: OPLOG NET_ADD name=PER.LIGHT4_D
+INFO: OPLOG NET_ADD name=PER.LIGHT4_G
+INFO: OPLOG NET_ADD name=PER.LIGHT1_D
+INFO: OPLOG NET_ADD name=PER.LIGHT1_G
+INFO: OPLOG NET_ADD name=PER.U5.NC_X_INT2/FSYNC/CLKIN
+INFO: OPLOG NET_ADD name=unconnected-(PER.U5.X:2)
+INFO: OPLOG NET_ADD name=unconnected-(PER.U5.X:3)
+INFO: OPLOG NET_ADD name=unconnected-(PER.U5.X:10)
+INFO: OPLOG NET_ADD name=unconnected-(PER.U5.X:11)
+INFO: OPLOG NET_ADD name=PWR.LG_BOOT
+INFO: OPLOG NET_ADD name=PWR.LG_SW
+INFO: OPLOG NET_ADD name=VLOGIC
+INFO: OPLOG NET_ADD name=PWR.LG_VCC
+INFO: OPLOG NET_ADD name=PWR.SV_BOOT
+INFO: OPLOG NET_ADD name=PWR.SV_SW
+INFO: OPLOG NET_ADD name=PWR.SV_VCC
+INFO: OPLOG NET_ADD name=VSW
+INFO: OPLOG NET_ADD name=PWR.LG_EN
+INFO: OPLOG NET_ADD name=PWR.LG_FB
+INFO: OPLOG NET_ADD name=PWR.SV_EN
+INFO: OPLOG NET_ADD name=PWR.SV_FB
+INFO: OPLOG NET_ADD name=PWR.U3.NC_X_PG
+INFO: OPLOG NET_ADD name=PWR.U4.NC_X_PG
+INFO: OPLOG PLACE_FP path=BRG.C_AVDD.C x=145725000 y=76130000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_CSW.C x=145725000 y=69080000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_DVDD.C x=145725000 y=63416081 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_SO.C x=143525000 y=53842162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_TH_FET.C x=145725000 y=74620000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_VCP.C x=145725000 y=67570000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_VM1.C x=145725000 y=61906081 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.C_VM2.C x=138875000 y=53002162 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=BRG.C_VREF.C x=146535000 y=53842162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.J3.X x=124475000 y=70590000 w=7550000 h=7050000
+INFO: OPLOG PLACE_FP path=BRG.J4.X x=124475000 y=63540000 w=7550000 h=7050000
+INFO: OPLOG PLACE_FP path=BRG.Q1.X x=132025000 y=71976081 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q2.X x=132025000 y=64926081 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q3.X x=132025000 y=59262162 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q4.X x=124475000 y=57876081 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q5.X x=138875000 y=71976081 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q6.X x=138875000 y=64926081 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q7.X x=138875000 y=59262162 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.Q8.X x=132025000 y=53598243 w=6850000 h=5663919
+INFO: OPLOG PLACE_FP path=BRG.R_GH1A.R x=145725000 y=73110000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GH1B.R x=145725000 y=66060000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GH2A.R x=145725000 y=60396081 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GH2B.R x=145725000 y=71600000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GL1A.R x=146585000 y=57752162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GL1B.R x=146585000 y=56242162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GL2A.R x=143525000 y=52332162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_GL2B.R x=146535000 y=52332162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_IDRIVE.R x=132025000 y=52088243 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_NFAULT.R x=135035000 y=52088243 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_NSLEEP.R x=138875000 y=51492162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_SHUNT.R x=138875000 y=55352162 w=7710000 h=3910000
+INFO: OPLOG PLACE_FP path=BRG.R_SNSOUT.R x=124475000 y=51056081 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_SO.R x=127485000 y=51056081 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_TH_FET.R x=143525000 y=50822162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_VREF_B.R x=146535000 y=50822162 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.R_VREF_T.R x=132025000 y=50578243 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.TH_FET.TH x=135035000 y=50578243 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=BRG.U2.X x=124475000 y=52566081 w=5310000 h=5310000
+INFO: OPLOG PLACE_FP path=H1 x=151595000 y=70690000 w=6950000 h=6950000
+INFO: OPLOG PLACE_FP path=H2 x=174525000 y=63860000 w=6950000 h=6950000
+INFO: OPLOG PLACE_FP path=H3 x=197625000 y=86710000 w=6950000 h=6950000
+INFO: OPLOG PLACE_FP path=H4 x=151595000 y=61740000 w=6950000 h=6950000
+INFO: OPLOG PLACE_FP path=MCU.C_EN.C x=142515000 y=84050000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.C_U1_BULK.C x=148565000 y=86760000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=MCU.C_U1_HF.C x=145365000 y=81935000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.C_VBUS.C x=148565000 y=85250000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.D4.X x=135165000 y=83445000 w=7350000 h=5665000
+INFO: OPLOG PLACE_FP path=MCU.J11.X x=124475000 y=79640000 w=10690000 h=9470000
+INFO: OPLOG PLACE_FP path=MCU.R_BOOT.R x=153215000 y=87600000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.R_CC1.R x=145525000 y=84050000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.R_CC2.R x=145365000 y=80425000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.R_EN.R x=148375000 y=81935000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.R_LED_B.R x=148565000 y=83740000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.R_LED_G.R x=151575000 y=85250000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.R_LED_R.R x=156225000 y=87600000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=MCU.SW1.X x=135165000 y=79895000 w=6050000 h=3550000
+INFO: OPLOG PLACE_FP path=MCU.SW2.X x=142515000 y=85560000 w=6050000 h=3550000
+INFO: OPLOG PLACE_FP path=MCU.U1.X x=124475000 y=89110000 w=48050000 h=41250000
+INFO: OPLOG PLACE_FP path=MCU.U6.X x=141215000 y=79820000 w=4150000 h=3625000
+INFO: OPLOG PLACE_FP path=PER.C_HALL.C x=182025000 y=77340000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.C_IMU_VDD1.C x=188885000 y=85315000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.C_IMU_VDD2.C x=174525000 y=76450000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.C_IMU_VIO.C x=188705000 y=76580000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.C_TH_MOT.C x=182025000 y=75830000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.J12.X x=178115000 y=78850000 w=3590000 h=6140000
+INFO: OPLOG PLACE_FP path=PER.J5.X x=178115000 y=84990000 w=3590000 h=8670000
+INFO: OPLOG PLACE_FP path=PER.J6.X x=181705000 y=84990000 w=3590000 h=8670000
+INFO: OPLOG PLACE_FP path=PER.J7.X x=174525000 y=79910000 w=3590000 h=13750000
+INFO: OPLOG PLACE_FP path=PER.J8.X x=185295000 y=84990000 w=3590000 h=8670000
+INFO: OPLOG PLACE_FP path=PER.J9.X x=181705000 y=78850000 w=3590000 h=6140000
+INFO: OPLOG PLACE_FP path=PER.Q10.X x=185295000 y=81540000 w=3910000 h=3450000
+INFO: OPLOG PLACE_FP path=PER.Q11.X x=185295000 y=78090000 w=3910000 h=3450000
+INFO: OPLOG PLACE_FP path=PER.Q12.X x=178115000 y=75400000 w=3910000 h=3450000
+INFO: OPLOG PLACE_FP path=PER.Q9.X x=188885000 y=90210000 w=3910000 h=3450000
+INFO: OPLOG PLACE_FP path=PER.R_ESC.R x=188705000 y=75070000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_HALL.R x=174525000 y=74940000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_HALL_PU.R x=185295000 y=74630000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_IMU_CS.R x=182025000 y=74320000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LED1.R x=174525000 y=77960000 w=3410000 h=1950000
+INFO: OPLOG PLACE_FP path=PER.R_LED2.R x=189205000 y=83040000 w=3410000 h=1950000
+INFO: OPLOG PLACE_FP path=PER.R_LED3.R x=185295000 y=76140000 w=3410000 h=1950000
+INFO: OPLOG PLACE_FP path=PER.R_LED4.R x=189205000 y=79590000 w=3410000 h=1950000
+INFO: OPLOG PLACE_FP path=PER.R_LG1.R x=178115000 y=73890000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LG2.R x=188705000 y=73560000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LG3.R x=191715000 y=76580000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LG4.R x=191715000 y=75070000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LPD1.R x=191715000 y=73560000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LPD2.R x=174525000 y=73430000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LPD3.R x=191895000 y=85315000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_LPD4.R x=185295000 y=73120000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_SERVO.R x=182025000 y=72810000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.R_TH_MOT.R x=192615000 y=83480000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PER.U5.X x=188885000 y=86825000 w=3885000 h=3385000
+INFO: OPLOG PLACE_FP path=PWR.C1.X x=174525000 y=119510000 w=13085000 h=10850000
+INFO: OPLOG PLACE_FP path=PWR.C2.X x=174525000 y=108660000 w=13085000 h=10850000
+INFO: OPLOG PLACE_FP path=PWR.C3.X x=187610000 y=119510000 w=13085000 h=10850000
+INFO: OPLOG PLACE_FP path=PWR.C_3V3_1.C x=200695000 y=125660000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_3V3_2.C x=200695000 y=123310000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_3V3_3.C x=200695000 y=120960000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_BULK_MLCC1.C x=174525000 y=99260000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_BULK_MLCC2.C x=196560000 y=98680000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_BULK_MLCC3.C x=201210000 y=98680000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_BULK_MLCC4.C x=187610000 y=98310000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_LG_BOOT.C x=204110000 y=105185000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_LG_IN1.C x=182075000 y=97820000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_LG_IN2.C x=205490000 y=128850000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_LG_VCC.C x=205345000 y=126500000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_SV_BOOT.C x=205345000 y=124150000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_SV_IN1.C x=174525000 y=96910000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_SV_IN2.C x=205345000 y=121800000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_SV_VCC.C x=187610000 y=96800000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_V6_1.C x=196560000 y=96330000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_V6_2.C x=201210000 y=96330000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_V6_3.C x=204110000 y=117160000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_V6_4.C x=204110000 y=110010000 w=4650000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.C_V6_S.C x=192260000 y=99150000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.C_VBAT_S.C x=182075000 y=96310000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.D1.D x=187610000 y=100660000 w=7395000 h=4550000
+INFO: OPLOG PLACE_FP path=PWR.D2.X x=182075000 y=100170000 w=4795000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.D3.X x=200695000 y=128010000 w=4795000 h=2350000
+INFO: OPLOG PLACE_FP path=PWR.J1.X x=174525000 y=101610000 w=7550000 h=7050000
+INFO: OPLOG PLACE_FP path=PWR.J10.X x=182075000 y=102520000 w=3590000 h=6140000
+INFO: OPLOG PLACE_FP path=PWR.J2.X x=196560000 y=112460000 w=7550000 h=7050000
+INFO: OPLOG PLACE_FP path=PWR.L1.X x=187610000 y=112360000 w=8950000 h=7150000
+INFO: OPLOG PLACE_FP path=PWR.L2.X x=187610000 y=105210000 w=8950000 h=7150000
+INFO: OPLOG PLACE_FP path=PWR.R_LG_EN_B.R x=204110000 y=115650000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_LG_EN_T.R x=204110000 y=108500000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_LG_FBB.R x=204110000 y=103675000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_LG_FBT.R x=205345000 y=120290000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_SV_EN_B.R x=190620000 y=96800000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_SV_EN_T.R x=204110000 y=114140000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_SV_FBB.R x=204110000 y=106990000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_SV_FBT.R x=204110000 y=102165000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_V6_B.R x=204110000 y=112630000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_V6_T.R x=205860000 y=99520000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_VBAT_B.R x=205860000 y=97170000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.R_VBAT_T.R x=205860000 y=95660000 w=3010000 h=1510000
+INFO: OPLOG PLACE_FP path=PWR.U3.X x=196560000 y=106695000 w=7550000 h=5665000
+INFO: OPLOG PLACE_FP path=PWR.U4.X x=196560000 y=101030000 w=7550000 h=5665000
+INFO: OPLOG PLACE_FP path=TP1.TP x=124475000 y=46528243 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP10.TP x=160545000 y=75590000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP11.TP x=174525000 y=59810000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP12.TP x=183475000 y=68760000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP13.TP x=197625000 y=82660000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP14.TP x=206575000 y=91610000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP15.TP x=151595000 y=57690000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP16.TP x=160545000 y=66640000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP17.TP x=128525000 y=46528243 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP18.TP x=160545000 y=71540000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP2.TP x=164595000 y=75590000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP3.TP x=174525000 y=55760000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP4.TP x=178575000 y=59810000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP5.TP x=183475000 y=64710000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP6.TP x=187525000 y=68760000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP7.TP x=197625000 y=78610000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP8.TP x=201675000 y=82660000 w=2050000 h=2050000
+INFO: OPLOG PLACE_FP path=TP9.TP x=206575000 y=87560000 w=2050000 h=2050000
+INFO: Sync completed in 1.023s
+INFO: Lens sync complete: +157 -0 footprints
+INFO: Completed ImportNetlist in 1.024 seconds
+INFO: --------------------------------------------------------------------------------
+INFO: Running step: FinalizeBoard
+INFO: --------------------------------------------------------------------------------
+INFO: Starting FinalizeBoard...
+INFO: Saved layout snapshot to /home/user/apex-car/rc/ecad/boards/apex_rc/layout/apex_rc/snapshot.layout.json
+INFO: Snapshot export took 0.065 seconds
+INFO: Board saving took 0.031 seconds
+INFO: Completed FinalizeBoard in 0.102 seconds

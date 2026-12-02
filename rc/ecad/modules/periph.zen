@@ -1,0 +1,97 @@
+"""Peripherals: ICM-42688-P IMU (U5), servo / external-ESC headers, lights, wheel-speed hall, motor NTC.
+
+- IMU: TDK DS-000347 Figure 5 SPI circuit (0.1 uF + 2.2 uF on VDD, 10 nF on VDDIO), CS pull-up so the
+  IMU stays deselected while the ESP32 boots; INT2 not used (pin 9 explicit no-connect).
+- Servo J5 (S, +, -): V6 rail, 220R series so a shorted signal lead cannot load the GPIO.
+- External ESC J6 (S, NC, -): fallback only; pin 2 is NOT connected so an ESC BEC cannot back-feed V6.
+- Lights J7: V6 on pin 1; four low-side AO3400A switches (Q9..Q12) with on-board series resistors
+  (white 150R, red 200R at 6 V); gate 100R + 100k pull-down so the lights stay off in reset.
+- Fan J12 (V6, GND): provision for a power-stage fan (rc/ecad/thermal.py).
+- Wheel hall J8 (3V3, SIG, GND): AH3362-class open drain (Diodes AH3362Q: 3.0-28 V), 10k pull-up,
+  100R + 1 nF filter. Motor NTC J9: 10k pull-up, as the board NTC.
+"""
+
+load("./parts.zen", "C_100N", "C_10N", "C_1N", "C_2U2", "R_100K", "R_100R", "R_10K", "R_150R_0805",
+     "R_200R_0805", "R_220R", "place")
+
+Placed = Module("./placed.zen")
+Resistor = Module("@stdlib/generics/Resistor.zen")
+Capacitor = Module("@stdlib/generics/Capacitor.zen")
+
+V3V3 = io(Power(voltage="3.2V to 3.4V"))
+V6 = io(Power(voltage="5.7V to 6.3V"))
+GND = io(Ground)
+IMU_CS = io(Net)
+IMU_MOSI = io(Net)
+IMU_SCLK = io(Net)
+IMU_MISO = io(Net)
+IMU_INT1 = io(Net)
+SERVO_PWM = io(Net)
+ESC_PWM = io(Net)
+WHEEL_HALL = io(Net)
+TEMP_MOTOR = io(Net)
+LIGHT_HEAD_L = io(Net)
+LIGHT_HEAD_R = io(Net)
+LIGHT_TAIL_L = io(Net)
+LIGHT_TAIL_R = io(Net)
+
+# --- IMU near the board centre ---
+place(
+    Placed,
+    "U5",
+    "ICM-42688-P",
+    "Bosch_LGA-14_3x2.5mm_P0.5mm",
+    {"VDD": V3V3, "VDDIO": V3V3, "GND": GND, "AP_CS": IMU_CS, "AP_SCL/AP_SCLK": IMU_SCLK,
+     "AP_SDA/AP_SDIO/AP_SDI": IMU_MOSI, "AP_SDO/AP_AD0": IMU_MISO, "INT1/INT": IMU_INT1,
+     "INT2/FSYNC/CLKIN": NotConnected()},
+    mpn="ICM-42688-P",
+    manufacturer="TDK InvenSense",
+)
+Capacitor(name="C_IMU_VDD1", P1=V3V3, P2=GND, **C_100N)
+Capacitor(name="C_IMU_VDD2", P1=V3V3, P2=GND, **C_2U2)
+Capacitor(name="C_IMU_VIO", P1=V3V3, P2=GND, **C_10N)
+Resistor(name="R_IMU_CS", P1=IMU_CS, P2=V3V3, **R_10K)
+
+# --- servo and external ESC ---
+SERVO_S = Net("SERVO_S")
+ESC_S = Net("ESC_S")
+Resistor(name="R_SERVO", P1=SERVO_PWM, P2=SERVO_S, **R_220R)
+Resistor(name="R_ESC", P1=ESC_PWM, P2=ESC_S, **R_220R)
+place(Placed, "J5", "Conn_01x03", "PinHeader_1x03_P2.54mm_Vertical", {"1": SERVO_S, "2": V6, "3": GND},
+      mpn="61300311121", manufacturer="Wurth Elektronik", prefix="J", value="SERVO", kind="connector")
+place(Placed, "J6", "Conn_01x03", "PinHeader_1x03_P2.54mm_Vertical", {"1": ESC_S, "2": NotConnected(), "3": GND},
+      mpn="61300311121", manufacturer="Wurth Elektronik", prefix="J", value="EXT ESC", kind="connector")
+
+# --- lights ---
+LK = [Net("LIGHT{}_K".format(i + 1)) for i in range(4)]
+LD = [Net("LIGHT{}_D".format(i + 1)) for i in range(4)]
+LG = [Net("LIGHT{}_G".format(i + 1)) for i in range(4)]
+place(Placed, "J7", "Conn_01x05", "PinHeader_1x05_P2.54mm_Vertical",
+      {"1": V6, "2": LK[0], "3": LK[1], "4": LK[2], "5": LK[3]}, mpn="61300511121", manufacturer="Wurth Elektronik", prefix="J", value="LIGHTS", kind="connector")
+for i, (cmd, rled) in enumerate(((LIGHT_HEAD_L, R_150R_0805), (LIGHT_HEAD_R, R_150R_0805),
+                                 (LIGHT_TAIL_L, R_200R_0805), (LIGHT_TAIL_R, R_200R_0805))):
+    Resistor(name="R_LED{}".format(i + 1), P1=LK[i], P2=LD[i], **rled)
+    Resistor(name="R_LG{}".format(i + 1), P1=cmd, P2=LG[i], **R_100R)
+    Resistor(name="R_LPD{}".format(i + 1), P1=LG[i], P2=GND, **R_100K)
+    place(Placed, "Q{}".format(i + 9), "AO3400A", "SOT-23", {"G": LG[i], "S": GND, "D": LD[i]}, prefix="Q", symbol_name="AO3400A",
+          mpn="AO3400A", manufacturer="Alpha & Omega", kind="mosfet")
+
+# --- wheel-speed hall ---
+HALL_IN = Net("HALL_IN")
+place(Placed, "J8", "Conn_01x03", "PinHeader_1x03_P2.54mm_Vertical", {"1": V3V3, "2": HALL_IN, "3": GND},
+      mpn="61300311121", manufacturer="Wurth Elektronik", prefix="J", value="HALL", kind="connector")
+Resistor(name="R_HALL_PU", P1=V3V3, P2=HALL_IN, **R_10K)
+Resistor(name="R_HALL", P1=HALL_IN, P2=WHEEL_HALL, **R_100R)
+Capacitor(name="C_HALL", P1=WHEEL_HALL, P2=GND, **C_1N)
+
+# --- motor-can NTC ---
+place(Placed, "J9", "Conn_01x02", "PinHeader_1x02_P2.54mm_Vertical", {"1": TEMP_MOTOR, "2": GND}, mpn="61300211121", manufacturer="Wurth Elektronik", prefix="J",
+      value="MOTOR NTC", kind="connector")
+Resistor(name="R_TH_MOT", P1=V3V3, P2=TEMP_MOTOR, **R_10K)
+Capacitor(name="C_TH_MOT", P1=TEMP_MOTOR, P2=GND, **C_100N)
+
+# --- power-stage fan (provision) ---
+# rc/ecad/thermal.py: 30 A continuous meets Tj <= 90 C only with forced cooling of the power stage
+# (finned heatsink + fan); the header feeds a 5-6 V fan from V6, always on while the board is powered.
+place(Placed, "J12", "Conn_01x02", "PinHeader_1x02_P2.54mm_Vertical", {"1": V6, "2": GND}, mpn="61300211121",
+      manufacturer="Wurth Elektronik", prefix="J", value="FAN", kind="connector")

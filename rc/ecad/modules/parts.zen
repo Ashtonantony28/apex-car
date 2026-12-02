@@ -1,0 +1,102 @@
+"""Shared part selections and datasheet limits for the Apex RC main board.
+
+Passives are given by value, package, voltage and dielectric; the BOM (rc/ecad/bom.py) maps them to
+manufacturer part numbers. LIMITS repeats the datasheet numbers of rc/ecad/parts.yaml that the
+check() calls in modules/*.zen need; rc/ecad/check_design.py asserts the two agree, so parts.yaml
+stays the single source (sources are cited there).
+"""
+
+
+def _r(value, package="0603"):
+    return {"value": value, "package": package}
+
+
+def _c(value, voltage, dielectric="X7R", package="0603"):
+    return {"value": value, "package": package, "voltage": voltage, "dielectric": dielectric}
+
+
+# --- resistors ---
+R_0R = _r("0ohm")
+R_2R2 = _r("2.2ohm 1%")
+R_47R = _r("47ohm 1%")
+R_100R = _r("100ohm 1%")
+R_150R = _r("150ohm 1%")
+R_150R_0805 = _r("150ohm 1%", "0805")
+R_200R_0805 = _r("200ohm 1%", "0805")
+R_220R = _r("220ohm 1%")
+R_470R = _r("470ohm 1%")
+R_5K1 = _r("5.1k 1%")
+R_10K = _r("10k 1%")
+R_20K = _r("20k 1%")
+R_28K = _r("28k 1%")
+R_43K2 = _r("43.2k 1%")
+R_46K4 = _r("46.4k 1%")
+R_47K = _r("47k 1%")
+R_56K = _r("56k 1%")
+R_68K = _r("68k 1%")
+R_26K1 = _r("26.1k 1%")
+R_100K = _r("100k 1%")
+
+# --- capacitors ---
+C_1N = _c("1nF", "50V", "C0G")
+C_10N = _c("10nF", "50V")
+C_100N = _c("100nF", "50V")
+C_100N_25V = _c("100nF", "25V")
+C_220N = _c("220nF", "25V")
+C_1U = _c("1uF", "25V")
+C_1U_16V = _c("1uF", "16V")
+C_2U2 = _c("2.2uF", "10V")
+C_10U_25V = _c("10uF", "25V", "X7R", "1206")
+C_22U = _c("22uF", "16V", "X7R", "1206")
+
+TEST_PAD = "Pad_D1.0mm"
+
+# --- datasheet limits (V, A, ohm); values and sources: parts.yaml ---
+LIMITS = {
+    "DRV8701": {"vm_op_min": 5.9, "vm_abs_max": 47.0, "av": 20.0, "av_min": 18.0, "av_max": 22.0, "voff": 0.050,
+                "voff_max": 0.250, "avdd": 4.8, "logic_max": 5.75},
+    "CSD17573Q5B": {"vds_max": 30.0, "vgs_max": 20.0},
+    "LMR33630": {"vin_op_min": 3.8, "vin_abs_max": 38.0, "iout_max": 3.0, "vfb": 1.0, "vfb_min": 0.985,
+                 "vfb_max": 1.015, "ven_rise": 1.231},
+    "SMBJ10A": {"vrwm": 10.0, "vbr_min": 11.1, "vc": 17.0},
+}
+
+# Board operating points (spec/rc.yaml electronics / powertrain.battery); mirrored here only for
+# the in-schematic check() calls, check_design.py re-derives them from the spec.
+BATTERY_V_MAX = 8.4  # 2S at 4.2 V/cell
+RSENSE = 0.001
+I_PEAK = 60.0
+
+
+def place(
+    placed,
+    name,
+    symbol,
+    footprint,
+    pins,
+    prefix="U",
+    symbol_name="",
+    mpn="",
+    manufacturer="",
+    value="",
+    kind="",
+    in_bom=True,
+):
+    """Instantiate modules/placed.zen so that the part keeps `name` as its designator (drone-design)."""
+    kinds = {"Power": "p", "Ground": "g"}
+    args = {"P" + str(i): net for i, net in enumerate(pins.values())}
+    placed(
+        name=name,
+        symbol=symbol,
+        symbol_name=symbol_name,
+        footprint=footprint,
+        prefix=prefix,
+        mpn=mpn,
+        manufacturer=manufacturer,
+        value=value,
+        kind=kind,
+        in_bom=in_bom,
+        pin_names="|".join(pins.keys()),
+        pin_kinds="".join([kinds.get(net.type, "n") for net in pins.values()]),
+        **args,
+    )

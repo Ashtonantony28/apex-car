@@ -1,0 +1,136 @@
+# Apex RC main board: firmware signal -> ESP32-S3 GPIO map (rc/ecad, milestone M4).
+#
+# THE FIRMWARE PIN HEADER IS GENERATED FROM THIS FILE. Keep the format stable:
+#
+#   signals:
+#     <NAME>:                 firmware identifier (UPPER_SNAKE), unique
+#       gpio: <int>           ESP32-S3 GPIO number (not the module pad number)
+#       pad: <int>            ESP32-S3-WROOM-1 module pad (Espressif datasheet v1.8 Table 3-1)
+#       net: <str>            schematic net name (rc/ecad/check_design.py checks it on the netlist)
+#       dir: in | out | analog
+#       periph: <str>         ADC1_CHn | LEDC | MCPWM0_xx | PCNT | GPIO | SPI2_xxx | USB
+#       active: high | low    level that means "asserted / on" (omit for analog and buses)
+#       pull: up | down | none   board pull resistor (internal pulls are firmware's business)
+#       scale: {...}          analog only: how to turn volts at the pin into units (see each entry)
+#       note: <str>
+#   unused: {<gpio>: <reason>}   every other GPIO bonded out on the module, deliberately not used
+#
+# Rules followed (Espressif ESP32-S3-WROOM-1 datasheet v1.8, ch. 3-4):
+#   - analog only on ADC1 (GPIO1-10); ADC2 cannot be read while Wi-Fi/BLE is active
+#   - strapping pins: GPIO0 = BOOT button only; GPIO3, GPIO45, GPIO46 left unconnected
+#     (GPIO45 must stay low at reset for 3.3 V flash; GPIO46 low; GPIO3 selects JTAG source)
+#   - GPIO35-37 not used (octal-PSRAM pins on R8 variants; kept free so the board takes any WROOM-1)
+#   - GPIO19/20 = native USB (USB-Serial-JTAG for flashing and debug); GPIO43/44 = UART0 test pads
+#   - ADC full scale at 12 dB attenuation taken as 3.1 V (parts.yaml mcu.adc_full_scale_v)
+# Units: V, A, ohm, degC. Motor current sign: positive = forward drive (ADR 0001 firmware units).
+version: 1
+board: apex_rc
+mcu: ESP32-S3-WROOM-1-N8R2
+
+signals:
+  # ---------------- motor H-bridge (DRV8701P, parts.yaml drv8701) ----------------
+  MOT_IN1:
+    {gpio: 15, pad: 8, net: MOT_IN1, dir: out, periph: MCPWM0_A, active: high, pull: none,
+     note: "DRV8701P IN1. IN1/IN2 = 00 coast, 10 SH1 high (high side A + low side B), 01 SH2 high (high side B + low side A), 11 brake (both low sides). CAR FORWARD = 01 drive / 11 brake: IN2 held 1, IN1 = PWM with duty (1 - D), so the switching high side is leg B next to BAT+ (rc/ecad/thermal.py; motor wired so that this turns the wheels forward). Reverse = 10 / 11: IN1 held 1, IN2 = PWM (1 - D). 20 kHz (spec pwm_frequency_hz). Internal 115k pull-down in the DRV8701"}
+  MOT_IN2:
+    {gpio: 16, pad: 9, net: MOT_IN2, dir: out, periph: MCPWM0_B, active: high, pull: none,
+     note: "DRV8701P IN2, same MCPWM operator as IN1 so both edges are synchronous"}
+  MOT_NSLEEP:
+    {gpio: 17, pad: 10, net: MOT_NSLEEP, dir: out, active: high, periph: GPIO, pull: down,
+     note: "high = DRV8701 awake (1 ms wake). 100k pull-down keeps the bridge off while the MCU resets"}
+  MOT_NFAULT:
+    {gpio: 18, pad: 11, net: MOT_NFAULT, dir: in, active: low, periph: GPIO, pull: up,
+     note: "open drain, 10k to 3V3: UVLO, charge pump UV, OCP (VDS or VSP > 0.8 V), pre-driver fault, TSD"}
+  MOT_SNSOUT:
+    {gpio: 8, pad: 12, net: MOT_SNSOUT, dir: in, active: low, periph: GPIO, pull: up,
+     note: "open drain, 10k to 3V3: low while the hardware chopper limits current (ICHOP 60.5-96.7 A, nominal 80.4 A, parts.yaml drv8701)"}
+  MOT_ISENSE:
+    gpio: 1
+    pad: 39
+    net: MOT_ISENSE
+    dir: analog
+    periph: ADC1_CH0
+    scale: {kind: linear, offset_v: 0.050, offset_v_max: 0.250, v_per_unit: 0.020, unit: A,
+            shunt_ohm: 0.001, amp_gain: 20.0, full_scale_unit: 152.5}
+    note: "DRV8701 SO through 470R/1nF. I = (V - offset)/0.020. Valid only while the low-side FET of the driven leg conducts (sample mid on-time); reads 0 in brake/coast. Calibrate offset_v at standstill"
+
+  # ---------------- steering servo / external ESC ----------------
+  SERVO_PWM:
+    {gpio: 21, pad: 23, net: SERVO_PWM, dir: out, periph: LEDC, active: high, pull: none,
+     note: "LEDC channel 0, 50-333 Hz, 1000-2000 us. 220R series to J3.1. Servo supply V6 = 6.0 V"}
+  ESC_PWM:
+    {gpio: 47, pad: 24, net: ESC_PWM, dir: out, periph: LEDC, active: high, pull: none,
+     note: "LEDC channel 1, fallback external ESC on J4 (signal + GND only; J4.2 not connected so an ESC BEC cannot back-feed V6)"}
+
+  # ---------------- IMU (ICM-42688-P on SPI2 / FSPI IO-MUX pins) ----------------
+  IMU_CS:   {gpio: 10, pad: 18, net: IMU_CS,   dir: out, periph: SPI2_CS0,  active: low, pull: up, note: "10k pull-up"}
+  IMU_MOSI: {gpio: 11, pad: 19, net: IMU_MOSI, dir: out, periph: SPI2_MOSI, note: "ICM-42688-P AP_SDI, SPI mode 0/3, <= 24 MHz"}
+  IMU_SCLK: {gpio: 12, pad: 20, net: IMU_SCLK, dir: out, periph: SPI2_CLK}
+  IMU_MISO: {gpio: 13, pad: 21, net: IMU_MISO, dir: in,  periph: SPI2_MISO, note: "ICM-42688-P AP_SDO"}
+  IMU_INT1: {gpio: 14, pad: 22, net: IMU_INT1, dir: in,  periph: GPIO, active: high, pull: none,
+             note: "push-pull active high (INT_CONFIG default); data-ready at the ODR"}
+
+  # ---------------- sensors ----------------
+  WHEEL_HALL:
+    {gpio: 7, pad: 7, net: WHEEL_HALL, dir: in, periph: PCNT, active: low, pull: up,
+     note: "J6 hall (AH3362-class open drain, 3.0-28 V, powered from 3V3) with 10k pull-up, 100R + 1nF filter. Output low while a south pole is present: 2 magnets on the spur gear (spec electronics.wheel_speed)"}
+  VBAT_SENSE:
+    gpio: 2
+    pad: 38
+    net: VBAT_SENSE
+    dir: analog
+    periph: ADC1_CH1
+    scale: {kind: divider, r_top_ohm: 100000.0, r_bottom_ohm: 47000.0, unit: V, full_scale_unit: 9.70}
+    note: "VSW (battery after the power switch) / (100k + 47k) x 47k. V_bat = V x 3.128"
+  V6_SENSE:
+    gpio: 6
+    pad: 6
+    net: V6_SENSE
+    dir: analog
+    periph: ADC1_CH5
+    scale: {kind: divider, r_top_ohm: 100000.0, r_bottom_ohm: 56000.0, unit: V, full_scale_unit: 8.64}
+    note: "servo rail monitor; sags under servo stall and in buck dropout"
+  TEMP_FET:
+    gpio: 4
+    pad: 4
+    net: TEMP_FET
+    dir: analog
+    periph: ADC1_CH3
+    scale: {kind: ntc_pullup, r_pullup_ohm: 10000.0, v_supply: 3.3, r25_ohm: 10000.0, beta_k: 3380.0,
+            t_ref_c: 25.0, unit: degC}
+    note: "Murata NCP18XH103F03RB on the MOSFET copper between Q2 and Q4. R_ntc = 10k x V / (3.3 - V); T = 1/(1/298.15 + ln(R/10k)/3380) - 273.15"
+  TEMP_MOTOR:
+    gpio: 5
+    pad: 5
+    net: TEMP_MOTOR
+    dir: analog
+    periph: ADC1_CH4
+    scale: {kind: ntc_pullup, r_pullup_ohm: 10000.0, v_supply: 3.3, r25_ohm: 10000.0, beta_k: 3380.0,
+            t_ref_c: 25.0, unit: degC}
+    note: "J7 motor-can NTC (10k B3380 class, glued to the can). Open sensor reads ~3.3 V = fault"
+
+  # ---------------- lights (low-side AO3400A, LEDs off-board on J5 from V6) ----------------
+  LIGHT_HEAD_L: {gpio: 38, pad: 31, net: LIGHT_HEAD_L, dir: out, periph: LEDC, active: high, pull: down, note: "LEDC ch2, white, 150R on board -> ~19 mA at 6 V"}
+  LIGHT_HEAD_R: {gpio: 39, pad: 32, net: LIGHT_HEAD_R, dir: out, periph: LEDC, active: high, pull: down, note: "LEDC ch3, white"}
+  LIGHT_TAIL_L: {gpio: 40, pad: 33, net: LIGHT_TAIL_L, dir: out, periph: LEDC, active: high, pull: down, note: "LEDC ch4, red, 200R -> ~20 mA (brake light = full duty, tail = dimmed)"}
+  LIGHT_TAIL_R: {gpio: 41, pad: 34, net: LIGHT_TAIL_R, dir: out, periph: LEDC, active: high, pull: down, note: "LEDC ch5, red"}
+
+  # ---------------- status RGB LED (D4, on board), plain GPIO ----------------
+  LED_R: {gpio: 42, pad: 35, net: MCU.LED_R, dir: out, periph: GPIO, active: high, pull: none}
+  LED_G: {gpio: 48, pad: 25, net: MCU.LED_G, dir: out, periph: GPIO, active: high, pull: none}
+  LED_B: {gpio: 9,  pad: 17, net: MCU.LED_B, dir: out, periph: GPIO, active: high, pull: none}
+
+  # ---------------- system ----------------
+  BOOT:   {gpio: 0,  pad: 27, net: BOOT, dir: in, periph: GPIO, active: low, pull: up, note: "SW1 to GND, strapping pin: held low at reset = download mode; usable as a user button after boot"}
+  USB_DN: {gpio: 19, pad: 13, net: MCU.USB_DN, dir: in, periph: USB, note: "USB-Serial-JTAG D-, USBLC6-2 ESD"}
+  USB_DP: {gpio: 20, pad: 14, net: MCU.USB_DP, dir: in, periph: USB, note: "USB-Serial-JTAG D+"}
+  UART_TX: {gpio: 43, pad: 37, net: UART_TX, dir: out, periph: UART0_TX, note: "test pad TP only (ROM log)"}
+  UART_RX: {gpio: 44, pad: 36, net: UART_RX, dir: in, periph: UART0_RX, note: "test pad TP only"}
+
+unused:
+  3: "strapping (JTAG source select): left floating per Table 4-1"
+  45: "strapping (VDD_SPI): must read 0 at reset for the 3.3 V flash; left unconnected (internal pull-down)"
+  46: "strapping (boot mode / ROM print): left unconnected (internal pull-down)"
+  35: "octal PSRAM on R8 module variants; not used"
+  36: "octal PSRAM on R8 module variants; not used"
+  37: "octal PSRAM on R8 module variants; not used"

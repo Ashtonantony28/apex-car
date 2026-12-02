@@ -1,0 +1,3 @@
+[workspace]
+name = "apex-rc-ecad"
+pcb-version = "0.4"

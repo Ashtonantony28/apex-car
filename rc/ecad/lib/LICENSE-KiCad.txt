@@ -1,0 +1,4 @@
+Symbols and footprints here are copied or derived from the KiCad libraries
+(https://gitlab.com/kicad/libraries, as shipped in kicad/kicad:10.0.8), licensed CC-BY-SA 4.0
+with the KiCad library exception, directly or via drone-design/ecad/lib. See build_lib.py for
+the source of each file. Authored box symbols are original work under the same terms.

@@ -1,0 +1,159 @@
+"""Power entry and supplies (rc/ecad/README.md section 3).
+
+  J1/J2 XT60 pigtail pads --> VBAT bus (always live; bridge, bulk caps, TVS D1, servo buck VIN)
+  VBAT --J10 external switch pads (logic current only)--> VSW
+  VSW --D2--+--> VLOGIC --U4 LMR33630 3.3 V--> 3V3 (ESP32, IMU, logic)
+  VBUS --D3-+          (USB-C powers the logic for flashing without a battery)
+  VBAT --U3 LMR33630 6.0 V (EN from VSW through a UVLO divider)--> V6 (servo, lights)
+
+Reverse polarity: keyed XT60 only, no series element (README 3.1: an ideal diode would block the
+braking current the H-bridge returns to the pack and costs ~2 W at 30 A). TVS D1 (SMBJ10A, 17 V
+clamp) takes motor-induced transients; every part on VBAT is rated above the clamp (check below).
+Datasheets: TI SNVSAN3F (LMR33630), Vishay 88392 (SMBJ), Panasonic OS-CON SVPF (bulk).
+"""
+
+load(
+    "./parts.zen",
+    "BATTERY_V_MAX",
+    "C_100N",
+    "C_100N_25V",
+    "C_10U_25V",
+    "C_1U_16V",
+    "C_220N",
+    "C_22U",
+    "LIMITS",
+    "R_100K",
+    "R_20K",
+    "R_26K1",
+    "R_43K2",
+    "R_46K4",
+    "R_47K",
+    "R_56K",
+    "TEST_PAD",
+    "place",
+)
+
+Placed = Module("./placed.zen")
+Resistor = Module("@stdlib/generics/Resistor.zen")
+Capacitor = Module("@stdlib/generics/Capacitor.zen")
+Tvs = Module("@stdlib/generics/Tvs.zen")
+
+VBAT = io(Power(voltage="6.0V to 17V"))
+VSW = io(Power(voltage="0V to 17V"))
+VLOGIC = io(Power(voltage="3.9V to 17V"))
+VBUS = io(Power(voltage="4.75V to 5.5V"))
+V6 = io(Power(voltage="5.7V to 6.3V"))
+V3V3 = io(Power(voltage="3.2V to 3.4V"))
+GND = io(Ground)
+VBAT_SENSE = io(Net)
+V6_SENSE = io(Net)
+
+TVS = LIMITS["SMBJ10A"]
+BUCK = LIMITS["LMR33630"]
+check(TVS["vrwm"] >= BATTERY_V_MAX, "TVS stand-off below the full 2S pack voltage")
+for part, key in (("DRV8701", "vm_abs_max"), ("CSD17573Q5B", "vds_max"), ("LMR33630", "vin_abs_max")):
+    check(TVS["vc"] <= LIMITS[part][key], "TVS clamp above {} {}".format(part, key))
+
+# --- battery entry: 12 AWG XT60 pigtail soldered into J1 (+) and J2 (-) ---
+place(Placed, "J1", "WirePad", "SolderWire-4sqmm_1x01_D3mm_OD6mm", {"1": VBAT}, prefix="J", value="BAT+",
+      kind="connector", in_bom=False)
+place(Placed, "J2", "WirePad", "SolderWire-4sqmm_1x01_D3mm_OD6mm", {"1": GND}, prefix="J", value="BAT-",
+      kind="connector", in_bom=False)
+Tvs(
+    name="D1",
+    package="DO-214AA",
+    direction="Unidirectional",
+    reverse_standoff_voltage="10V",
+    reverse_clamping_voltage="17V",
+    mpn="SMBJ10A-E3/52",
+    manufacturer="Vishay",
+    A=GND,
+    K=VBAT,
+)
+# bulk: 3 x 560 uF 16 V polymer + 4 x 10 uF 25 V X7R (ripple calc: design_calcs.py bulk_caps)
+for i in range(3):
+    place(Placed, "C{}".format(i + 1), "C_Elec", "CP_Elec_10x10", {"+": VBAT, "-": GND}, prefix="C",
+          mpn="16SVPF560M", manufacturer="Panasonic", value="560uF 16V polymer", kind="capacitor")
+for i in range(4):
+    Capacitor(name="C_BULK_MLCC{}".format(i + 1), P1=VBAT, P2=GND, **C_10U_25V)
+
+# --- main switch: external switch between J10.1 (VBAT) and J10.2 (VSW); carries logic current only ---
+place(Placed, "J10", "Conn_01x02", "PinHeader_1x02_P2.54mm_Vertical", {"1": VBAT, "2": VSW}, mpn="61300211121", manufacturer="Wurth Elektronik", prefix="J",
+      value="POWER SW", kind="connector")
+place(Placed, "D2", "D_Schottky_Small", "D_SOD-123", {"A": VSW, "K": VLOGIC}, prefix="D", mpn="B5819W",
+      manufacturer="Diodes Incorporated", value="B5819W", kind="rectifier")
+place(Placed, "D3", "D_Schottky_Small", "D_SOD-123", {"A": VBUS, "K": VLOGIC}, prefix="D", mpn="B5819W",
+      manufacturer="Diodes Incorporated", value="B5819W", kind="rectifier")
+
+# --- U3: servo buck, 6.0 V. VIN straight from VBAT (stall current), EN from VSW: on at 6.0 V ---
+SV_SW = Power("SV_SW")
+SV_BOOT = Net("SV_BOOT")
+SV_FB = Net("SV_FB")
+SV_EN = Net("SV_EN")
+SV_VCC = Power("SV_VCC")
+_v6 = BUCK["vfb"] * (1 + 100e3 / 20e3)
+check(abs(_v6 - 6.0) < 0.05, "servo buck output {} V".format(_v6))
+_v6_on = BUCK["ven_rise"] * (1 + 100e3 / 26.1e3)
+check(_v6_on > 5.9 and _v6_on < 6.3, "servo buck enable threshold {} V".format(_v6_on))
+place(
+    Placed,
+    "U3",
+    "LMR33630",
+    "TI_SO-PowerPAD-8_ThermalVias",
+    {"VIN": VBAT, "EN": SV_EN, "PGND": GND, "AGND": GND, "SW": SV_SW, "BOOT": SV_BOOT, "FB": SV_FB,
+     "VCC": SV_VCC, "PG": NotConnected()},
+    mpn="LMR33630ADDAR",
+    manufacturer="Texas Instruments",
+)
+Resistor(name="R_SV_EN_T", P1=VSW, P2=SV_EN, **R_100K)
+Resistor(name="R_SV_EN_B", P1=SV_EN, P2=GND, **R_26K1)
+Capacitor(name="C_SV_IN1", P1=VBAT, P2=GND, **C_10U_25V)
+Capacitor(name="C_SV_IN2", P1=VBAT, P2=GND, **C_220N)
+Capacitor(name="C_SV_BOOT", P1=SV_BOOT, P2=SV_SW, **C_100N_25V)
+Capacitor(name="C_SV_VCC", P1=SV_VCC, P2=GND, **C_1U_16V)
+place(Placed, "L1", "L_Small", "L_Bourns_SRP7028A_7.3x6.6mm", {"1": SV_SW, "2": V6}, prefix="L",
+      mpn="SRP7028A-6R8M", manufacturer="Bourns", value="6.8uH", kind="inductor")
+Resistor(name="R_SV_FBT", P1=V6, P2=SV_FB, **{"value": "100k 1%", "package": "0603"})
+Resistor(name="R_SV_FBB", P1=SV_FB, P2=GND, **R_20K)
+for i in range(4):
+    Capacitor(name="C_V6_{}".format(i + 1), P1=V6, P2=GND, **C_22U)
+
+# --- U4: logic buck, 3.3 V from VLOGIC (Table 9-2, 400 kHz row); on above 3.9 V (USB through D3) ---
+LG_SW = Power("LG_SW")
+LG_BOOT = Net("LG_BOOT")
+LG_FB = Net("LG_FB")
+LG_EN = Net("LG_EN")
+LG_VCC = Power("LG_VCC")
+_v33 = BUCK["vfb"] * (1 + 100e3 / 43.2e3)
+check(abs(_v33 - 3.3) < 0.05, "logic buck output {} V".format(_v33))
+check(BUCK["ven_rise"] * (1 + 100e3 / 46.4e3) < 4.3, "logic buck UVLO above USB VBUS minus the Schottky drop")
+place(
+    Placed,
+    "U4",
+    "LMR33630",
+    "TI_SO-PowerPAD-8_ThermalVias",
+    {"VIN": VLOGIC, "EN": LG_EN, "PGND": GND, "AGND": GND, "SW": LG_SW, "BOOT": LG_BOOT, "FB": LG_FB,
+     "VCC": LG_VCC, "PG": NotConnected()},
+    mpn="LMR33630ADDAR",
+    manufacturer="Texas Instruments",
+)
+Resistor(name="R_LG_EN_T", P1=VLOGIC, P2=LG_EN, **R_100K)
+Resistor(name="R_LG_EN_B", P1=LG_EN, P2=GND, **R_46K4)
+Capacitor(name="C_LG_IN1", P1=VLOGIC, P2=GND, **C_10U_25V)
+Capacitor(name="C_LG_IN2", P1=VLOGIC, P2=GND, **C_220N)
+Capacitor(name="C_LG_BOOT", P1=LG_BOOT, P2=LG_SW, **C_100N_25V)
+Capacitor(name="C_LG_VCC", P1=LG_VCC, P2=GND, **C_1U_16V)
+place(Placed, "L2", "L_Small", "L_Bourns_SRP7028A_7.3x6.6mm", {"1": LG_SW, "2": V3V3}, prefix="L",
+      mpn="SRP7028A-6R8M", manufacturer="Bourns", value="6.8uH", kind="inductor")
+Resistor(name="R_LG_FBT", P1=V3V3, P2=LG_FB, **{"value": "100k 1%", "package": "0603"})
+Resistor(name="R_LG_FBB", P1=LG_FB, P2=GND, **R_43K2)
+for i in range(3):
+    Capacitor(name="C_3V3_{}".format(i + 1), P1=V3V3, P2=GND, **C_22U)
+
+# --- battery and servo-rail sense (ADC1, io_map.yaml VBAT_SENSE / V6_SENSE) ---
+Resistor(name="R_VBAT_T", P1=VSW, P2=VBAT_SENSE, **R_100K)
+Resistor(name="R_VBAT_B", P1=VBAT_SENSE, P2=GND, **R_47K)
+Capacitor(name="C_VBAT_S", P1=VBAT_SENSE, P2=GND, **C_100N)
+Resistor(name="R_V6_T", P1=V6, P2=V6_SENSE, **R_100K)
+Resistor(name="R_V6_B", P1=V6_SENSE, P2=GND, **R_56K)
+Capacitor(name="C_V6_S", P1=V6_SENSE, P2=GND, **C_100N)

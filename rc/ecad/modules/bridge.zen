@@ -1,0 +1,167 @@
+"""Brushed-motor H-bridge ESC: DRV8701P gate driver (U2) + 8 x CSD17573Q5B, two in parallel per switch, TI SLVSCX5B.
+
+  VBAT --Q1||Q2 (HS A)--+-- MOT_A (J3, 4 mm bullet)    Q5||Q6 (HS B)--+-- MOT_B (J4)
+                        Q3||Q4 (LS A)                                  Q7||Q8 (LS B)
+                    +------------------ MOT_SP -----------------+
+                                          |
+                                     R1 1 mohm 2512 (Kelvin to SP / SN)
+                                          |
+                                         GND
+
+- Interface: DRV8701P (PWM). IN1/IN2 from MCPWM0 at 20 kHz; 11 = brake (both low sides on).
+- Two FETs per switch: at 30 A continuous one CSD17573Q5B per switch runs the board past Tj 100 C in
+  still air (rc/ecad/thermal.py); two in parallel quarter the conduction loss per FET. IDRIVE is already
+  the maximum setting, so switching loss per FET is unchanged (twice the gate charge, half the current).
+- Gate drive: IDRIVE 68k to AVDD = 150 mA source / 300 mA sink (Table 5); one 2.2 ohm series gate resistor
+  per FET damps the gate loop and decouples the paralleled gates (no gate-to-gate oscillation). At VM = 8 V the driver guarantees VGS >= 5.5 V (high side) so the FETs are run
+  from their 4.5 V RDS(on) column (parts.yaml mosfet).
+- Charge pump: CVCP 1 uF VCP-VM, CSW 100 nF CPH-CPL, AVDD/DVDD 1 uF (External Passive Components table).
+- Current: SO = VOFF + 20 x I x 1 mohm -> MOT_ISENSE (ADC1_CH0) through 470R / 1 nF (SO pin load < 1 nF).
+  Hardware chopping at ICHOP = (VREF - VOFF) / (AV x RSENSE) (Eq. 9), VREF = 3V3 x 10k / (10k + 10k).
+  VREF comes from the regulated 3V3 rail (LMR33630 VFB +/-1.5 %), not AVDD (4.4-5.2 V), to narrow the
+  tolerance stack: VREF 1.594-1.723 V (1 % resistors), AV 18-22, VOFF 0-0.25 V, RSENSE +/-1 % ->
+  ICHOP 60.5 A min (just above the 60 A firmware peak, spec peak_current_a), 80.4 A nominal, 96.7 A max
+  (48 A per FET of a pair, CSD17573Q5B IDM 400 A; a cycle-by-cycle backstop behind the firmware limit).
+  No 3V3 = VREF 0 = no drive: fail-safe.
+- Fail-safe: nSLEEP 100k pull-down (bridge Hi-Z while the ESP32 is in reset); IN1/IN2 have internal pull-downs.
+"""
+
+load(
+    "./parts.zen",
+    "C_100N",
+    "C_100N_25V",
+    "C_10N",
+    "C_10U_25V",
+    "C_1N",
+    "C_1U",
+    "I_PEAK",
+    "LIMITS",
+    "RSENSE",
+    "R_100K",
+    "R_10K",
+    "R_2R2",
+    "R_470R",
+    "R_68K",
+    "place",
+)
+
+Placed = Module("./placed.zen")
+Resistor = Module("@stdlib/generics/Resistor.zen")
+Capacitor = Module("@stdlib/generics/Capacitor.zen")
+Thermistor = Module("@stdlib/generics/Thermistor.zen")
+
+VBAT = io(Power(voltage="6.0V to 17V"))
+V3V3 = io(Power(voltage="3.2V to 3.4V"))
+GND = io(Ground)
+MOT_A = io(Net)
+MOT_B = io(Net)
+MOT_IN1 = io(Net)
+MOT_IN2 = io(Net)
+MOT_NSLEEP = io(Net)
+MOT_NFAULT = io(Net)
+MOT_SNSOUT = io(Net)
+MOT_ISENSE = io(Net)
+TEMP_FET = io(Net)
+
+MOT_SP = Net("MOT_SP")
+AVDD = Power("AVDD")
+DVDD = Power("DVDD")
+VCP = Net("VCP")
+CPH = Net("CPH")
+CPL = Net("CPL")
+VREF = Net("VREF")
+IDRIVE = Net("IDRIVE")
+SO = Net("SO")
+GH1 = Net("GH1")
+GL1 = Net("GL1")
+GH2 = Net("GH2")
+GL2 = Net("GL2")
+
+D = LIMITS["DRV8701"]
+B = LIMITS["LMR33630"]
+_v33 = lambda vfb, rt, rb: vfb * (1 + rt / rb)
+_v33_min = _v33(B["vfb_min"], 100e3 * 0.99, 43.2e3 * 1.01)
+_v33_max = _v33(B["vfb_max"], 100e3 * 1.01, 43.2e3 * 0.99)
+_vref_min = _v33_min * 10e3 * 0.99 / (10e3 * 0.99 + 10e3 * 1.01)
+_vref_max = _v33_max * 10e3 * 1.01 / (10e3 * 1.01 + 10e3 * 0.99)
+_vref = _v33(B["vfb"], 100e3, 43.2e3) / 2
+_ichop_min = (_vref_min - D["voff_max"]) / (D["av_max"] * RSENSE * 1.01)
+_ichop_max = _vref_max / (D["av_min"] * RSENSE * 0.99)
+check(_ichop_min >= I_PEAK, "hardware chop minimum {} A is below the {} A firmware peak".format(_ichop_min, I_PEAK))
+check(_ichop_min < 1.05 * I_PEAK, "hardware chop minimum {} A is far above the peak".format(_ichop_min))
+check(_vref_max <= D["avdd"] and _vref_min >= 0.3, "VREF outside 0.3 V .. AVDD")
+
+place(
+    Placed,
+    "U2",
+    "DRV8701P",
+    "Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias",
+    {
+        "VM": VBAT,
+        "IN1": MOT_IN1,
+        "IN2": MOT_IN2,
+        "nSLEEP": MOT_NSLEEP,
+        "VREF": VREF,
+        "IDRIVE": IDRIVE,
+        "AVDD": AVDD,
+        "DVDD": DVDD,
+        "GND": GND,
+        "VCP": VCP,
+        "CPH": CPH,
+        "CPL": CPL,
+        "GH1": GH1,
+        "SH1": MOT_A,
+        "GL1": GL1,
+        "GH2": GH2,
+        "SH2": MOT_B,
+        "GL2": GL2,
+        "SP": MOT_SP,
+        "SN": GND,
+        "SO": SO,
+        "nFAULT": MOT_NFAULT,
+        "SNSOUT": MOT_SNSOUT,
+    },
+    mpn="DRV8701PRGER",
+    manufacturer="Texas Instruments",
+)
+Capacitor(name="C_VM1", P1=VBAT, P2=GND, **C_100N_25V)
+Capacitor(name="C_VM2", P1=VBAT, P2=GND, **C_10U_25V)
+Capacitor(name="C_VCP", P1=VCP, P2=VBAT, **C_1U)
+Capacitor(name="C_CSW", P1=CPH, P2=CPL, **C_100N_25V)
+Capacitor(name="C_AVDD", P1=AVDD, P2=GND, **C_1U)
+Capacitor(name="C_DVDD", P1=DVDD, P2=GND, **C_1U)
+Resistor(name="R_IDRIVE", P1=IDRIVE, P2=AVDD, **R_68K)
+Resistor(name="R_VREF_T", P1=V3V3, P2=VREF, **R_10K)
+Resistor(name="R_VREF_B", P1=VREF, P2=GND, **R_10K)
+Capacitor(name="C_VREF", P1=VREF, P2=GND, **C_10N)
+Resistor(name="R_SO", P1=SO, P2=MOT_ISENSE, **R_470R)
+Capacitor(name="C_SO", P1=MOT_ISENSE, P2=GND, **C_1N)
+Resistor(name="R_NFAULT", P1=MOT_NFAULT, P2=V3V3, **R_10K)
+Resistor(name="R_SNSOUT", P1=MOT_SNSOUT, P2=V3V3, **R_10K)
+Resistor(name="R_NSLEEP", P1=MOT_NSLEEP, P2=GND, **R_100K)
+
+# two FETs per switch, each with its own gate resistor: (refs, driver net, drain, source, gate-net stem)
+SWITCHES = ((("Q1", "Q2"), GH1, VBAT, MOT_A, "GH1"), (("Q3", "Q4"), GL1, MOT_A, MOT_SP, "GL1"),
+            (("Q5", "Q6"), GH2, VBAT, MOT_B, "GH2"), (("Q7", "Q8"), GL2, MOT_B, MOT_SP, "GL2"))
+for refs, drive, d, s, stem in SWITCHES:
+    for ref, suffix in zip(refs, ("A", "B")):
+        g = Net(stem + suffix + "_G")
+        Resistor(name="R_" + stem + suffix, P1=drive, P2=g, **R_2R2)
+        place(Placed, ref, "CSD17573Q5B", "VSONP-8-1EP_5x6_P1.27mm", {"G": g, "S": s, "D": d}, prefix="Q",
+              mpn="CSD17573Q5B", manufacturer="Texas Instruments", kind="mosfet")
+
+# 1 mohm shunt, Kelvin-connected in layout (SP at the low-side sources, SN at the shunt's GND end)
+Resistor(name="R_SHUNT", P1=MOT_SP, P2=GND, value="1mohm 1%", package="2512", power="3W",
+         mpn="WSLP2512R0010FEA", manufacturer="Vishay Dale")
+
+# motor leads, 4 mm bullet pigtails soldered into J3 / J4
+place(Placed, "J3", "WirePad", "SolderWire-4sqmm_1x01_D3mm_OD6mm", {"1": MOT_A}, prefix="J", value="MOT_A",
+      kind="connector", in_bom=False)
+place(Placed, "J4", "WirePad", "SolderWire-4sqmm_1x01_D3mm_OD6mm", {"1": MOT_B}, prefix="J", value="MOT_B",
+      kind="connector", in_bom=False)
+
+# MOSFET temperature: 10k B3380 NTC on the low-side copper, 10k pull-up to 3V3 (io_map TEMP_FET)
+Thermistor(name="TH_FET", P1=TEMP_FET, P2=GND, value="10k", package="0603", temperature_coefficient="NTC",
+           mpn="NCP18XH103F03RB", manufacturer="Murata")
+Resistor(name="R_TH_FET", P1=V3V3, P2=TEMP_FET, **R_10K)
+Capacitor(name="C_TH_FET", P1=TEMP_FET, P2=GND, **C_100N)

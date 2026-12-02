@@ -1,0 +1,95 @@
+"""ESP32-S3-WROOM-1-N8R2 (U1), native USB-C (J11 + U6 ESD), BOOT/RESET buttons, status RGB LED (D4).
+
+Pin plan: rc/ecad/io_map.yaml (generated firmware header source). Espressif ESP32-S3-WROOM-1 datasheet
+v1.8: Table 3-1 pinout; Table 4-1 strapping pins (GPIO0 boot button with 10k pull-up; GPIO3/45/46
+not connected; GPIO35-37 not used); section 5 / hardware design guidelines: EN = 10k pull-up + 1 uF
+(RC power-on delay), 22 uF + 100 nF at the 3V3 pad.
+USB: device-only Type-C, Rd = 5.1k on CC1 and CC2, USBLC6-2SC6 on D+/D-/VBUS. Antenna: PCB-antenna end
+over the board edge keep-out (layout/place.py, no copper or parts under or beside it on either layer).
+"""
+
+load("./parts.zen", "C_100N", "C_1U", "C_22U", "R_10K", "R_150R", "R_47R", "R_5K1", "place")
+
+Placed = Module("./placed.zen")
+Resistor = Module("@stdlib/generics/Resistor.zen")
+Capacitor = Module("@stdlib/generics/Capacitor.zen")
+
+V3V3 = io(Power(voltage="3.2V to 3.4V"))
+VBUS = io(Power(voltage="4.75V to 5.5V"))
+GND = io(Ground)
+
+# every MCU-facing signal of io_map.yaml (name == net)
+SIGNALS = ["MOT_IN1", "MOT_IN2", "MOT_NSLEEP", "MOT_NFAULT", "MOT_SNSOUT", "MOT_ISENSE", "SERVO_PWM", "ESC_PWM",
+           "IMU_CS", "IMU_MOSI", "IMU_SCLK", "IMU_MISO", "IMU_INT1", "WHEEL_HALL", "VBAT_SENSE", "V6_SENSE",
+           "TEMP_FET", "TEMP_MOTOR", "LIGHT_HEAD_L", "LIGHT_HEAD_R", "LIGHT_TAIL_L", "LIGHT_TAIL_R",
+           "UART_TX", "UART_RX", "EN", "BOOT"]
+S = {n: io(n, Net) for n in SIGNALS}
+
+LED_R = Net("LED_R")
+LED_G = Net("LED_G")
+LED_B = Net("LED_B")
+USB_DP = Net("USB_DP")
+USB_DN = Net("USB_DN")
+CC1 = Net("CC1")
+CC2 = Net("CC2")
+LED_RA = Net("LED_RA")
+LED_GA = Net("LED_GA")
+LED_BA = Net("LED_BA")
+
+# GPIO -> net, as io_map.yaml (check_design.py proves the two agree)
+PIN_PLAN = {
+    "IO15": S["MOT_IN1"], "IO16": S["MOT_IN2"], "IO17": S["MOT_NSLEEP"], "IO18": S["MOT_NFAULT"],
+    "IO8": S["MOT_SNSOUT"], "IO1": S["MOT_ISENSE"], "IO21": S["SERVO_PWM"], "IO47": S["ESC_PWM"],
+    "IO10": S["IMU_CS"], "IO11": S["IMU_MOSI"], "IO12": S["IMU_SCLK"], "IO13": S["IMU_MISO"], "IO14": S["IMU_INT1"],
+    "IO7": S["WHEEL_HALL"], "IO2": S["VBAT_SENSE"], "IO6": S["V6_SENSE"], "IO4": S["TEMP_FET"],
+    "IO5": S["TEMP_MOTOR"], "IO38": S["LIGHT_HEAD_L"], "IO39": S["LIGHT_HEAD_R"], "IO40": S["LIGHT_TAIL_L"],
+    "IO41": S["LIGHT_TAIL_R"], "IO42": LED_R, "IO48": LED_G, "IO9": LED_B, "IO0": S["BOOT"],
+    "IO19": USB_DN, "IO20": USB_DP, "TXD0": S["UART_TX"], "RXD0": S["UART_RX"],
+}
+UNUSED = ["IO3", "IO45", "IO46", "IO35", "IO36", "IO37"]
+
+place(
+    Placed,
+    "U1",
+    "ESP32-S3-WROOM-1",
+    "ESP32-S3-WROOM-1",
+    {"3V3": V3V3, "GND": GND, "EN": S["EN"]} | PIN_PLAN | {p: NotConnected() for p in UNUSED},
+    mpn="ESP32-S3-WROOM-1-N8R2",
+    manufacturer="Espressif",
+)
+Capacitor(name="C_U1_BULK", P1=V3V3, P2=GND, **C_22U)
+Capacitor(name="C_U1_HF", P1=V3V3, P2=GND, **C_100N)
+Resistor(name="R_EN", P1=V3V3, P2=S["EN"], **R_10K)
+Capacitor(name="C_EN", P1=S["EN"], P2=GND, **C_1U)
+Resistor(name="R_BOOT", P1=V3V3, P2=S["BOOT"], **R_10K)
+place(Placed, "SW1", "SW_Push", "SW_SPST_TS-1088-xR020", {"1": S["BOOT"], "2": GND}, prefix="SW",
+      mpn="TS-1088-AR02016", manufacturer="XKB Connectivity", value="BOOT", kind="switch")
+place(Placed, "SW2", "SW_Push", "SW_SPST_TS-1088-xR020", {"1": S["EN"], "2": GND}, prefix="SW",
+      mpn="TS-1088-AR02016", manufacturer="XKB Connectivity", value="RESET", kind="switch")
+
+# USB-C (device, USB 2.0 full speed via USB-Serial-JTAG)
+place(
+    Placed,
+    "J11",
+    "USB_C_Receptacle_USB2.0_16P",
+    "USB_C_Receptacle_HRO_TYPE-C-31-M-12",
+    {"VBUS": VBUS, "GND": GND, "SHIELD": GND, "CC1": CC1, "CC2": CC2, "D+": USB_DP, "D-": USB_DN,
+     "SBU1": NotConnected(), "SBU2": NotConnected()},
+    prefix="J",
+    mpn="TYPE-C-31-M-12",
+    manufacturer="Korean Hroparts Elec",
+    kind="connector",
+)
+Resistor(name="R_CC1", P1=CC1, P2=GND, **R_5K1)
+Resistor(name="R_CC2", P1=CC2, P2=GND, **R_5K1)
+place(Placed, "U6", "USBLC6-2SC6", "SOT-23-6", {"I/O1": USB_DP, "I/O2": USB_DN, "GND": GND, "VBUS": VBUS},
+      symbol_name="USBLC6-2SC6", mpn="USBLC6-2SC6", manufacturer="STMicroelectronics")
+Capacitor(name="C_VBUS", P1=VBUS, P2=GND, **C_1U)
+
+# status RGB LED: GPIO high = on; ~8 mA red, ~5-10 mA green/blue at 3.3 V
+place(Placed, "D4", "LED_RGB_6", "LED_RGB_5050-6", {"RA": LED_RA, "GA": LED_GA, "BA": LED_BA, "RK": GND,
+      "GK": GND, "BK": GND}, prefix="D", mpn="CLV1A-FKB-CK1N1G1BB7R4S3", manufacturer="Cree LED",
+      value="RGB", kind="led")
+Resistor(name="R_LED_R", P1=LED_R, P2=LED_RA, **R_150R)
+Resistor(name="R_LED_G", P1=LED_G, P2=LED_GA, **R_47R)
+Resistor(name="R_LED_B", P1=LED_B, P2=LED_BA, **R_47R)

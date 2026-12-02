@@ -1,0 +1,113 @@
+"""Apex RC main board (milestone M4): ESP32-S3 + brushed H-bridge ESC + servo/logic bucks + IMU.
+
+70 x 50 mm, 2 layers, 2 oz, 1.6 mm, 4 x M3 (spec/rc.yaml electronics). Pin plan: rc/ecad/io_map.yaml;
+parts and datasheet numbers: rc/ecad/parts.yaml; design calculations: rc/ecad/design_calcs.py.
+
+Verify (from rc/ecad/): `pcb +local build -D warnings boards/apex_rc/apex_rc.zen` and
+`python -m pytest -q`.
+"""
+
+load(
+    "@stdlib/board_config.zen",
+    "BoardConfig",
+    "Constraints",
+    "Copper",
+    "DesignRules",
+    "Holes",
+    "NetClass",
+    "ViaDimension",
+    "Zones",
+)
+load("../../modules/parts.zen", "TEST_PAD")
+
+PowerTree = Module("../../modules/power.zen")
+Bridge = Module("../../modules/bridge.zen")
+Mcu = Module("../../modules/mcu.zen")
+Periph = Module("../../modules/periph.zen")
+TestPoint = Module("@stdlib/generics/TestPoint.zen")
+
+# --- rails ---
+GND = Ground("GND")
+VBAT = Power("VBAT", voltage="6.0V to 17V")
+VSW = Power("VSW", voltage="0V to 17V")
+VLOGIC = Power("VLOGIC", voltage="3.9V to 17V")
+VBUS = Power("VBUS", voltage="4.75V to 5.5V")
+V6 = Power("V6", voltage="5.7V to 6.3V")
+V3V3 = Power("3V3", voltage="3.2V to 3.4V")
+
+SIG = {n: Net(n) for n in (
+    "MOT_IN1", "MOT_IN2", "MOT_NSLEEP", "MOT_NFAULT", "MOT_SNSOUT", "MOT_ISENSE", "SERVO_PWM", "ESC_PWM",
+    "IMU_CS", "IMU_MOSI", "IMU_SCLK", "IMU_MISO", "IMU_INT1", "WHEEL_HALL", "VBAT_SENSE", "V6_SENSE",
+    "TEMP_FET", "TEMP_MOTOR", "LIGHT_HEAD_L", "LIGHT_HEAD_R", "LIGHT_TAIL_L", "LIGHT_TAIL_R",
+    "UART_TX", "UART_RX", "EN", "BOOT")}
+MOT_A = Net("MOT_A")
+MOT_B = Net("MOT_B")
+
+PowerTree(name="PWR", VBAT=VBAT, VSW=VSW, VLOGIC=VLOGIC, VBUS=VBUS, V6=V6, V3V3=V3V3, GND=GND,
+      VBAT_SENSE=SIG["VBAT_SENSE"], V6_SENSE=SIG["V6_SENSE"])
+Bridge(name="BRG", VBAT=VBAT, V3V3=V3V3, GND=GND, MOT_A=MOT_A, MOT_B=MOT_B,
+       **{n: SIG[n] for n in ("MOT_IN1", "MOT_IN2", "MOT_NSLEEP", "MOT_NFAULT", "MOT_SNSOUT", "MOT_ISENSE",
+                              "TEMP_FET")})
+Mcu(name="MCU", V3V3=V3V3, VBUS=VBUS, GND=GND, **SIG)
+Periph(name="PER", V3V3=V3V3, V6=V6, GND=GND,
+       **{n: SIG[n] for n in ("IMU_CS", "IMU_MOSI", "IMU_SCLK", "IMU_MISO", "IMU_INT1", "SERVO_PWM", "ESC_PWM",
+                              "WHEEL_HALL", "TEMP_MOTOR", "LIGHT_HEAD_L", "LIGHT_HEAD_R", "LIGHT_TAIL_L",
+                              "LIGHT_TAIL_R")})
+
+# --- test points: every rail and key signal ---
+_test_points = {
+    "TP1": VBAT, "TP2": VSW, "TP3": VLOGIC, "TP4": V6, "TP5": V3V3, "TP6": GND, "TP7": GND,
+    "TP8": SIG["MOT_ISENSE"], "TP9": SIG["MOT_IN1"], "TP10": SIG["MOT_IN2"], "TP11": SIG["MOT_NFAULT"],
+    "TP12": SIG["SERVO_PWM"], "TP13": SIG["UART_TX"], "TP14": SIG["UART_RX"], "TP15": SIG["EN"],
+    "TP16": SIG["BOOT"], "TP17": SIG["WHEEL_HALL"], "TP18": VBUS,
+}
+for _name, _net in _test_points.items():
+    TestPoint(name=_name, variant=TEST_PAD, P1=_net)
+
+# --- mounting: 4 x M3 at the corners, inset 3.5 mm (layout/board.py) ---
+for _i in range(4):
+    Component(
+        name="H{}".format(_i + 1),
+        prefix="H",
+        symbol=Symbol(library="../../lib/symbols/MountingHole.kicad_sym"),
+        footprint=File("../../lib/footprints/MountingHole_3.2mm_M3.kicad_mod"),
+        pins={},
+        skip_bom=True,
+        skip_pos=True,
+    )
+
+# --- fabrication: JLCPCB 2-layer 2 oz 1.6 mm. We design to 0.2 mm track / space and 0.3/0.6 mm vias
+# (JLC minimum for 2 oz is 0.2 mm / 0.2 mm, PLAN.md section 2). Power nets get pours (layout/place.py).
+TRACK = 0.2
+SPACE = 0.2
+VIA = ViaDimension(diameter=0.6, drill=0.3)
+
+Board(
+    name="apex_rc",
+    layers=2,
+    layout_path="layout/apex_rc",
+    via_dimensions=[VIA, ViaDimension(diameter=0.8, drill=0.4)],
+    track_widths=[TRACK, 0.3, 0.5, 1.0, 2.0],
+    config=BoardConfig(
+        design_rules=DesignRules(
+            constraints=Constraints(
+                copper=Copper(
+                    minimum_clearance=SPACE,
+                    minimum_track_width=TRACK,
+                    minimum_via_diameter=VIA.diameter,
+                    minimum_annular_width=0.15,
+                    copper_to_hole_clearance=0.25,
+                    copper_to_edge_clearance=0.4,
+                ),
+                holes=Holes(minimum_through_hole=VIA.drill, hole_to_hole_clearance=0.25),
+                zones=Zones(minimum_clearance=SPACE),
+            ),
+            netclasses=[
+                NetClass(name="Default", clearance=SPACE, track_width=TRACK, via_diameter=VIA.diameter,
+                         via_drill=VIA.drill, diff_pair_width=0.3, diff_pair_gap=0.2),
+                NetClass(name="Power", clearance=SPACE, track_width=0.5, via_diameter=0.8, via_drill=0.4,
+                         color="#C20000FF"),
+            ],
+        ),
+    ),
+)
