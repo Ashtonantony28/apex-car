@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the placement to apex_rc: outline, parts, high-current pours, ground pours, keep-outs, net classes.
+"""Apply the placement to apex_rc: 4 copper layers, outline, parts, high-current pours, inner planes, ground pours, keep-outs, net classes.
 
 Runs under KiCad 10's Python (pcbnew). Re-runnable: removes every track, via, zone and board drawing
 and re-places every footprint from layout/placement.py.
@@ -16,13 +16,13 @@ import sys
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from board import EDGE_INSET, H, HOLE_KEEPOUT_R, ORIGIN, POWER_NETS, W, WIDE_NETS, ZONE_NETS, corner_holes  # noqa: E402
+from board import COPPER_LAYERS, EDGE_INSET, H, HOLE_KEEPOUT_R, ORIGIN, POWER_NETS, W, WIDE_NETS, ZONE_NETS, corner_holes  # noqa: E402
 import placement  # noqa: E402
 
 MM = pcbnew.FromMM
 LIBRARY_CHECKS = ("lib_footprint_issues", "lib_footprint_mismatch")
 SILK_REFS = ("J", "SW", "U", "Q", "D", "TP")
-LAYER = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
+LAYER = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "In1": pcbnew.In1_Cu, "In2": pcbnew.In2_Cu}
 
 
 def pt(x, y):
@@ -145,6 +145,7 @@ def main(board_path):
     stale += [d for d in board.GetDrawings() if d.GetLayer() in (pcbnew.Edge_Cuts, pcbnew.F_SilkS, pcbnew.B_SilkS)]
     for item in stale:
         board.Remove(item)
+    board.SetCopperLayerCount(COPPER_LAYERS)
     set_outline(board)
     add_text(board)
     by_key = {}
@@ -165,7 +166,10 @@ def main(board_path):
     # ground fill on both layers everywhere else (B.Cu is the return plane of the 30 A loop)
     add_zone(board, "GND", pcbnew.B_Cu, board_rect(EDGE_INSET), name="B_GND", clearance=0.25, thermal_tht=False)
     add_zone(board, "GND", pcbnew.F_Cu, board_rect(EDGE_INSET), name="F_GND", clearance=0.25, thermal_tht=False)
-    cu = [pcbnew.F_Cu, pcbnew.B_Cu]
+    # inner planes (placement.INNER_PLANES): solid connection, so every plane via is a full thermal path
+    for z in placement.INNER_PLANES:
+        add_zone(board, z["net"], LAYER[z["layer"]], z["outline"], name=z["name"], clearance=0.25, thermal_tht=False)
+    cu = [pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
     for i, (hx, hy) in enumerate(corner_holes()):
         circle = [(hx + HOLE_KEEPOUT_R * math.cos(a * math.pi / 18), hy + HOLE_KEEPOUT_R * math.sin(a * math.pi / 18)) for a in range(36)]
         add_keepout(board, "HOLE%d_KEEPOUT" % (i + 1), circle, cu)
@@ -174,7 +178,7 @@ def main(board_path):
                     tracks=k.get("tracks", True), vias=k.get("vias", True), fills=k.get("fills", True))
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     board.Save(board_path)
-    print("placed %d footprints, %d power pours" % (len(placement.PLACE), len(placement.ZONES)))
+    print("placed %d footprints, %d power pours, %d inner planes" % (len(placement.PLACE), len(placement.ZONES), len(placement.INNER_PLANES)))
 
 
 if __name__ == "__main__":

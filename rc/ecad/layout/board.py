@@ -24,7 +24,7 @@ EDGE_INSET = 0.5            # pours stop this far inside the outline (rule: copp
 MAX_H_TOP = ELEC["board_max_component_height_top"] * 1000.0
 MAX_H_BOT = ELEC["board_max_component_height_bottom"] * 1000.0
 
-# rules (boards/apex_rc/apex_rc.zen): JLCPCB 2-layer 2 oz, designed to 0.2 mm
+# rules (boards/apex_rc/apex_rc.zen): JLCPCB 4-layer, 2 oz outer, designed to 0.2 mm
 CLR = 0.2
 TRACK = 0.2
 NARROW_POWER = 0.4          # supply nets (3V3, V6, VLOGIC, VSW, buck switch nodes)
@@ -38,7 +38,8 @@ POWER_NETS = ("3V3", "V6", "VLOGIC", "VSW", "VBUS", "PWR.SV_SW", "PWR.LG_SW", "P
 # supply in, 3V3, bootstrap) may neck anywhere at a cost (each carries < 0.5 A average)
 HIGH_I_NETS = ("V6", "VSW", "VBUS", "PWR.SV_SW", "PWR.LG_SW")
 WIDE_NETS = ("VBAT",)
-PLANE_NETS = ("GND",)       # B.Cu is a ground pour everywhere it is not needed for a track; F.Cu GND fill too
+COPPER_LAYERS = 4           # F.Cu, In1.Cu (GND plane), In2.Cu (VBAT / 3V3 planes), B.Cu
+PLANE_NETS = ("GND", "VBAT", "3V3")   # nets with an inner plane (placement.INNER_PLANES); F/B also get GND fills
 # nets carried by the scripted pours of layout/placement.py ZONES (30 A path)
 ZONE_NETS = ("VBAT", "MOT_A", "MOT_B", "BRG.MOT_SP", "GND")
 

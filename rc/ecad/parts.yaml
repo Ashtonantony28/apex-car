@@ -42,24 +42,25 @@ mosfet:
   rth_ja_datasheet_1in2_c_per_w: 40.0   # typ, 1 in^2 2 oz pad on a 1.5 x 1.5 in board (datasheet note)
   id_pulsed_a: 400.0
   tj_max_c: 150.0
-  # Board-level thermal resistance on THIS layout, from rc/ecad/thermal.py (2-D finite-volume model of
-  # both 2 oz copper layers + FR4 + vias, natural convection + radiation on both faces, the four 12 AWG
-  # leads as self-heated pin fins, and a DC current-flow solution of the 30 A copper for the copper
-  # Joule heat and the current sharing of the paralleled FETs). Design scenario S3 with the design
-  # cooling of thermal.cooling, ambient spec sim.ambient_c (25 C), worst case F99 (30 A, 99 % duty),
-  # hottest FET = the PWM high side Q6.
-  # Two equivalent forms of the same result (worst case Tj 80.9 C):
-  #  - per FET (current / parallel per FET; P_sw per FET = 1/2 V I_total t_single-gate f):
-  #      Tj = Ta + rth_ja_per_fet_c_per_w x P_cond + rth_ja_self_c_per_w x P_sw
-  #  - switch-equivalent, read by the present sim/performance.py closed form (one FET at the full current):
-  #      rth_ja_c_per_w reproduces the same Tj; keep using it until the sim divides by `parallel`.
-  # Both are EFFECTIVE: they carry the heat of the other FETs, the copper (1.7 W), the shunt (0.9 W), the
+  # Board-level thermal resistance on THIS layout, from rc/ecad/thermal.py (finite-volume model of the
+  # 4-layer board: 2 oz outer layers, 1 oz In1 GND and In2 VBAT / 3V3 planes, FR4 + vias, convection +
+  # radiation on both faces, the four 12 AWG leads as self-heated pin fins, and a DC current-flow solution
+  # of the 30 A outer copper for the Joule heat and the current sharing of the paralleled FETs).
+  # Design scenario S4, design cooling of thermal.cooling, ambient spec sim.ambient_c (25 C). Worst case
+  # STALL (30 A locked rotor, hottest FET the recirculating low side Q7) 72.0 C; F99 (99 % duty, PWM high
+  # side Q6) 70.9 C.
+  # Forms (P per FET, current / parallel per FET; P_sw per FET = 1/2 V I_total t_single-gate f):
+  #  - per FET: Tj = Ta + rth_ja_per_fet_c_per_w x (P_cond + P_diode) + rth_ja_self_c_per_w x P_sw
+  #  - switch-equivalent, read by the sim/performance.py closed form (one FET at the full current, RDS(on)
+  #      at the 25 C maximum rising with tempco, conduction fraction thermal.worst_duty, plus
+  #      rth_ja_self x P_sw): rth_ja_c_per_w makes it reproduce the worst Tj of all cases (conservative for F99).
+  # Both are EFFECTIVE: they carry the heat of the other FETs, the copper (1.3-1.7 W), the shunt, the
   # leads and the fixed sources, so they are far above a datasheet RthJA.
   # rth_ja_self_c_per_w: that FET heated alone with 1 W (all other sources off).
-  rth_ja_c_per_w: 26.5
-  rth_ja_per_fet_c_per_w: 103.3
-  rth_ja_self_c_per_w: 21.9
-  rth_method: rc/ecad/thermal.py scenario S3, thermal.cooling per case, ambient spec sim.ambient_c, placement copper (FILL)
+  rth_ja_c_per_w: 23.7
+  rth_ja_per_fet_c_per_w: 76.2
+  rth_ja_self_c_per_w: 17.0
+  rth_method: rc/ecad/thermal.py scenario S4 (4-layer), thermal.cooling per case, ambient spec sim.ambient_c, placement copper (FILL), inner planes at FILL_INNER 0.65 (routed board 0.70-0.81)
   switching:                        # per FET of the PWM pair, sim formula 1/2 V I (t_on + t_off) f
     q_sw_nc: 20.4                   # Qgs - Qg(th) + Qgd = 17.1 - 8.6 + 11.9
     t_on_s: 2.72e-7                 # q_sw / (150 mA / 2 gates)
@@ -175,6 +176,20 @@ buck_logic:
   inductor: {part: SRP7028A-6R8M, manufacturer: Bourns, l_uh: 6.8}
   load_a: 0.6                       # ESP32-S3 Wi-Fi TX peak 0.5 A + IMU + LEDs
 
+fan:
+  # REQUIRED (thermal verdict below). 30 mm axial fan on J12 (V6, always on), blowing DOWN onto the top
+  # side of the power stage (impinging jet), centred over thermal.cooling.fan, frame 10 mm above the top
+  # copper. Not a board part: mounted by its frame holes on a bracket from the chassis (rc/cad).
+  size_mm: [30.0, 30.0, 10.0]
+  centre_mm: [5.0, -2.0]            # board coordinates (mm from the board centre, x right, y down, top view)
+  height_above_board_mm: 10.0       # frame underside to F.Cu; h >= 45 W/m2K assumes <= 10 mm (VERIFY)
+  airflow: down onto the top face (intake from above / body opening), exhaust sideways over the board edges
+  supply: V6                        # 6.0 V (buck_servo vout_v), J12 pin 1 = +, pin 2 = GND
+  current_max_a: 0.15               # budget on the servo buck (design_calcs servo margin)
+  airflow_min_m3_per_min: 0.1       # ~3.5 CFM class 30 x 30 x 10 mm fan
+  part_examples: 30 x 30 x 10 mm RC ESC cooling fan rated for 6 V; a 5 V-only fan needs a series diode
+  verify: [part_examples, height_above_board_mm, airflow_min_m3_per_min]
+
 mcu:
   part: ESP32-S3-WROOM-1-N8R2
   manufacturer: Espressif
@@ -204,20 +219,18 @@ thermal:
   current_a: 30.0                   # spec electronics.current_limit_a
   worst_duty: 0.99
   forward: high side B + low side A # firmware convention: the PWM high side is the leg next to BAT+
-  # thermal.py results (MODELLED), design scenario S3, 30 A, design cooling (thermal.cooling):
-  tj_hottest_c: 80.9                # F99 (car moving + fan), PWM high side Q6; STALL (fan only) 77.9 (Q7)
-  tj_hottest_c_ambient_40c: 97.1    # hot-day sensitivity [--ambient 40]; STALL 93.8
-  t_imu_c: 58.8                     # IMU site (moved clear of the B_MOT_A island), worst case STALL; 73.5 at 40 C ambient (limit 85)
-  options_tj_c:                     # what-if runs of thermal.py, F99 unless noted (flags in brackets)
-    still_air_no_fan_25c: 117.7                  # [--h 10 5 --fan 0 0 0 0 0 --ambient 25]
-    still_air_no_fan_40c: 132.9                  # one FET per switch, still air, 40 C: 183.9 [--scenario S0]
-    still_air_no_fan_20a_40c: 87.8               # [--current 20 --ambient 40]
-    fan_heatsink_h120_airflow_40c: 86.8          # finned heatsink + fan
-    one_fet_per_switch_design_cooling: 117.6     # [--scenario S0], worst case STALL
+  # thermal.py results (MODELLED), design scenario S4 (4-layer), 30 A, design cooling (thermal.cooling):
+  tj_hottest_c: 72.0                # STALL (fan only), low side Q7; F99 (car moving + fan) 70.9 (Q6)
+  tj_hottest_c_ambient_40c: 87.5    # hot-day sensitivity [--ambient 40], STALL; F99 86.8
+  t_imu_c: 59.8                     # IMU site (clear of the B_MOT_A island), worst case STALL; 74.5 at 40 C ambient (limit 85)
+  options_tj_c:                     # what-if runs of thermal.py (flags in brackets), worst case unless noted
+    still_air_no_fan_25c_4layer: 104.5           # [--scenario S4 --h 10 5 --fan 0 0 0 0 0], F99
+    two_layer_design_cooling_25c: 80.4           # [--scenario S3], the superseded 2-layer board, F99
+    two_layer_still_air_no_fan_25c: 117.0        # [--scenario S3 --h 10 5 --fan 0 0 0 0 0]
+    one_fet_per_switch_design_cooling: 116.9     # [--scenario S0], 2-layer, worst case STALL
   verdict: >-
-    The dissipation floor at 30 A is ~6 W (FETs 3.0-3.3, copper 1.3-1.8, shunt 0.9, logic 0.6) against
-    ~0.12 W/K of natural convection + radiation from a 70 x 50 mm board, so 30 A continuous in still
-    air cannot meet Tj <= 100 C (118 C at 25 C ambient). The design therefore needs forced air on the
-    power stage: a 30 mm fan on J12 (or a duct) for the stall case, plus the car's own airflow in the
-    99 %-duty case. With that, Tj 81 C (25 C ambient) / 97 C (40 C). Without a fan the board is good
-    for ~20 A continuous at 40 C still air.
+    The dissipation floor at 30 A is ~6 W (FETs 3.0-3.2, copper 1.3-1.8, shunt 0.9, logic 0.6) against
+    ~0.12 W/K of natural convection + radiation from a 70 x 50 mm board, so even the 4-layer board misses
+    Tj <= 100 C in still air (104.5 C at 25 C ambient). The fan on J12 is therefore a requirement (fan block
+    above), plus the car's own airflow in the 99 %-duty case. With it, Tj 72 C (25 C ambient) / 88 C
+    (40 C): inside the lead's 90 C aim at both.

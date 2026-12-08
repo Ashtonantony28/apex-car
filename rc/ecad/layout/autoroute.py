@@ -3,11 +3,11 @@
 
     python3 layout/autoroute.py layout/build/pre.json layout/build/autoroute.json
 
-Adapted from redline-engine ecad/layout/autoroute.py (itself from drone-design) for a 2-layer
-board: A* on a 0.1 mm grid, 8-direction moves plus through vias, over F.Cu and B.Cu. B.Cu is the
-ground pour (board.PLANE_NETS), so a B.Cu step costs B_COST extra: every bottom track cuts the
-pour. GND vias count as joined through that pour; the pour's integrity is checked afterwards by
-KiCad's DRC (unconnected items) and stitched in route.py finish.
+Adapted from redline-engine ecad/layout/autoroute.py (itself from drone-design) for a 4-layer
+board: A* on a 0.1 mm grid, 8-direction moves plus through vias, over F.Cu, In2.Cu (at INNER_COST:
+its tracks cut the power planes) and B.Cu (B_COST keeps the bottom ground fill mostly whole). In1 is a ground plane and In2 holds the
+VBAT and 3V3 planes (placement.INNER_PLANES): a via or through-hole pad of a plane net inside its
+plane's region is joined through the plane (preroute.py gives the SMD pads their vias).
 
 The scripted pours of layout/placement.py ZONES are fixed copper of their net: the pads of that
 net touching a pour are one component already. Other nets may not enter a pour (a crossing track
@@ -50,11 +50,17 @@ VIA_PAD_GAP = 0.05          # via edge to any SMD pad: no via-in-pad
 POWER_CLASS = set(POWER_NETS) | set(PLANE_NETS)
 WIDE_SET = set(WIDE_NETS)
 WIDTHS = {}
-PLANES = {n: None for n in PLANE_NETS}
+# inner planes: net -> region (matplotlib Path) where a via or through-hole pad of the net joins its plane
+PLANES = {z["net"]: Path(z["outline"]) for z in placement.INNER_PLANES}
+KEEP_PLANES = [n for n in os.environ.get("AUTOROUTE_KEEP_PLANES", "").split(",") if n]
+assert set(PLANES) == set(PLANE_NETS)
 NEAR_PAD = 1.5              # a high-current net may neck down to 0.3 mm this close to its own pads
 NARROW_COST = 8             # per step of a high-current net on a 0.3 mm neck away from its pads
 FIRST = list(WIDE_NETS) + ["PWR.SV_SW", "PWR.LG_SW", "PWR.SV_BOOT", "PWR.LG_BOOT", "PWR.SV_FB", "PWR.LG_FB",
          "MCU.USB_DP", "MCU.USB_DN", "BRG.MOT_SP"]
+# AUTOROUTE_FIRST="a,b": nets routed ahead of FIRST (layout/reroute.py puts a local rip-up's stragglers first)
+FIRST = [n for n in os.environ.get("AUTOROUTE_FIRST", "").split(",") if n] + \
+    [n for n in FIRST if n not in os.environ.get("AUTOROUTE_FIRST", "").split(",")]
 ORTH, DIAG, VIA_COST = 10, 14, 300
 WIDE_VIA_COST = 1500        # high-current nets stay on one layer where they can
 PROX_COST = 6
@@ -74,12 +80,22 @@ RENEG_ITERATIONS = 30
 RENEG_SCALE = (1, 0.3, 3, 0.1)
 RENEG_PRES = 150
 PATIENCE = 15
-LAYERS = ("F", "B")         # B.Cu doubles as the ground pour
-B_COST = 3                  # per B.Cu step (ORTH = 10): bottom tracks cut the ground pour
+LAYERS = ("F", "I", "B")    # I = In2.Cu: power planes that also carry signal tracks at INNER_COST (In1 stays solid GND)
+INNER_COST = 12             # per In2.Cu step: a track there cuts the VBAT / 3V3 plane
+B_COST = 1                  # per B.Cu step (ORTH = 10): F.Cu preferred, B.Cu keeps a ground fill
 ZONE_COST = int(os.environ.get("AUTOROUTE_ZONE_COST", 60))   # per step of a foreign net inside a scripted pour
 ZONE_VIA_COST = 2000        # a foreign via through a scripted pour
 MARGIN = 80                 # search window: cells round the bounding box of a net's pads
 ASTAR_LIMIT = 1500000
+
+
+PLANE_VIA_MARGIN = 0.25 + 0.3     # place.py inner-plane clearance + via radius (preroute.PLANE_VIA_MARGIN)
+
+
+def in_plane(net, at, r=0.0):
+    """Copper at `at` joins the net's inner plane: inside the plane outline by r on all four sides."""
+    return net in PLANES and all(PLANES[net].contains_point((at[0] + dx, at[1] + dy))
+                                 for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)))
 
 
 def cellx(v):
@@ -157,6 +173,7 @@ class Router:
         self.lane_via = np.zeros((NY, NX), np.int32)
         self.pad_boxes = {}
         self.zone = {L: np.zeros((NY, NX), np.int32) for L in LAYERS}
+        self._plane_region = {}
         self.build()
         self.join_zones()
 
@@ -254,7 +271,7 @@ class Router:
                 self.m.deep[L][win] |= dcore <= rad - half + 1e-9
             elif box[2] - box[0] >= 2 * half and box[3] - box[1] >= 2 * half:
                 self.m.deep[L][win] |= self.m.dist_rect(win, (box[0] + half, box[1] + half, box[2] - half, box[3] - half)) < 1e-9
-        if p["drill"] > 0 and p["net"] in PLANES:
+        if p["drill"] > 0 and in_plane(p["net"], p["at"]):
             self.union(c, self.plane(p["net"]))
         return c
 
@@ -298,7 +315,7 @@ class Router:
                     self.anchor[(L, yy + win[0].start, xx + win[1].start)] = (p[0], p[1])
         win = self.m.window((p[0], p[1], p[0], p[1]), VIA_PITCH)
         self.m.viaban[win] |= np.hypot(self.m.X[win] - p[0], self.m.Y[win] - p[1]) < VIA_PITCH - 1e-9
-        if v["net"] in PLANES:
+        if in_plane(v["net"], p, PLANE_VIA_MARGIN):
             self.union(c, self.plane(v["net"]))
         return c
 
@@ -389,6 +406,11 @@ class Router:
             if wide:
                 ws = m.W[L][win]
                 wide_ok[L] = f & ((ws == 0) | (ws == nid))
+        # AUTOROUTE_KEEP_PLANES="3V3": no In2 tracks or vias' In2 pads of other nets inside that plane's region
+        # (a track there can cut an island out of the plane, which the router does not model)
+        for pn in KEEP_PLANES:
+            if pn != net:
+                free["I"] = free["I"] & ~self.plane_region(pn, win)
         # scripted 30 A pours are closed to other nets, except within NEAR_PAD of this net's own pads
         # (gate pins inside a FET pour): a crossing track would split the pour
         own = self.near_pads(net, win)
@@ -397,7 +419,7 @@ class Router:
             free[L] = free[L] & ~((zc != 0) & (zc != nid) & ~own)
             if wide:
                 wide_ok[L] = wide_ok[L] & free[L]
-        vmap = m.W if special else m.V
+        vmap = m.W if wide else m.V       # a via is 0.6 mm whatever its net; only VBAT lands 1 mm tracks on its vias
         via = ~m.viaban[win]
         for L in LAYERS:
             zc = self.zone[L][win]
@@ -408,6 +430,12 @@ class Router:
         lv = self.lane_via[win]
         via &= (lv == 0) | (lv == nid)
         return free, (wide_ok if wide else None), via
+
+    def plane_region(self, pn, win):
+        if pn not in self._plane_region:
+            pts = np.column_stack([self.m.X.ravel(), self.m.Y.ravel()])
+            self._plane_region[pn] = PLANES[pn].contains_points(pts).reshape(NY, NX)
+        return self._plane_region[pn][win]
 
     def near_pads(self, net, win):
         near = np.zeros((win[0].stop - win[0].start, win[1].stop - win[1].start), bool)
@@ -557,7 +585,7 @@ class Negotiator:
         return self.cnt["T"][L][win]
 
     def via_count(self, st, win):
-        k = "W" if st["special"] else "V"
+        k = "W" if st["wide"] else "V"
         total = self.vp[win].astype(np.int32)
         for L in LAYERS:
             total = total + self.cnt[k][L][win]
@@ -600,7 +628,7 @@ class Negotiator:
         near = fx.near_pads(net, win) if st["wide"] else None
         for L in LAYERS:
             passable.append(free[L] | (np.isin(fx.m.comp[L][win], st["ids"]) & fx.m.deep[L][win]))
-            cost = fx.prox[L][win].astype(np.int32) + (B_COST if L == "B" else 0)
+            cost = fx.prox[L][win].astype(np.int32) + (B_COST if L == "B" else INNER_COST if L == "I" else 0)
             zc = fx.zone[L][win]
             cost = cost + np.where((zc != 0) & (zc != nid), ZONE_COST, 0)
             lane = fx.lane[L][win]

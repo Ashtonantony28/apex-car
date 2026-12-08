@@ -1,10 +1,10 @@
 """Routing steps for apex_rc that need KiCad's Python (run through layout/run.sh).
 
   route.py apply  <board> <tracks.json> locked|unlocked   add tracks and vias (preroute / autoroute)
-  route.py finish <board>                                 pours, dangling vias out, silk, refill, save
+  route.py finish <board>                                 dangling vias out, silk, refill, save
 
 Coordinates in the JSON are mm from the board centre (layout/board.py).
-Adapted from redline-engine ecad/layout/route.py (itself from drone-design): two copper layers; the
+Adapted from redline-engine ecad/layout/route.py (itself from drone-design): four copper layers, tracks on F, In2, B; the
 ground and high-current pours already come from place.py, so finish only prunes, tidies silk and refills.
 """
 import json
@@ -19,7 +19,8 @@ from board import ORIGIN, PLANE_NETS  # noqa: E402
 from place import pt  # noqa: E402
 
 MM = pcbnew.FromMM
-LAYER = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu}
+LAYER = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "I": pcbnew.In2_Cu, "F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu,
+         "In2.Cu": pcbnew.In2_Cu}
 
 
 def add_track(board, t, locked):

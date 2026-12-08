@@ -169,7 +169,7 @@ def all_calcs():
     spec, parts, io = load()
     e = spec["electronics"]
     sv = parts["buck_servo"]
-    servo_a = sv["servo_stall_a"]
+    servo_a = sv["servo_stall_a"] + parts["fan"]["current_max_a"]     # the required fan runs from V6 too
     return {
         "battery_v": battery_v(spec),
         "chop": chop(parts),
@@ -177,7 +177,7 @@ def all_calcs():
         "bulk": bulk(spec, parts),
         "buck_servo": buck(spec, parts, "buck_servo", servo_a),
         "buck_logic": buck(spec, parts, "buck_logic", parts["buck_logic"]["load_a"]),
-        "servo_margin": {"stall_a": servo_a, "valley_limit_min_a": sv["ilimit_ls_min_a"], "peak_limit_min_a": sv["isc_hs_min_a"]},
+        "servo_margin": {"stall_a": servo_a, "servo_only_a": sv["servo_stall_a"], "fan_a": parts["fan"]["current_max_a"], "valley_limit_min_a": sv["ilimit_ls_min_a"], "peak_limit_min_a": sv["isc_hs_min_a"]},
         "shunt_w": e["current_limit_a"] ** 2 * parts["shunt"]["r_ohm"],
         "track_mm": {"V6 servo 3 A": ipc_width_mm(sv["iout_max_a"]), "3V3 0.6 A": ipc_width_mm(parts["buck_logic"]["load_a"])},
         "v6_track_dt_c": ipc_dt_c(servo_a, NARROW_POWER),
@@ -211,7 +211,8 @@ def main():
         print("%s: Vout %.3f V, ripple %.2f A pp, peak %.2f A at %.2f A load, Vout at cutoff %.2f V" % (
             k, q["vout_v"], q["ripple_pp_a"], q["i_peak_a"], q["load_a"], q["vout_at_cutoff_v"]))
     m = c["servo_margin"]
-    print("servo stall %.2f A vs valley limit min %.2f A, peak limit min %.2f A" % (m["stall_a"], m["valley_limit_min_a"], m["peak_limit_min_a"]))
+    print("servo stall + fan %.2f A (%.2f + %.2f) vs valley limit min %.2f A, peak limit min %.2f A" % (
+        m["stall_a"], m["servo_only_a"], m["fan_a"], m["valley_limit_min_a"], m["peak_limit_min_a"]))
     print("shunt: %.2f W at the continuous limit" % c["shunt_w"])
     for k, v in c["track_mm"].items():
         print("IPC-2221 width %s at dT %.0f C: %.2f mm" % (k, TRACE_DT_C, v))

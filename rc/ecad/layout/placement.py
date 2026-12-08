@@ -73,11 +73,13 @@ for k, x in zip(("PWR.C_BULK_MLCC1.C", "PWR.C_BULK_MLCC2.C", "PWR.C_BULK_MLCC3.C
                 (LEG_A[0], LEG_A[1], LEG_B[0], LEG_B[1])):
     PLACE[k] = (x, -13.3, 90, "B")
 
-# corridor, upper part: three rows of vertical 0603 (x columns 1.75 mm apart)
+# corridor, upper part: three rows of vertical 0603 (x columns 1.75 mm apart). The middle column of the
+# first row stays empty: SO, SNSOUT and NFAULT leave the DRV8701's top row straight up through it (the
+# IDRIVE strap resistor, a DC setting, sits in the third row instead)
 _cx = [round(CORRIDOR_X - 4.05 + 1.75 * i, 3) for i in range(5)]
-for y, names in ((-5.6, ["BRG.R_GH1B.R", "BRG.R_GH1A.R", "BRG.R_IDRIVE.R", "BRG.C_AVDD.C", "BRG.C_VCP.C"]),
+for y, names in ((-5.6, ["BRG.R_GH1B.R", "BRG.R_GH1A.R", None, "BRG.C_AVDD.C", "BRG.C_VCP.C"]),
                  (-9.0, ["BRG.R_GH2A.R", "BRG.R_GH2B.R", "BRG.R_VREF_T.R", "BRG.R_VREF_B.R", "BRG.C_VREF.C"]),
-                 (-12.2, [None, None, "BRG.C_DVDD.C", "BRG.R_SO.R", "BRG.C_SO.C"])):
+                 (-12.2, [None, "BRG.R_IDRIVE.R", "BRG.C_DVDD.C", "BRG.R_SO.R", "BRG.C_SO.C"])):
     for x, k in zip(_cx, names):
         if k:
             PLACE[k] = (x, y, 90, "F")
@@ -105,6 +107,8 @@ PLACE["PWR.L1.X"] = (30.0, 10.15, 270, "F")
 PLACE["PWR.C_SV_IN2.C"] = (26.4, 0.6, 90, "F")
 PLACE["PWR.C_SV_IN1.C"] = (26.0, 5.6, 90, "B")
 PLACE.update(row(["PWR.C_SV_BOOT.C", "PWR.C_SV_VCC.C", "PWR.R_SV_FBT.R", "PWR.R_SV_FBB.R"], 28.3, 6.3, 1.8, 0.0, 90, "B"))
+# VCC cap 0.2 mm left of the row pitch: room for the SV_BOOT escape via below U3 pin 7 (preroute HAND_ESCAPES)
+PLACE["PWR.C_SV_VCC.C"] = (28.3 + 1.8 - 0.2, 6.3, 90, "B")
 PLACE.update(row(["PWR.R_SV_EN_T.R", "PWR.R_SV_EN_B.R"], 33.7, -1.0, 0.0, 3.4, 90, "B"))
 PLACE.update(row(["PWR.C_V6_1.C", "PWR.C_V6_2.C", "PWR.C_V6_3.C", "PWR.C_V6_4.C"], 26.0, 9.6, 0.0, 2.6, 0, "B"))
 PLACE["PER.J12.X"] = (23.8, -0.5, 0, "F")    # fan header (provision), beside the power stage
@@ -151,7 +155,7 @@ PLACE.update(row(["PER.R_TH_MOT.R", "PER.C_TH_MOT.C"], -17.5, -16.0, 1.8, 0.0, 9
 for i, (hx, hy) in enumerate(((-31.5, -21.5), (31.5, -21.5), (31.5, 21.5), (-31.5, 21.5))):
     PLACE["H%d" % (i + 1)] = (hx, hy, 0, "F")
 TP = {1: (24.0, -6.0), 2: (-12.8, -20.0), 3: (-25.6, 2.0), 4: (6.5, 16.8), 5: (-23.5, 2.0), 6: (13.0, 14.8),
-      7: (-8.0, 13.3), 8: (-6.0, -16.8), 9: (-8.6, 5.0), 10: (-8.6, 7.2), 11: (-8.6, 9.4), 12: (13.0, 17.6),
+      7: (-8.0, 13.3), 8: (-6.0, -16.8), 9: (-6.4, 9.4), 10: (-4.2, 9.4), 11: (-8.6, 9.4), 12: (13.0, 17.6),
       13: (-20.6, -19.8), 14: (-18.2, -19.8), 15: (-33.5, 12.6), 16: (-17.0, -13.1), 17: (-18.2, -22.4), 18: (-15.0, 13.0)}
 for n, (x, y) in TP.items():
     PLACE["TP%d.TP" % n] = (x, y, 0, "B")
@@ -194,6 +198,21 @@ ZONES = [
         (CORRIDOR_X - 3.4, SP_BOTTOM)]},
 ]
 
+# inner planes (4-layer board, boards/apex_rc/apex_rc.zen stackup): In1 one solid ground plane; In2 split
+# at MCU_SPLIT_X into VBAT under the power stage (a second 30 A path and heat spreader under the FETs) and
+# 3V3 under the ESP32 module / IMU / logic buck. Every pad of a plane net in its region gets a via
+# (layout/preroute.py), so the router treats these nets as joined through the plane there.
+MCU_SPLIT_X = -13.4             # between the module's right end (-14.75) and the MOT_A pour (-12.2)
+PLANE_GAP = 0.5                 # copper gap of the In2 split
+_IX0, _IX1, _IY0, _IY1 = -34.5, 34.5, -24.5, 24.5
+INNER_PLANES = [
+    {"name": "L2_GND", "net": "GND", "layer": "In1", "outline": [(_IX0, _IY0), (_IX1, _IY0), (_IX1, _IY1), (_IX0, _IY1)]},
+    {"name": "L3_VBAT", "net": "VBAT", "layer": "In2", "outline": [
+        (MCU_SPLIT_X + PLANE_GAP / 2, _IY0), (_IX1, _IY0), (_IX1, _IY1), (MCU_SPLIT_X + PLANE_GAP / 2, _IY1)]},
+    {"name": "L3_3V3", "net": "3V3", "layer": "In2", "outline": [
+        (_IX0, _IY0), (MCU_SPLIT_X - PLANE_GAP / 2, _IY0), (MCU_SPLIT_X - PLANE_GAP / 2, _IY1), (_IX0, _IY1)]},
+]
+
 KEEPOUTS = []    # the antenna keep-out of the module footprint lies wholly past the left edge
 
 TEXTS = [
@@ -202,5 +221,5 @@ TEXTS = [
     ("BAT-", 20.4, 24.2, "F", 1.0, False),
     ("MOT A", -6.15, 2.4, "F", 1.0, False),
     ("MOT B", 14.85, 2.4, "F", 1.0, False),
-    ("APEX RC main board  70x50  2L 2oz", 0.0, 22.8, "B", 1.0, True),
+    ("APEX RC main board  70x50  4L 2oz", 8.0, -22.6, "B", 1.0, True),   # clear of the header pins
 ]

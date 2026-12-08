@@ -173,16 +173,24 @@ def test_thermal_target():
 
 
 def test_sim_formula_reproduces_board_tj():
-    """sim/performance.py closed form with the switch-equivalent rth must give thermal.py's worst Tj (+/- 2 C)."""
+    """sim/performance.py closed form (one FET at the full current, RDS(on) 25 C max x tempco, fraction
+    thermal.worst_duty, plus rth_ja_self x P_sw) with parts.yaml rth must give thermal.py's worst Tj (+/- 1 C)."""
     m, s = PARTS["mosfet"], CALC["switching"]
     ta = SPEC["sim"]["ambient_c"]
     i = SPEC["electronics"]["current_limit_a"]
     duty = PARTS["thermal"]["worst_duty"]
-    # per-FET form, solved with RDS(on) rising linearly between 25 C and 100 C
-    r25, r100 = m["rds_on_ohm"]["max_25c"], m["rds_on_ohm"]["max_100c"]
+    r25 = m["rds_on_ohm"]["max_25c"]
+    tc = (m["rds_tempco_100c"] - 1.0) / 75.0
     tj = ta
-    for _ in range(50):
-        r = r25 + (r100 - r25) * (tj - 25.0) / 75.0
-        p_cond = duty * (i / m["parallel"]) ** 2 * r
-        tj = ta + m["rth_ja_per_fet_c_per_w"] * p_cond + m["rth_ja_self_c_per_w"] * s["p_sw_w"]
-    assert abs(tj - PARTS["thermal"]["tj_hottest_c"]) < 2.0
+    for _ in range(100):
+        tj = ta + m["rth_ja_c_per_w"] * i * i * r25 * (1 + tc * (tj - 25.0)) * duty + m["rth_ja_self_c_per_w"] * s["p_sw_w"]
+    assert abs(tj - PARTS["thermal"]["tj_hottest_c"]) < 1.0
+
+
+def test_fan_matches_thermal_model():
+    """The required fan (parts.yaml fan) covers the forced-air area thermal.py assumes, and its current is budgeted."""
+    f, c = PARTS["fan"], PARTS["thermal"]["cooling"]["fan"]
+    cx, cy = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
+    assert abs(f["centre_mm"][0] - cx) < 0.5 and abs(f["centre_mm"][1] - cy) < 0.5
+    assert abs((c[2] - c[0]) - f["size_mm"][0]) < 0.5 and abs((c[3] - c[1]) - f["size_mm"][1]) < 0.5
+    assert CALC["servo_margin"]["fan_a"] == f["current_max_a"]

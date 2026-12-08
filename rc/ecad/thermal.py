@@ -4,7 +4,8 @@
     python thermal.py                 # all scenarios, both operating cases; writes layout/build/thermal.json
     python thermal.py --scenario S1   # one scenario
 
-Model (2-D finite volumes, 0.5 mm grid over the 70 x 50 mm board, one node per cell on F.Cu and on B.Cu):
+Model (2-D finite volumes, 0.5 mm grid over the 70 x 50 mm board, one node per cell on F.Cu and on B.Cu,
+and on In1.Cu / In2.Cu in scenario S4):
   - In-plane conduction: 2 oz copper sheet (k 385 W/m K, 68.6 um) between neighbouring cells of the same
     net, scaled by the copper fill fraction of the region; FR4 (k 0.8 W/m K in plane, half the core per
     layer) between all neighbours.
@@ -36,9 +37,12 @@ Scenarios (geometry from layout/placement.py; copper fills are planning values u
 replaces them, see FILL):
   S0  one FET per switch (Q1, Q3, Q5, Q7 only), B.Cu ground
   S0R as S0 in reverse (high side A switches: longest VBAT path) -- for comparison only
-  S1  two FETs per switch, B.Cu ground under the whole power stage            <- design
+  S1  two FETs per switch, B.Cu ground under the whole power stage
   S2  as S1 plus B.Cu motor-node islands under each leg with thermal vias
-  S3  as S2 plus B.Cu VBAT islands under the high-side drains with thermal vias
+  S3  as S2 plus B.Cu VBAT islands under the high-side drains with thermal vias (2-layer board)
+  S4  as S3 on the 4-layer board: In1 solid GND plane and In2 VBAT / 3V3 planes (1 oz, 0.21 mm prepreg
+      to the outer layers), thermal only (the planes carry no current in the model: copper loss is
+      slightly overstated)                                                     <- design
 Option --fan X0 Y0 X1 Y1 H: forced convection H (W/m2K) on the top face inside that rectangle (mm),
 e.g. a 25 mm fan over the FET bank.
 
@@ -83,14 +87,20 @@ G_VIA_EL = VIA_AREA / (RHO_CU20 * BOARD_T)
 # board's own fill replaces them once check_layout dumps it)
 FILL = {"zone": 0.95, "F_gnd": 0.40, "B_gnd": 0.85}
 VIA_PITCH = {"gnd": 2.5e-3, "dense": 1.2e-3}
-NET_ID = {None: 0, "GND": 1, "VBAT": 2, "MOT_A": 3, "MOT_B": 4, "BRG.MOT_SP": 5}
+NET_ID = {None: 0, "GND": 1, "VBAT": 2, "MOT_A": 3, "MOT_B": 4, "BRG.MOT_SP": 5, "3V3": 6}
 HC_NETS = ("GND", "VBAT", "MOT_A", "MOT_B", "BRG.MOT_SP")
 # fixed small sources at the design point (W): DRV8701 (VM x IVM + gate charge), ESP32 module (BLE
 # connected, 3.3 V x ~90 mA), both regulators (servo idle, logic ~0.35 A total from spec sim)
 FIXED_W = {"BRG.U2.X": 0.15, "MCU.U1.X": 0.30, "PWR.U3.X": 0.15, "PWR.U4.X": 0.15}
 AWG12_OHM_PER_M = 5.21e-3            # at 20 C
 IMU_KEY = "PER.U5.X"
-DESIGN = "S3"
+DESIGN = "S4"
+# 4-layer stackup (boards/apex_rc/apex_rc.zen): F 2 oz / prepreg / In1 1 oz / core / In2 1 oz / prepreg / B 2 oz
+T_PP, T_CORE4, T_IN = 0.2104e-3, 1.065e-3, 35e-6
+FILL_INNER = 0.65                    # inner planes: copper fraction of the plane region after antipads, the In2
+                                     # signal tracks and edge pull-back; routed board: VBAT 0.70, 3V3 0.70, GND 0.81
+                                     # (check_layout::test_inner_planes asserts every plane >= FILL_INNER)
+F_, B_, IN1, IN2 = 0, 1, 2, 3        # node layers (outer layers first, so the electrical solve keeps [:2])
 TJ_TARGET_C = 90.0                   # lead's target incl. switching (spec targets.mosfet_tj_max_c = 100)
 
 
@@ -130,8 +140,14 @@ class Grid:
 
 def geometry(g, fps, scenario):
     """Per-layer net-id map, copper fill fraction, via conductance per cell, and part terminals."""
-    net = np.zeros((2, g.ny, g.nx), dtype=int)
-    fill = np.zeros((2, g.ny, g.nx))
+    nl = 4 if scenario == "S4" else 2
+    net = np.zeros((nl, g.ny, g.nx), dtype=int)
+    fill = np.zeros((nl, g.ny, g.nx))
+    if nl == 4:
+        for z in placement.INNER_PLANES:
+            m = g.poly(z["outline"])
+            layer = IN1 if z["layer"] == "In1" else IN2
+            net[layer][m], fill[layer][m] = NET_ID[z["net"]], FILL_INNER
     net[0], fill[0] = NET_ID["GND"], FILL["F_gnd"]
     net[1], fill[1] = NET_ID["GND"], FILL["B_gnd"]
     for z in sorted(placement.ZONES, key=lambda z: z.get("priority", 10)):
@@ -146,19 +162,19 @@ def geometry(g, fps, scenario):
         if z.get("via_pitch"):
             m = g.poly(z["outline"])
             vias[m] = cell_area / (z["via_pitch"] * 1e-3) ** 2
-    if scenario != DESIGN:      # the layout's own bottom islands belong to the design scenario only
+    if scenario not in ("S3", "S4"):      # the layout's own bottom islands belong to S3 / S4 only
         for z in placement.ZONES:
             if z["layer"] == "B":
                 m = g.poly(z["outline"])
                 net[1][m], fill[1][m] = NET_ID["GND"], FILL["B_gnd"]
                 vias[m] = cell_area / VIA_PITCH["gnd"] ** 2
-    if scenario in ("S2", "S3"):
+    if scenario in ("S2", "S3", "S4"):
         for z in placement.ZONES:
             if z["net"] in ("MOT_A", "MOT_B"):
                 m = g.poly(z["outline"])
                 net[1][m], fill[1][m] = NET_ID[z["net"]], FILL["zone"]
                 vias[m] = cell_area / VIA_PITCH["dense"] ** 2
-    if scenario == "S3":
+    if scenario in ("S3", "S4"):
         for xs in (placement.LEG_A, placement.LEG_B):
             m = g.box((min(xs) - 2.6, placement.VBAT_BOTTOM - 1.0, max(xs) + 2.6, -7.0))
             net[1][m], fill[1][m] = NET_ID["VBAT"], FILL["zone"]
@@ -325,28 +341,43 @@ def thermal_matrix(g, net, fill, vias, temp, th):
 
     def link(a, b, gval):
         rows.extend([a, b, a, b]); cols.extend([a, b, b, a]); vals.extend([gval, gval, -gval, -gval])
-    for layer in (0, 1):
+    nlay = net.shape[0]
+    t_cu = [T_CU, T_CU, T_IN, T_IN]
+    for layer in range(nlay):
         nl, fl = net[layer].ravel(), fill[layer].ravel()
         for a, b in neighbours(g):
             same = nl[a] == nl[b]
-            gcu = np.where(same, np.minimum(fl[a], fl[b]) * K_CU * T_CU, 0.0)
-            link(a + layer * n, b + layer * n, gcu + K_FR4_XY * T_CORE / 2)
-    gz = np.full(n, K_FR4_Z * GRID * GRID / T_CORE)
-    same = (net[0] == net[1]).ravel()
-    gz = gz + np.where(same, vias.ravel() * G_VIA_TH, 0.0)
-    link(np.arange(n), np.arange(n) + n, gz)
+            gcu = np.where(same, np.minimum(fl[a], fl[b]) * K_CU * t_cu[layer], 0.0)
+            link(a + layer * n, b + layer * n, gcu + K_FR4_XY * BOARD_T / nlay)
+    ar = np.arange(n)
+    vv = vias.ravel()
+    same_fb = (net[F_] == net[B_]).ravel()
+    if nlay == 2:
+        gz = np.full(n, K_FR4_Z * GRID * GRID / T_CORE) + np.where(same_fb, vv * G_VIA_TH, 0.0)
+        link(ar, ar + n, gz)
+    else:
+        # dielectric chain F - In1 - In2 - B, the via barrels F - B, and each barrel's short segment into an
+        # inner plane of its own net (an approximation: the segment runs in parallel with the full barrel)
+        for (la, lb, t) in ((F_, IN1, T_PP), (IN1, IN2, T_CORE4), (IN2, B_, T_PP)):
+            link(ar + la * n, ar + lb * n, np.full(n, K_FR4_Z * GRID * GRID / t))
+        link(ar + F_ * n, ar + B_ * n, np.where(same_fb, vv * G_VIA_TH, 0.0))
+        for inner, t_seg in ((IN1, T_PP), (IN2, T_PP)):
+            joined = same_fb & (net[inner] == net[F_]).ravel()
+            g_seg = np.where(joined, vv * K_CU * VIA_AREA / t_seg, 0.0)
+            near = F_ if inner == IN1 else B_
+            link(ar + near * n, ar + inner * n, g_seg)
     A = sp.csr_matrix((np.concatenate([np.asarray(v, float).ravel() for v in vals]),
                        (np.concatenate([np.asarray(v).ravel() for v in rows]),
-                        np.concatenate([np.asarray(v).ravel() for v in cols]))), shape=(2 * n, 2 * n))
+                        np.concatenate([np.asarray(v).ravel() for v in cols]))), shape=(nlay * n, nlay * n))
     ta = th["ambient_c"] + 273.15
-    t = temp.reshape(2, n) + 273.15
+    t = temp.reshape(nlay, n)[:2] + 273.15
     hrad = th["emissivity"] * SIGMA * (t ** 2 + ta ** 2) * (t + ta)
     htop = np.full(n, float(th["h_top_w_per_m2k"]))
     if th.get("fan"):
         x0, y0, x1, y1, hf = th["fan"]
         m = g.box((x0, y0, x1, y1)).ravel()
         htop[m] = np.maximum(htop[m], hf)
-    hsurf = np.vstack([htop + hrad[0], th["h_bottom_w_per_m2k"] + hrad[1]]) * GRID * GRID
+    hsurf = np.vstack([htop + hrad[0], th["h_bottom_w_per_m2k"] + hrad[1]] + [np.zeros(n)] * (nlay - 2)) * GRID * GRID
     return A, hsurf.ravel()
 
 
@@ -394,17 +425,18 @@ def run(scenario, case_name, parts, spec, g, fps, self_only=None):
     t_sw = npar * qsw * (1.0 / drv["source_a"] + 1.0 / drv["sink_a"])   # paralleled gates share IDRIVE
     t_dead = float(parts["drv8701"]["t_dead_s"])
     ta = th["ambient_c"]
-    temp = np.full((2, g.ny, g.nx), ta + 40.0)
+    nlay = net.shape[0]
+    temp = np.full((nlay, g.ny, g.nx), ta + 40.0)
     tj = {r: ta + 50.0 for r in fets}
     leads = {"PWR.J1.X": case["duty"] * I, "PWR.J2.X": case["duty"] * I, "BRG.J3.X": I, "BRG.J4.X": I}
     t_lead = {k: ta + 40 for k in leads}
     for it in range(30):
         rds = {r: rds25 * (1 + tc * (tj[r] - 25.0)) for r in fets}
-        q = np.zeros(2 * n)
+        q = np.zeros(nlay * n)
         loss = {}
         if self_only is None:
             cu_heat, i2, iavg, sh_i2 = electrical(g, net, fill, vias, term, temp, rds, case, I, scenario)
-            q += cu_heat.ravel()
+            q[:2 * n] += cu_heat.ravel()
             p_cu = cu_heat.sum()
             for r in fets:
                 p_cond = i2[r] * rds[r]
@@ -445,7 +477,7 @@ def run(scenario, case_name, parts, spec, g, fps, self_only=None):
                 diag[c + layer * n] += gl / (2 * c.size)
                 rhs[c + layer * n] += gl / (2 * c.size) * tinf
         T = spla.spsolve((A + sp.diags(diag)).tocsc(), rhs)
-        temp_new = T.reshape(2, g.ny, g.nx)
+        temp_new = T.reshape(nlay, g.ny, g.nx)
         for k in leads:
             c = np.nonzero(term[k].ravel())[0]
             t_lead[k] = 0.5 * (T[c].mean() + lead_params(th, leads[k], t_lead[k])[1])
@@ -475,7 +507,7 @@ def run(scenario, case_name, parts, spec, g, fps, self_only=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--scenario", choices=("S0", "S0R", "S1", "S2", "S3"))
+    ap.add_argument("--scenario", choices=("S0", "S0R", "S1", "S2", "S3", "S4"))
     ap.add_argument("--ambient", type=float, help="override thermal.ambient_c (what-if)")
     ap.add_argument("--current", type=float, help="override thermal.current_a (what-if)")
     ap.add_argument("--fpwm", type=float, help="override spec electronics.pwm_frequency_hz (what-if)")
@@ -502,7 +534,7 @@ def main():
     g = Grid()
     fps = placed_footprints()
     out = {}
-    for scen in ([a.scenario] if a.scenario else ["S0", "S1", "S2", "S3"]):
+    for scen in ([a.scenario] if a.scenario else ["S0", "S1", "S2", "S3", "S4"]):
         res = {c: run(scen, c, parts, spec, g, fps) for c in ("F99", "STALL")}
         worst = max(res.values(), key=lambda r: r["tj_max_c"])
         hot = worst["hottest"]
@@ -516,8 +548,16 @@ def main():
         m_ = parts["mosfet"]
         tc = (float(m_["rds_tempco_100c"]) - 1.0) / 75.0
         tj_, ta_ = worst["tj_max_c"], worst["ambient_c"]
-        a_ = (tj_ - ta_ - rth_self * lh["sw"]) / (1 - 25 * tc + tj_ * tc)
-        rth_eq = a_ / (worst["current_a"] ** 2 * float(m_["rds_on_ohm"]["max_25c"]) * worst["duty"])
+        # the sim adds rth_ja_self x its own switching loss (one FET, full current, single-gate IDRIVE time)
+        drv_ = parts["drv8701"]["idrive"]
+        qsw_ = (m_["qgs_nc"] - m_["qg_th_nc"] + m_["qgd_nc"]) * 1e-9
+        v_bus_ = spec["powertrain"]["battery"]["cells"] * spec["sim"]["battery_ocv_v_per_cell"]["v"][-1]
+        p_sw_sim = 0.5 * v_bus_ * worst["current_a"] * qsw_ * (1 / drv_["source_a"] + 1 / drv_["sink_a"]) * \
+            spec["electronics"]["pwm_frequency_hz"]
+        a_ = (tj_ - ta_ - rth_self * p_sw_sim) / (1 - 25 * tc + tj_ * tc)
+        # the sim's PWM case runs at thermal.worst_duty whichever operating case is worst here, so the
+        # equivalent is referred to that duty: the sim then reproduces the worst Tj of all cases
+        rth_eq = a_ / (worst["current_a"] ** 2 * float(m_["rds_on_ohm"]["max_25c"]) * float(parts["thermal"]["worst_duty"]))
         out[scen] = {"cases": {c: {k: v for k, v in r.items() if not k.startswith("_")} for c, r in res.items()},
                      "worst_case": worst["case"], "tj_max_c": worst["tj_max_c"], "hottest": hot,
                      "rth_ja_per_fet_c_per_w": round(rth, 1), "rth_ja_self_c_per_w": round(rth_self, 1),

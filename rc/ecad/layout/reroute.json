@@ -1,0 +1,18 @@
+{
+  "comment": "stragglers of the last router result and the boxes round them that layout/reroute.py rips up and re-routes first (mm, board centre)",
+  "nets": [
+    "PWR.SV_BOOT",
+    "PWR.SV_SW"
+  ],
+  "boxes": [
+    [
+      27.0,
+      3.5,
+      34.0,
+      11.0
+    ]
+  ],
+  "env": {
+    "AUTOROUTE_KEEP_PLANES": "3V3"
+  }
+}

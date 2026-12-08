@@ -1,6 +1,6 @@
 """Apex RC main board (milestone M4): ESP32-S3 + brushed H-bridge ESC + servo/logic bucks + IMU.
 
-70 x 50 mm, 2 layers, 2 oz, 1.6 mm, 4 x M3 (spec/rc.yaml electronics). Pin plan: rc/ecad/io_map.yaml;
+70 x 50 mm, 4 layers (2 oz outer, 1 oz inner GND / power planes), 1.6 mm, 4 x M3 (spec/rc.yaml electronics). Pin plan: rc/ecad/io_map.yaml;
 parts and datasheet numbers: rc/ecad/parts.yaml; design calculations: rc/ecad/design_calcs.py.
 
 Verify (from rc/ecad/): `pcb +local build -D warnings boards/apex_rc/apex_rc.zen` and
@@ -12,9 +12,12 @@ load(
     "BoardConfig",
     "Constraints",
     "Copper",
+    "CopperLayer",
+    "DielectricLayer",
     "DesignRules",
     "Holes",
     "NetClass",
+    "Stackup",
     "ViaDimension",
     "Zones",
 )
@@ -76,7 +79,12 @@ for _i in range(4):
         skip_pos=True,
     )
 
-# --- fabrication: JLCPCB 2-layer 2 oz 1.6 mm. We design to 0.2 mm track / space and 0.3/0.6 mm vias
+# --- fabrication: JLCPCB 4-layer 1.6 mm, outer 2 oz, inner 1 oz (README "Layer count": the 2-layer
+# floorplan could not be routed with the 30 A pours intact). Stackup after the pcb stdlib 4-layer 2 oz
+# default (JLC 7628 prepreg 0.2104 mm, core 1.065 mm) with the inner copper raised to 1 oz (0.035 mm),
+# which JLC offers on 4-layer boards only (VERIFY stackup name and price on the JLC quote page).
+# L2 = solid GND plane, L3 = power plane (VBAT under the power stage, 3V3 under the MCU; layout/placement.py
+# INNER_PLANES). Outer layers: we design to 0.2 mm track / space and 0.3/0.6 mm vias
 # (JLC minimum for 2 oz is 0.2 mm / 0.2 mm, PLAN.md section 2). Power nets get pours (layout/place.py).
 TRACK = 0.2
 SPACE = 0.2
@@ -84,11 +92,25 @@ VIA = ViaDimension(diameter=0.6, drill=0.3)
 
 Board(
     name="apex_rc",
-    layers=2,
+    layers=4,
     layout_path="layout/apex_rc",
     via_dimensions=[VIA, ViaDimension(diameter=0.8, drill=0.4)],
     track_widths=[TRACK, 0.3, 0.5, 1.0, 2.0],
     config=BoardConfig(
+        stackup=Stackup(
+            thickness=1.6,
+            symmetric=True,
+            copper_finish="ENIG",
+            layers=[
+                CopperLayer(thickness=0.07, role="mixed"),       # F.Cu 2 oz
+                DielectricLayer(thickness=0.2104, material="Prepreg", form="prepreg"),
+                CopperLayer(thickness=0.035, role="ground"),     # In1.Cu 1 oz, GND plane
+                DielectricLayer(thickness=1.065, material="FR4-Core", form="core"),
+                CopperLayer(thickness=0.035, role="power"),      # In2.Cu 1 oz, VBAT / 3V3
+                DielectricLayer(thickness=0.2104, material="Prepreg", form="prepreg"),
+                CopperLayer(thickness=0.07, role="mixed"),       # B.Cu 2 oz
+            ],
+        ),
         design_rules=DesignRules(
             constraints=Constraints(
                 copper=Copper(
