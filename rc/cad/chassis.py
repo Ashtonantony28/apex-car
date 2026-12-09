@@ -531,8 +531,8 @@ def fan_mount_dims():
     a = BD.FAN_SIZE[0]
     y_wall0 = c[1] + p.board[1] / 2 + 0.4                # wall just outside the board's left edge
     return {"f0": f0, "a": a, "z_top": f0[2] + BD.FAN_SIZE[2], "y_wall": (y_wall0, y_wall0 + FAN_WALL_T),
-            "x": (f0[0] - a / 2, f0[0] + a / 2), "flange_t": 2.5, "flange_y": (y_wall0 - 4.4, y_wall0 + FAN_WALL_T),
-            "bolts": [(f0[0] - 9.0, y_wall0 - 1.6), (f0[0] + 9.0, y_wall0 - 1.6)]}
+            "x": (f0[0] - a / 2, f0[0] + a / 2), "flange_t": 2.5, "flange_y": (y_wall0 - 6.4, y_wall0 + FAN_WALL_T),
+            "bolts": [(f0[0] - 9.0, y_wall0 - 3.2), (f0[0] + 9.0, y_wall0 - 3.2)]}
 
 
 def fan_mount():

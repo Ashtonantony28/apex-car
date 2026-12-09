@@ -25,7 +25,7 @@ y left, z up, origin on the ground under the front axle).
 python -m car.cad.audit            # interference, contact graph, swept wheels, solids; non-zero exit on failure
 python -m car.cad.build            # STEP + GLB + out/car/mass.json
 python -m car.cad.render           # out/car/renders/*.png (1920 x 1200)
-pytest -q tests/test_car_frame.py tests/test_car_body.py tests/test_car_pose.py
+pytest -q tests/test_car_frame.py tests/test_car_body.py tests/test_car_pose.py tests/test_car_corner.py
 python -m sim.report               # spaceframe torsion (frame data are shared with the FEA)
 ```
 
@@ -48,6 +48,21 @@ upright, lower arm, upper arm, link). A pose moves the upright by the kinematics
 about its inner axis, and re-places the constant-length links between their solved end points; the right side
 is the mirror image at the mirrored rack travel. Ball joints are balls in spherical sockets with a
 {fit} mm fit so a posed assembly never overlaps itself.
+
+Packaging decisions that came out of the audit (constants and reasons in `car/cad/params.py`):
+
+- **Cranked front wishbones.** With the ball joints inside the 17 in rim, a straight leg is crossed by the inboard
+  rim flange and tyre sidewall at full lock. The front lower rear leg and both front upper legs therefore leave
+  the ball joint through the corridor the swept wheel leaves free (`ARM_VIA`); the upper wishbone is a Y: a
+  stem that passes behind the damper body, then a fork inboard of it.
+- **Plunging inner CV joints.** The half-shaft has a fixed length, so the inner joint centre slides -5.1 .. +2.6 mm
+  along the diff output axis over the wheel travel. The inner housing is a tripod-style cup with a cylindrical
+  bore (`CV_PLUNGE`), and the inner boot is rebuilt per pose between the housing rim and the shaft.
+- **Caliper inside the spoke dish.** The outboard inner corner of each caliper body carries a 45 deg relief
+  (`CALIPER_NOSE_CHAMFER`) so it clears the spokes where the dish falls to the wheel pad.
+- **Rack ends.** The inner tie-rod sockets are short enough to stay 5 mm outside the rack housing at full lock.
+- **Anti-roll bar drop links** stand on the lower wishbones, so the bar arms are solved for the wishbone angle at
+  the actual rack travel, not only the wheel travel.
 """
 
 
@@ -147,6 +162,9 @@ GAPS = """## Known gaps
 - The Redline engine has no cam cover or alternator model; pistons, rods and valves are hidden, not removed.
 - Lamp lenses are bonded sections of the skin; there are no lamp units behind them.
 - Swept checks use a 9 x 7 grid of poses, not a continuous sweep.
+- Rubber parts are rigid solids: the outer CV boots turn with the shaft, the rack gaiters and inner CV boots are
+  rebuilt at each pose rather than deformed. Bushes carry no deflection.
+- The cranked wishbone legs are sized by section stiffness only (24 mm solid bar ~ 28 x 2.5 tube); no arm FEA.
 """
 
 

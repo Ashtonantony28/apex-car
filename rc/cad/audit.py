@@ -146,7 +146,112 @@ def _body_prefilter(insts, pairs):
     return rest, settled
 
 
+PAIR_TIMEOUT = 90.0         # s; an exact pair check that runs longer is settled on meshes instead (and reported)
+MESH_TOUCH = 0.35           # mesh-fallback contact threshold: TOUCH_TOL + chord/sample error of the clouds
+
+
+def _mesh(shape):
+    import trimesh
+    from .tess import triangulate
+    m = triangulate(shape, 0.05, 0.2, refine=False)
+    return trimesh.Trimesh(m.pos, m.tri, process=True)
+
+
+def _mesh_pair(a, b):
+    """Fallback for a pair whose exact B-rep check stalls: distance from dense surface clouds, overlap volume from
+    a grid over the bounding-box overlap counted inside both (watertight) meshes."""
+    from scipy.spatial import cKDTree
+    d = float(cKDTree(_cloud(a)).query(_cloud(b), k=1)[0].min())
+    if d > MESH_TOUCH:
+        return d, 0.0
+    ma, mb = _mesh(a), _mesh(b)
+    lo = np.maximum(ma.bounds[0], mb.bounds[0])
+    hi = np.minimum(ma.bounds[1], mb.bounds[1])
+    if np.any(hi <= lo):
+        return min(d, PR.TOUCH_TOL), 0.0
+    step = max(0.1, float(np.prod(hi - lo) / 3e5) ** (1 / 3))
+    g = np.stack(np.meshgrid(*[np.arange(l + step / 2, h, step) for l, h in zip(lo, hi)], indexing="ij"), -1).reshape(-1, 3)
+    if not len(g):
+        return min(d, PR.TOUCH_TOL), 0.0
+    inside = ma.contains(g) & mb.contains(g) if ma.is_watertight and mb.is_watertight else np.zeros(len(g), bool)
+    return 0.0 if inside.any() else min(d, PR.TOUCH_TOL), float(inside.sum()) * step ** 3
+
+
+def _worker(conn):
+    while True:
+        k = conn.recv()
+        if k is None:
+            return
+        i, j = _G["pairs"][k]
+        conn.send((k,) + _pair_job((i, j))[2:])
+
+
+def _run_pairs(pairs, workers):
+    """Exact checks on `workers` forked processes, one pair at a time each over its own pipe, with a watchdog: a
+    pair that runs past PAIR_TIMEOUT (or whose worker dies) has its worker killed and replaced, and the pair is
+    settled by _mesh_pair. Batches of pairs go out only as workers come free, so nothing is lost on a kill."""
+    import multiprocessing as mp
+    from multiprocessing.connection import wait
+    ctx = mp.get_context("fork")
+    _G["pairs"] = pairs
+    todo = list(range(len(pairs)))[::-1]
+    live = {}                                    # conn -> [process, pair index, start time]
+
+    def spawn():
+        a, b = ctx.Pipe()
+        p = ctx.Process(target=_worker, args=(b,), daemon=True)
+        p.start()
+        b.close()
+        live[a] = [p, None, 0.0]
+
+    def feed(conn):
+        if todo:
+            k = todo.pop()
+            live[conn][1:] = [k, time.time()]
+            conn.send(k)
+        else:
+            live[conn][1] = None
+
+    for _ in range(min(workers, len(pairs))):
+        spawn()
+    for conn in list(live):
+        feed(conn)
+    out, stalled = {}, []
+    while any(v[1] is not None for v in live.values()):
+        busy = [c for c, v in live.items() if v[1] is not None]
+        for conn in wait(busy, timeout=2.0):
+            try:
+                msg = conn.recv()
+            except (EOFError, OSError):
+                continue                          # dead worker: handled below
+            out[msg[0]] = msg[1:]
+            feed(conn)
+        for conn, (p, k, t0) in list(live.items()):
+            if k is None or k in out:
+                continue
+            if time.time() - t0 > PAIR_TIMEOUT or not p.is_alive():
+                p.kill()
+                p.join()
+                conn.close()
+                del live[conn]
+                stalled.append(k)
+                spawn()
+                feed(list(live)[-1])
+    for conn, (p, _, _) in live.items():
+        try:
+            conn.send(None)
+        except OSError:
+            pass
+        p.join(timeout=5)
+        if p.is_alive():
+            p.kill()
+    res = [(pairs[k][0], pairs[k][1]) + tuple(out[k]) for k in out]
+    return res, stalled
+
+
 def clash_contact(insts, workers=2):
+    """Pairwise exact (B-rep) distance + common volume for every bounding-box-near pair. Returns
+    (results [(i, j, distance, volume)], n_pairs, mesh_fallback [(name_i, name_j)])."""
     shapes = [it.shape for it in insts]
     bbs = [bbox(s) for s in shapes]
     pairs = [(i, j) for i, j in itertools.combinations(range(len(insts)), 2) if near(bbs[i], bbs[j], PR.TOUCH_TOL + 0.01)]
@@ -154,14 +259,14 @@ def clash_contact(insts, workers=2):
     pairs, settled = _body_prefilter(insts, pairs)
     _G["shapes"] = shapes
     _G["names"] = [it.name for it in insts]
-    res = []
-    if workers > 1:
-        import multiprocessing as mp
-        with mp.get_context("fork").Pool(workers) as pool:
-            res = pool.map(_pair_job, pairs, chunksize=8)
-    else:
-        res = [_pair_job(pq) for pq in pairs]
-    return list(res) + settled, n_pairs
+    res, stalled = _run_pairs(pairs, max(1, workers))
+    fb = []
+    for k in stalled:
+        i, j = pairs[k]
+        d, v = _mesh_pair(shapes[i], shapes[j])
+        res.append((i, j, d, v))
+        fb.append((insts[i].name, insts[j].name))
+    return res + settled, n_pairs, fb
 
 
 # ------------------------------------------------------------------------------------------------ sweep
@@ -225,6 +330,48 @@ def sweep(insts, n_steer=7, n_bump=5):
 
 
 # ------------------------------------------------------------------------------------------------ gears
+FAN_INTAKE_MIN = 10.0       # mm clear height above the fan intake (>= 1/3 of the 30 mm fan, typ. guidance)
+
+
+def fan_check(insts):
+    """Board fan (rc/ecad parts.yaml `fan`): position vs the ECAD placement, intake height to the body skin and the
+    roof vent above it, sideways exhaust clear over the board edges (nothing but its mount within 3 mm of the
+    frame's open sides)."""
+    from . import board as BD
+    from . import body as BO
+    from . import chassis as C
+    by = {it.name: it for it in insts}
+    if "fan_frame" not in by:
+        return {"ok": False, "why": "no fan"}
+    fd = C.fan_mount_dims()
+    f0 = fd["f0"]
+    c = LY.L()["board_c"]
+    want = BD.vehicle_xy("FAN", c)
+    pos_err = float(np.hypot(f0[0] - want[0], f0[1] - want[1]))
+    gap_board = f0[2] - (c[2] + PR.params().board_t)
+    out = {"centre_err_mm": round(pos_err, 3), "gap_to_board_mm": round(gap_board, 2)}
+    body = [it for it in insts if it.name.startswith("body_") and not it.name.startswith("body_post")]
+    if body:
+        outer = BO.outer_inner()[0]
+        hits = sorted(q[2] for q in BO._hits(outer, (f0[0], f0[1], 0.0), (0, 0, 1)) if q[2] > fd["z_top"])
+        out["skin_above_intake_mm"] = round(hits[0] - fd["z_top"] - PR.BODY_WALL, 1) if hits else None
+        vent = not any(q[2] > fd["z_top"] for it in body if bbox(it.shape)[0] <= f0[0] <= bbox(it.shape)[3]
+                       for q in BO._hits(it.shape, (f0[0], f0[1], fd["z_top"] + 1.0), (0, 0, 1)))
+        out["roof_vent_open"] = bool(vent)
+    side = []
+    frame = by["fan_frame"].shape
+    for it in insts:
+        if it.name.startswith(("fan_", "screw_fan", "nut_fan", "wire_fan", "board_", "body_")) or it.name == "fan_mount":
+            continue
+        b = bbox(it.shape)
+        if near(bbox(frame), b, 3.0) and distance(frame, it.shape) < 3.0:
+            side.append(it.name)
+    out["exhaust_obstructions"] = side
+    out["ok"] = (pos_err < 0.05 and abs(gap_board - BD.FAN_GAP) < 0.05 and not side
+                 and (not body or ((out["skin_above_intake_mm"] or 1e9) >= FAN_INTAKE_MIN and out["roof_vent_open"])))
+    return out
+
+
 def gear_check(insts):
     p = PR.params()
     by = {it.name: it for it in insts}
@@ -320,6 +467,11 @@ def massprops(insts):
 
 
 # ------------------------------------------------------------------------------------------------ main
+def _stage(verbose, t0, name):
+    if verbose:
+        print(f"[{time.time() - t0:7.0f} s] {name}", flush=True)
+
+
 def audit(skip_sweep=False, workers=2, verbose=True):
     t0 = time.time()
     insts = A.build_all()
@@ -330,11 +482,14 @@ def audit(skip_sweep=False, workers=2, verbose=True):
     rep["board_source"] = BD.source()
     rep["body_source"] = BO.source()
     # solids
+    _stage(verbose, t0, 'solids')
     rep["invalid"] = [it.name for it in insts if not it.shape.is_valid or it.shape.volume <= 0
                       or (len(it.shape.solids()) != 1 and not it.multi)]
     rep["boxes"] = [it.name for it in insts if is_box(it.shape)]
     # clash + contact
-    res, npairs = clash_contact(insts, workers)
+    _stage(verbose, t0, 'clash + contact')
+    res, npairs, fallback = clash_contact(insts, workers)
+    rep["mesh_fallback_pairs"] = fallback      # exact check stalled: settled on meshes (see PAIR_TIMEOUT)
     adj = {i: set() for i in range(len(insts))}
     clashes, allow = [], []
     for i, j, d, v in res:
@@ -358,8 +513,11 @@ def audit(skip_sweep=False, workers=2, verbose=True):
             stack.append(m)
     rep["floating"] = [names[k] for k in range(len(insts)) if k not in seen]
     # gears
+    _stage(verbose, t0, 'gears')
     rep["gears"] = gear_check(insts)
+    rep["fan"] = fan_check(insts)
     # bed fit + wall
+    _stage(verbose, t0, 'bed fit + wall')
     rep["bed"] = [bed_fit(it) for it in insts if it.printed]
     walls = []
     for it in insts:
@@ -369,6 +527,7 @@ def audit(skip_sweep=False, workers=2, verbose=True):
                           "ok": p05 >= PR.params().min_wall - 1e-6})
     rep["wall"] = walls
     # dims
+    _stage(verbose, t0, 'dims')
     p = PR.params()
     car = S.car()["dimensions"]
     by = {it.name: it for it in insts}
@@ -386,12 +545,14 @@ def audit(skip_sweep=False, workers=2, verbose=True):
                    "wheelbase_mm": p.wb, "track_mm": [p.track_f, p.track_r]}
     dims_ok = all(abs(e) <= 1.0 for e in rep["dims"]["body_err_pct"]) and abs(plate_z - p.ground) < 0.01 and low >= p.ground - 0.01
     # sweep
+    _stage(verbose, t0, 'sweep')
     if not skip_sweep:
         rows = sweep(insts)
         rep["sweep_min"] = rows[:25]
         rep["sweep_fail"] = [r for r in rows if r["min_mm"] < PR.CLEAR]
         rep["sweep_min_mm"] = rows[0]["min_mm"] if rows else None
     # mass
+    _stage(verbose, t0, 'mass')
     mp = massprops(insts)
     (OUT / "mass.json").write_text(json.dumps(mp, indent=1))
     rep["mass"] = {k: v for k, v in mp.items() if k != "parts"}
@@ -400,7 +561,7 @@ def audit(skip_sweep=False, workers=2, verbose=True):
         "invalid": bool(rep["invalid"]), "boxes": bool(rep["boxes"]), "clashes": bool(rep["clashes"]),
         "floating": bool(rep["floating"]), "gears": not rep["gears"]["ok"],
         "bed": any(not b["ok"] for b in rep["bed"]), "wall": any(not w["ok"] for w in rep["wall"]),
-        "dims": not dims_ok, "sweep": bool(rep.get("sweep_fail")), "mass": not mass_ok,
+        "dims": not dims_ok, "sweep": bool(rep.get("sweep_fail")), "mass": not mass_ok, "fan": not rep["fan"]["ok"],
     }
     rep["fail"] = [k for k, v in fails.items() if v]
     rep["result"] = "PASS" if not rep["fail"] else "FAIL"

@@ -183,7 +183,17 @@ def tube_through(points, r) -> Solid:
     last segments so the ends sit (near) square on what they plug into. (Forcing end tangents on the spline makes
     sweeps whose B-rep distance queries stall, so it is not done.)"""
     P = [np.asarray(p, float) for p in points]
+    keep = [P[0]]
+    for p in P[1:]:
+        if np.linalg.norm(p - keep[-1]) >= 2.0 * r or p is P[-1]:
+            keep.append(p)
+    if len(keep) > 2 and np.linalg.norm(keep[-1] - keep[-2]) < 2.0 * r:
+        del keep[-2]          # close points make the interpolating spline loop
+    P = keep
     path = Spline(*[tuple(p) for p in P])
+    poly = sum(np.linalg.norm(b - a) for a, b in zip(P[:-1], P[1:]))
+    if path.length > 1.25 * poly:
+        raise ValueError(f"tube_through: spline overshoots ({path.length:.0f} vs polyline {poly:.0f} mm)")
     d = path.tangent_at(0)
     prof = plane_z(tuple(path.start_point()), tuple(d))
     circ = Wire([Edge.make_circle(r, prof)])

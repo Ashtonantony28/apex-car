@@ -96,7 +96,7 @@ def battery() -> dict:
     case = case - lib.rbox(0.6, W * 0.7, H * 0.5, r=1.0, c=(-L / 2, 0, H / 2))          # end-cap seam
     # lead exit boot + balance lead
     boot = lib.rbox(2.5, 16.0, 6.0, r=1.2, c=(L / 2 + 1.25, 0, H * 0.6))      # moulded onto the end cap
-    bal = lib.tube_through([(L / 2 + 2.5, 6.4, H * 0.6), (L / 2 + 6.0, 6.4, H * 0.6), (L / 2 + 12.0, 9.0, H * 0.5),
+    bal = lib.tube_through([(L / 2 + 2.5, 6.4, H * 0.6), (L / 2 + 7.0, 6.4, H * 0.6), (L / 2 + 12.0, 9.0, H * 0.5),
                            (L / 2 + 16.0, 12.0, H * 0.45)], 1.4)
     return {"battery_case": case, "battery_boot": boot, "battery_balance": bal}
 
@@ -104,7 +104,7 @@ def battery() -> dict:
 def battery_lead_exit() -> tuple:
     """(boot face centre, lead spacing) in the battery's local frame."""
     L, W, H = PR.params().batt
-    return np.array([L / 2 + 2.5, 0.0, H * 0.6]), 2.25      # 4.2 mm leads side by side, 0.3 mm apart
+    return np.array([L / 2 + 2.5, 0.0, H * 0.6]), 2.6       # 4.2 mm leads side by side, 1 mm apart
 
 
 # ------------------------------------------------------------------------------------------------ wheel + tyre

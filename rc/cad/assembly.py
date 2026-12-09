@@ -210,10 +210,11 @@ def chassis_insts():
 
 def bumper_foam():
     from build123d import fillet as _f, Axis
-    s = lib.prism_spline([(PR.PLATE_FRONT_X + 6.5, -30.0), (PR.PLATE_FRONT_X + 12.0, -24.0), (PR.PLATE_FRONT_X + 15.5, 0.0),
-                          (PR.PLATE_FRONT_X + 12.0, 24.0), (PR.PLATE_FRONT_X + 6.5, 30.0), (PR.PLATE_FRONT_X + 8.8, 0.0)],
-                         C.BUMPER_H + 0.5, z0=PR.params().plate_top + 0.5)   # under the body's splitter
-    return s
+    # back face cut from the bumper itself, so the foam seats on the bumper face over its whole height
+    s = lib.prism_spline([(PR.PLATE_FRONT_X + 1.0, -30.0), (PR.PLATE_FRONT_X + 12.0, -24.0), (PR.PLATE_FRONT_X + 15.5, 0.0),
+                          (PR.PLATE_FRONT_X + 12.0, 24.0), (PR.PLATE_FRONT_X + 1.0, 30.0), (PR.PLATE_FRONT_X + 5.0, 0.0)],
+                         C.BUMPER_H, z0=PR.params().plate_top)   # under the body's splitter
+    return s - C.bumper()
 
 
 def servo_matrix():
@@ -388,19 +389,20 @@ def wiring_insts():
     out.append(Inst("xt60_male", lib.loc_from_matrix(Mm) * B.xt60(True), "xt60", mass_kg=0.004, bom="xt60"))
     out.append(Inst("xt60_female", lib.loc_from_matrix(Mf) * B.xt60(False), "xt60", mass_kg=0.004, bom="xt60"))
     m_end = mate + (PR.XT60_BODY[2], 0, 0)
-    centre = [ex, ex + (4.0, 0, 0), ex + (8.0, 0, 7.0), (ex[0] + 2.0, ex[1] + 5.0, mate[2] + 2.0),
-              m_end + (10.0, 0, 0), m_end + (4.0, 0, 0), m_end]
+    centre = [ex, ex + (5.0, 0, 0), ex + (9.0, 0, 7.0), (ex[0] + 2.0, ex[1] + 5.0, mate[2] + 2.0),
+              m_end + (12.0, 0, 0), m_end + (6.0, 0, 0), m_end]
     for k, pts in enumerate(_pair_route(centre, sp)):
         W(f"battery_lead_{k}", pts, PR.BATT_LEAD_D / 2, "wire_red" if k else "wire_black")
     f_end = mate - (PR.XT60_BODY[2], 0, 0)
     for k, (key, o) in enumerate((("BAT-", -sp), ("BAT+", sp))):
         e = f_end + (0, o, 0)
         q = pad(key)
-        if key == "BAT+":     # over to the left side, behind the motor end bell
-            mid = [(e[0] - 5.0, e[1] + 6.0, e[2] + 8.0), (q[0] + 4.0, q[1] - 12.0, top + 20.0)]
+        # straight off the plug, up over the strap and the propshaft, then straight down onto the pad
+        if key == "BAT+":
+            mid = [(e[0] - 8.0, e[1] + 3.0, e[2] + 6.0), (q[0], -2.0, top + 26.0), (q[0], q[1] - 12.0, top + 20.0)]
         else:
-            mid = [(e[0] - 5.0, e[1] + 4.0, e[2]), (q[0] + 3.0, q[1] - 8.0, top + 12.0)]
-        W(f"battery_pigtail_{k}", [e, e - (4.0, 0, 0)] + mid + [q + (0, 0, 7.0), q + (0, 0, 2.5), q + (0, 0, PR.BATT_LEAD_D / 2)],
+            mid = [(e[0] - 8.0, e[1] + 3.0, e[2] + 3.0), (q[0] + 2.0, q[1] - 12.0, top + 20.0)]
+        W(f"battery_pigtail_{k}", [e, e - (6.0, 0, 0)] + mid + [q + (0, 0, 10.0), q + (0, 0, PR.BATT_LEAD_D / 2)],
           PR.BATT_LEAD_D / 2, "wire_red" if key == "BAT+" else "wire_black")
     # --- motor leads: tab tips (end bell, +-y) -> MOT pads, entering under the fan (fan frame at top + 10)
     ma = L["motor_axis"]
@@ -411,10 +413,10 @@ def wiring_insts():
         tab = np.array([eb_x, ma[1] + s * tip_r, ma[2]])
         q = pad(key)
         if s > 0:
-            mid = [(tab[0] - 7.0, tab[1] + 1.5, zw + 2.0), (q[0] + 7.2, q[1] + 18.4, zw), (q[0], q[1] + 8.4, zw - 1.0)]
+            mid = [(tab[0] - 7.0, tab[1] + 1.5, zw + 2.0), (q[0] + 7.2, q[1] + 18.4, zw), (q[0], q[1] + 8.4, zw)]
         else:     # along the board's right edge, between the propshaft and the J5 header
             mid = [(tab[0] - 9.0, 4.0, zw + 1.5), (q[0] + 4.0, 3.8, zw), (q[0], 9.0, zw)]
-        W(f"wire_motor_{k}", [tab, tab + (0, s * 3.0, 0)] + mid + [q + (0, 0, 3.5), q + (0, 0, 1.2)], 1.2,
+        W(f"wire_motor_{k}", [tab, tab + (0, s * 3.0, 0)] + mid + [q + (0, 0, 4.0), q + (0, 0, 1.2)], 1.2,
           "wire_red" if k == 0 else "wire_black")
     # --- servo lead: grommet face (-y end of the case, near its bottom) -> J5
     g = ST.geometry()
@@ -422,15 +424,15 @@ def wiring_insts():
     gx = cc["x1"] - 4.0                                  # grommet 4 mm from the case bottom (servo(): -H + 4)
     start = np.array([gx, cc["y0"] - 2.5, g["shaft"][2]])
     j5 = pad("J5", BD.HEADER_H)
-    W("wire_servo", [start, start + (0, -4.0, 0), start + (-2.0, -5.0, 9.0), (cc["x1"] - 12.0, -6.0, cc["z1"] + 6.0),
-                     (10.0, -3.0, 50.0), (-20.0, -3.0, 52.0), (-50.0, -3.0, 56.0), (-80.0, -1.0, 46.0),
-                     (-115.0, 2.0, 42.0), (j5[0] + 6.0, j5[1] - 2.0, j5[2] + 7.0), j5 + (0, 0, 4.0), j5], 1.0, "wire_black")
+    W("wire_servo", [start, start + (0, -5.0, 0), start + (-1.0, -7.0, 8.0), (cc["x1"] - 12.0, -6.0, cc["z1"] + 6.0),
+                     (10.0, -3.0, 50.0), (-20.0, -3.0, 52.0), (-50.0, -3.0, 56.0), (-90.0, -1.0, 56.0),
+                     (-125.0, 4.0, 54.0), (j5[0], j5[1], j5[2] + 12.0), j5 + (0, 0, 4.0), j5], 1.0, "wire_black")
     # --- hall lead: from the top of the hall pocket on the bearing bracket -> J8
     rm = C.hall_radius()
     h0 = np.array([L["spur_x1"] + 2.15, 0.0, L["z_ax"] - 0.2 + rm + 1.5])     # top of the hall body (in its channel)
     j8 = pad("J8", BD.HEADER_H)
-    W("wire_hall", [h0, h0 + (0, 0, 4.0), (h0[0] - 10.0, 3.5, h0[2] + 9.0), (-80.0, 5.0, 52.0), (-120.0, 9.0, 52.0),
-                    (j8[0] + 10.0, 10.0, top + 18.0), (j8[0], j8[1] - 8.0, j8[2] + 6.0), j8 + (0, 0, 3.0), j8], 0.8, "wire_white")
+    W("wire_hall", [h0, h0 + (0, 0, 7.0), (h0[0] - 10.0, 6.0, h0[2] + 12.0), (-80.0, 10.0, 62.0), (-125.0, 10.0, 62.0),
+                    (-165.0, 45.0, 56.0), (j8[0], j8[1], j8[2] + 8.0), j8 + (0, 0, 3.0), j8], 0.8, "wire_white")
     # --- fan + its lead to J12
     fd = C.fan_mount_dims()
     f0 = fd["f0"]

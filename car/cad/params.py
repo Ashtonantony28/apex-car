@@ -48,8 +48,13 @@ DISC_INNER_R = 95.0
 DISC_THICKNESS = {"front": 26.0, "rear": 22.0}
 CALIPER_SPAN_DEG = 62.0
 CALIPER_BRIDGE_T = 26.0
+CALIPER_DEPTH = 52.0          # body reaches this far inside the disc edge (pad height 47 + abutment)
 CALIPER_OUTER_LEG = 31.0      # outer half incl. pad backing (keeps the body inside the spokes: a <= 66)
 CALIPER_INNER_LEG = 34.0
+CALIPER_NOSE_CHAMFER = {"front": 12.0, "rear": 20.0}   # 45 deg relief on the outboard inner corner of the body: follows the
+#                               spoke dish as it falls to the wheel pad (>= 3 mm to the rim; the rear disc is smaller, so its
+#                               caliper sits further down the dish)
+RIM_CALIPER_CLEAR_MIN = 3.0   # required caliper-to-rim clearance, checked by tests/test_car_corner.py and the audit
 PAD_T = 11.0
 PAD_RUNNING_CLEARANCE = 0.5
 
@@ -79,6 +84,19 @@ BUSH_LEN = 34.0               # bush length: CLEVIS_GAP less 1 mm side clearance
 BOLT_CLEAR = 0.1              # radial clearance of a bolt in its hole
 LCA_TUBE_R, LCA_TUBE_WALL = 14.0, 2.5   # 28 x 2.5 mm 4130 lower wishbone legs (carry spring + damper loads)
 UCA_TUBE_R = 11.0             # 22 mm solid-forged upper wishbone legs
+# Cranked wishbone legs. At full lock the inboard rim flange and tyre sidewall sweep across a straight leg (found by the
+# swept-wheel audit: front LCA rear leg and both front UCA legs), so those legs leave the ball joint through the
+# corridor the wheel leaves free and only then turn to their pivot. Via point per (axle, arm, leg) in the arm plane:
+# (mm inboard of the ball joint square to the pivot axis, mm rearward along the pivot axis).
+ARM_VIA = {
+    ("front", "lca", "rear"): (138.0, 33.0),    # corridor at 100-140 mm inboard ends 55 mm rearward; leg edge stays 10 mm inside it
+    ("front", "uca", "front"): (170.0, 12.0),   # both upper legs share a stem that passes 12 mm behind the damper body, then fork
+    ("front", "uca", "rear"): (170.0, 12.0),    # inboard of the damper (a leg ahead of the damper would meet the tyre at full lock)
+}
+ARM_BEND_R = 60.0             # centre-line bend radius of a cranked leg
+LCA_BAR_R = 12.0              # cranked lower leg: 24 mm solid forged bar (same bending stiffness as the 28 x 2.5 tube)
+UCA_STEM_R = 13.0             # shared stem of a forked upper wishbone
+ARM_FORK_GUSSET = 60.0        # web between the legs at the fork of a stemmed wishbone (leg length covered)
 BJ_BALL_R, BJ_SOCKET_GAP = 14.0, 0.3    # 28 mm ball; running clearance modelled in the socket
 BJ_HOUSING_R, BJ_HOUSING_H = 22.0, 14.0  # ball-joint housing radius and half height
 BJ_STUD_R = 8.0               # stud shank (M16x1.5 taper simplified to a cylinder)
@@ -99,6 +117,7 @@ DISC_SLOTS = 8
 DAMPER_BODY_R, DAMPER_BORE_R, DAMPER_ROD_R = 23.0, 20.0, 8.0    # 46 mm body, 16 mm rod (monotube coil-over)
 DAMPER_BODY_START, DAMPER_BODY_END = 30.0, 245.0   # body tube along the damper from the upper eye
 DAMPER_ROD_LEN = 300.0        # rod + piston: keeps the piston inside the bore from full bump to full droop
+DAMPER_NECK_R = 9.0           # lower eye shank (M18): 3 mm clear of each clevis tab over the damper's swing in the arm
 DAMPER_LOWER_SEAT = 52.0      # lower spring seat above the lower eye
 SPRING_MEAN_R, SPRING_WIRE_R, SPRING_COILS = 33.0, 5.5, 6.0     # 2.25 in ID spring, 11 mm wire
 DAMPER_UCA_CLEAR = 12.0       # min gap wanted between the damper body and an upper-wishbone leg
@@ -274,8 +293,17 @@ TAB_RELIEF, BOLT_HEAD_ALLOW = 0.5, 14.0   # wishbone leg relief beside a clevis 
 DAMPER_CLEAR_START, DAMPER_CLEAR_LEN = 20.0, 150.0   # LCA relief cone for the coil-over: starts above the clevis tabs
 DAMPER_CLEAR_R = (6.0, 16.0)  # relief radius over the spring seat radius at its start / end (damper swings ~5 deg in the arm)
 SPRING_END_GAP = 0.2          # modelled gap between a ground spring end and its seat (contact tolerance 0.6)
-CV_NOSE_R, CV_CUFF_T = 38.0, 3.0   # spherical nose of the inner CV housing about the joint centre; boot cuff thickness
-CV_CUFF_Z = (9.0, 22.0)       # (boot cuff starts this far outboard of the joint centre, housing nose ends here)
+CV_CUFF_T = 3.0               # CV boot wall thickness
+CV_PLUNGE = (8.0, 5.0)        # inner (tripod) joint plunge allowance inboard / outboard of the static centre (modelled plunge
+#                               is -5.1 .. +2.6 mm over the wheel travel: tests/test_car_corner.py)
+CV_INNER_MOUTH = 14.0         # open end of the inner CV housing outboard of the static joint centre
+CV_BOOT_LEN = 96.0            # inner boot small end along the shaft from the joint centre
+CV_BOOT_PLEATS, CV_BOOT_PLEAT_H = 5, 2.0   # convolutions of the inner boot and their half height
+CV_BOOT_FIT = 0.2             # modelled gap between the boot cuff and the housing it is clamped on (contact tolerance 0.6)
+CV_BOOT_CUFF_LEN, CV_BOOT_CLAMP_LEN = 14.0, 12.0   # clamped lengths on the housing and on the shaft
+RACK_SOCKET_BACK = 20.0       # inner tie-rod socket on the rack end reaches this far inboard of the ball centre (7 mm wall
+#                               behind the 13 mm ball); at full lock its face stays 5 mm outside the housing
+RACK_CLAMP_FOOT = (5.0, 10.0)  # rack clamp foot: starts this far below the housing, top radius (clears the gaiter at lock)
 ENGINE_PEDESTAL_HALF = (34.0, 22.0)   # engine-mount pedestal half length (x) / half width (y): clear of the LCA bush housing
 BRACKET_TUBE_CLEAR = 3.0      # fabricated brackets / moulded shells are relieved this far from frame tubes they pass
 COPE_RESIDUAL_MM3 = 0.5       # frame joints: two tubes sharing more than this after mitre + cope get an extra trim

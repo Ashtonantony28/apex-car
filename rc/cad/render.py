@@ -194,6 +194,10 @@ def all_views(only=None):
          "key": [-0.6, -1.0, 1.2]},
         {"name": "driveline_detail", "objects": [o for o in nobody if not o["name"].startswith(("battery", "xt60", "board", "standoff"))],
          "camera": look([0.35, 1.0, 0.75], [-60.0, 15.0, 35.0], 300, fit=0.92), "key": [0.4, 1.0, 1.4]},
+        {"name": "electronics_fan_detail", "objects": nobody, "camera": look([0.6, 0.9, 0.9], [-140.0, 25.0, 35.0], 260, fit=0.92),
+         "key": [0.5, 0.8, 1.5]},
+        {"name": "fan_vent_body", "objects": static, "camera": look([0.25, 0.5, 1.0], [-143.0, 32.0, 60.0], 300, fit=0.92),
+         "key": [0.3, 0.5, 1.6]},
     ]
     if only:
         views = [v for v in views if v["name"] in only]

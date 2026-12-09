@@ -84,6 +84,13 @@ def rot_about_axis(p0, axis, angle_rad: float) -> Location:
     return Location(tr)
 
 
+def placed(shape, loc: Location):
+    """`shape` at `loc` WITHOUT copying its geometry: the result shares the underlying TShape (and its cached
+    triangulation) with the original. build123d's shape.moved() deep-copies the B-rep; posing the whole
+    suspension that way for every step of a sweep costs ~80 MB per pose."""
+    return shape.__class__(shape.wrapped.Moved(loc.wrapped))
+
+
 def mirror_y(shape):
     """Mirror a shape through the car centre plane y = 0 (left part -> right part)."""
     return shape.mirror(Plane.XZ)

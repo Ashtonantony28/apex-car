@@ -92,7 +92,7 @@ def _rack_bar():
     bar = U.rod(c - YV * half, c + YV * half, P.RACK_BAR_R)
     for sgn in (-1.0, 1.0):
         b = c + YV * sgn * yi
-        sock = U.rod(b - YV * sgn * 26.0, b + YV * sgn * 6.0, 18.0)
+        sock = U.rod(b - YV * sgn * P.RACK_SOCKET_BACK, b + YV * sgn * 6.0, 18.0)
         bar = bar + sock
     for sgn in (-1.0, 1.0):
         b = c + YV * sgn * yi
@@ -118,7 +118,8 @@ def _rack_clamp(sgn: float):
     q, rt, _ = U.nearest_on_frame(p, ["F1L-F2L" if sgn > 0 else "F1R-F2R"])
     q = q + YV * 0.0
     ring = U.rod(p - YV * 11.0, p + YV * 11.0, P.RACK_HOUSING_R + 7.0)
-    foot = U.stadium_plate(p - np.array([0, 0, P.RACK_HOUSING_R]), 13.0, q, 13.0, (1, 0, 0), 30.0)
+    drop, r_top = P.RACK_CLAMP_FOOT
+    foot = U.stadium_plate(p - np.array([0, 0, P.RACK_HOUSING_R + drop]), r_top, q, 13.0, (1, 0, 0), 30.0)
     body = (ring + foot) - U.rod(p - YV * 30.0, p + YV * 30.0, P.RACK_HOUSING_R)
     return U.weld(U.clear_of(body, [_rack_housing()]), [q], reach=rt + 8.0)
 
@@ -216,9 +217,9 @@ def build(steer: float = 0.0) -> list:
     parts = []
     for name, shape, mat, group in static_parts():
         if group == "rack":
-            shape = shape.moved(Location((0, dy, 0)))
+            shape = U.placed(shape, Location((0, dy, 0)))
         elif group == "wheel":
-            shape = shape.moved(U.rot_about_axis(cp["wheel"], -cp["dir"], ang))
+            shape = U.placed(shape, U.rot_about_axis(cp["wheel"], -cp["dir"], ang))
         parts.append(Part(f"steering/{name}", shape, mat, "steering"))
     h = P.RACK_HOUSING_HALF
     for sd, sgn in (("L", 1.0), ("R", -1.0)):

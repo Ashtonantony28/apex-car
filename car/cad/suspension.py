@@ -120,19 +120,30 @@ def _sector(r0, r1, a0, a1, half_deg, round_r=0.0):
     return extrude(Pos(0, 0, a0) * Polygon(*pts, align=None), amount=a1 - a0, dir=(0, 0, 1))
 
 
+def caliper_section(axle: str) -> list:
+    """Outline [(r, a)] of the caliper body of revolution (before the pad slot and window are cut): inboard face,
+    bridge, outboard face with the spoke relief on its inner corner."""
+    ro, t = disc_radius(axle), P.DISC_THICKNESS[axle]
+    ai, ao = P.DISC_CENTRE_A - t / 2 - P.CALIPER_INNER_LEG, P.DISC_CENTRE_A + t / 2 + P.CALIPER_OUTER_LEG
+    r_in, r_out, c = ro - P.CALIPER_DEPTH, ro + P.CALIPER_BRIDGE_T, P.CALIPER_NOSE_CHAMFER[axle]
+    return [(r_in, ai), (r_out, ai), (r_out, ao), (r_in + c, ao), (r_in, ao - c)]
+
+
 def _caliper(axle: str):
     """Fixed 4-piston caliper (one cast body) and its two pads, centred on local +x; returns (body, pad_in, pad_out)."""
     ro, t = disc_radius(axle), P.DISC_THICKNESS[axle]
     a0, a1 = P.DISC_CENTRE_A - t / 2, P.DISC_CENTRE_A + t / 2
     gap = P.PAD_RUNNING_CLEARANCE
     ai, ao = a0 - P.CALIPER_INNER_LEG, a1 + P.CALIPER_OUTER_LEG
-    r_in, r_out = ro - 52.0, ro + P.CALIPER_BRIDGE_T
+    r_in, r_out = ro - P.CALIPER_DEPTH, ro + P.CALIPER_BRIDGE_T
     half = P.CALIPER_SPAN_DEG / 2
     body = _sector(r_in, r_out, ai, ao, half)
     body = U.try_fillet(body, body.edges().filter_by(Axis.Z), 9.0)
     slot = _sector(r_in - 5.0, ro + 4.0, a0 - gap - P.PAD_T - 0.6, a1 + gap + P.PAD_T + 0.6, half + 5.0)
     window = _sector(ro - 2.0, r_out + 5.0, a0 - 4.0, a1 + 4.0, half - 14.0)
-    body = body.cut(slot, window)
+    c = P.CALIPER_NOSE_CHAMFER[axle]                # spoke relief on the outboard inner corner (see params)
+    nose = revolve(U.ra_poly([(r_in - 2.0, ao - c - 2.0), (r_in + c + 2.0, ao + 2.0), (r_in - 2.0, ao + 2.0)]), Axis.Z)
+    body = body.cut(slot, window, nose)
     rp = ro - 26.0
     for da in (-half * 0.42, half * 0.42):          # piston bosses on the inboard half
         c = (rp * math.cos(math.radians(da)), rp * math.sin(math.radians(da)))
@@ -251,6 +262,36 @@ def arb_link_lower(axle: str) -> np.ndarray:
     return p + n * 40.0
 
 
+def arm_plane(axle: str, which: str) -> tuple:
+    """(O, w, ax, n): ball joint, in-plane unit vector pointing inboard square to the pivot axis, pivot axis
+    (front -> rear), plane normal pointing up; static, mm."""
+    h = hp(axle)
+    F, R, O = h[f"{which}_front_inner"], h[f"{which}_rear_inner"], h[f"{which}_outer"]
+    _, ax = arm_axis(axle, which)
+    n = U.unit(np.cross(R - F, O - F))
+    n = n if n[2] > 0 else -n
+    w = U.unit(np.cross(n, ax))
+    return O, (w if w @ ((F + R) / 2 - O) > 0 else -w), ax, n
+
+
+def leg_path(axle: str, which: str, end: str) -> tuple:
+    """(centre-line points from the inner pivot to the ball joint, style) of one wishbone leg. style: "straight",
+    "cranked" (params.ARM_VIA: polyline with ARM_BEND_R bends) or "spline" (an upper leg bowed round the damper)."""
+    h = hp(axle)
+    inner, O = h[f"{which}_{end}_inner"], h[f"{which}_outer"]
+    via = P.ARM_VIA.get((axle, which, end))
+    if via is not None:
+        _, w, ax, _ = arm_plane(axle, which)
+        return [inner, O + w * via[0] + ax * via[1], O], "cranked"
+    if which == "uca":
+        F, R = h["uca_front_inner"], h["uca_rear_inner"]
+        need = P.DAMPER_BODY_R + P.UCA_TUBE_R + P.DAMPER_UCA_CLEAR
+        v = _leg_path(inner, O, _damper_crossing(axle, (F, R, O)), need)
+        if v is not None:
+            return [inner, v, O], "spline"
+    return [inner, O], "straight"
+
+
 def damper_brace(axle: str):
     """(brace axis point under the damper eye, lo, hi) along the LCA inner axis; the damper clevis hangs off it."""
     h = hp(axle)
@@ -263,11 +304,15 @@ def damper_brace(axle: str):
     bp = E + w * 40.0
     bp = bp - ((bp - F) @ n) * n                   # on the arm plane
 
-    def cross(inner):                              # s where the leg inner-O meets the line bp + s ax
-        A = np.column_stack([ax, -(O - inner)])
-        s, _ = np.linalg.lstsq(A, inner - bp, rcond=None)[0]
-        return float(s)
-    sf, sr = cross(F), cross(R)
+    def cross(end):                                # s where the leg centre line meets the line bp + s ax
+        pts, _ = leg_path(axle, "lca", end)
+        for a, b in zip(pts[:-1], pts[1:]):
+            A = np.column_stack([ax, -(b - a)])
+            (s, t), *_ = np.linalg.lstsq(A, a - bp, rcond=None)
+            if -1e-6 <= t <= 1.0 + 1e-6:
+                return float(s)
+        raise ValueError(f"{axle} lca {end} leg does not cross the damper brace line")
+    sf, sr = cross("front"), cross("rear")
     return bp, min(sf, -32.0), max(sr, 32.0)
 
 
@@ -284,24 +329,32 @@ def _arm(axle: str, which: str):
     neg = [U.rod(F - ax * (half + 1), F + ax * (half + 1), P.BUSH_R), U.rod(R - ax * (half + 1), R + ax * (half + 1), P.BUSH_R),
            U.sphere(O, P.BJ_BALL_R + P.BJ_SOCKET_GAP),
            U.loc_z(O + k * 4.0, O + k * 5.0) * Cone(P.BJ_STUD_R + 2.5, P.BJ_STUD_R + 7.0, P.BJ_HOUSING_H, align=U.BOTTOM)]
-    cross_pt = _damper_crossing(axle, (F, R, O))
-    need = P.DAMPER_BODY_R + r + P.DAMPER_UCA_CLEAR
-    for inner in (F, R):
-        via = _leg_path(inner, O, cross_pt, need) if which == "uca" else None
-        if via is None:
+    leave = []                                     # (point the leg heads for from the ball joint, style)
+    for end, inner in (("front", F), ("rear", R)):
+        pts, style = leg_path(axle, which, end)
+        leave.append(pts[-2])
+        if style == "straight":
             pos.append(U.rod(inner, O, r))
             if which == "lca":
                 u = U.unit(O - inner)
                 neg.append(U.rod(inner + u * 45.0, O - u * 45.0, r - P.LCA_TUBE_WALL))
+        elif style == "cranked":
+            pos.append(U.pipe(pts, P.LCA_BAR_R if which == "lca" else r, bend=P.ARM_BEND_R))
         else:
-            pos.append(U.pipe([inner, via, O], r, spline=True))
+            pos.append(U.pipe(pts, r, spline=True))
     n = U.unit(np.cross(R - F, O - F))
-    g = 110.0 if which == "lca" else 70.0
     R3 = U.basis_from_z(n, (F + R) / 2 - O)
     pl = Plane(origin=tuple(O - n * 2.5), x_dir=tuple(R3[:, 0]), z_dir=tuple(n))
     loc2 = lambda q: (float((q - O) @ R3[:, 0]), float((q - O) @ R3[:, 1]))
-    pos.append(extrude(pl * Polygon(loc2(O), loc2(O + U.unit(F - O) * g), loc2(O + U.unit(R - O) * g), align=None),
-                       amount=5.0, dir=tuple(n)))
+    web = lambda apex, a, b, g: extrude(pl * Polygon(loc2(apex), loc2(apex + U.unit(a - apex) * g), loc2(apex + U.unit(b - apex) * g),
+                                                     align=None), amount=5.0, dir=tuple(n))
+    if np.linalg.norm(leave[0] - leave[1]) < 1e-6:  # both legs share a stem from the ball joint: sleeve it, web the fork
+        K = leave[0]
+        pos.append(U.rod(K, O, P.UCA_STEM_R))
+        pos.append(U.sphere(K, P.UCA_STEM_R))
+        pos.append(web(K, F, R, P.ARM_FORK_GUSSET))
+    else:
+        pos.append(web(O, leave[0], leave[1], 110.0 if which == "lca" else 70.0))
     if which == "lca":
         bp, lo, hi = damper_brace(axle)
         pos.append(U.rod(bp + ax * (lo - 4.0), bp + ax * (hi + 4.0), 12.0))
@@ -386,7 +439,8 @@ def _damper_rod():
     seat_r = P.SPRING_MEAN_R + P.SPRING_WIRE_R + 2.0
     s = P.DAMPER_LOWER_SEAT
     L = P.DAMPER_ROD_LEN
-    prof = [(0, -(P.ROD_END_HOUSING_R - 3.0)), (12.0, -(P.ROD_END_HOUSING_R - 3.0)), (12.0, -(s - 12.0)), (seat_r, -(s - 12.0)),
+    nk = P.DAMPER_NECK_R
+    prof = [(0, -(P.ROD_END_HOUSING_R - 3.0)), (nk, -(P.ROD_END_HOUSING_R - 3.0)), (nk, -(s - 12.0)), (seat_r, -(s - 12.0)),
             (seat_r, -s), (P.DAMPER_ROD_R, -s), (P.DAMPER_ROD_R, -(L - 10.0)), (P.DAMPER_BORE_R - 0.2, -(L - 10.0)),
             (P.DAMPER_BORE_R - 0.2, -L), (0, -L)]
     return U.largest(eye + revolve(U.ra_poly(prof), Axis.Z))
@@ -429,7 +483,7 @@ def _tie_rod(axle: str, length: float):
         inner = Sphere(P.TIE_INNER_BALL_R) + Cylinder(9.0, 46.0, align=U.BOTTOM)
         z0 = 40.0
     else:
-        inner = _rod_end_housing() + Pos(0, 0, P.ROD_END_HOUSING_R - 3.0) * Cylinder(10.0, 30.0, align=U.BOTTOM)
+        inner = _rod_end_housing() + Pos(0, 0, P.ROD_END_HOUSING_R - 3.0) * Cylinder(P.TIE_ROD_R, 30.0, align=U.BOTTOM)   # shank no wider than the rod: it tilts ~7 deg between the clevis tabs
         z0 = P.ROD_END_HOUSING_R + 20.0
     rod = Pos(0, 0, z0) * Cylinder(P.TIE_ROD_R, z_end - z0, align=U.BOTTOM)
     hexn = __import__("build123d").RegularPolygon
@@ -457,10 +511,9 @@ def _half_shaft(length: float):
     return U.largest(shaft)
 
 
-def _boot(length: float = 70.0, cuff: bool = False):
-    """Rubber CV boot along +z: small end at z = length clamped on the shaft, big end 30 mm from the joint centre.
-    cuff: a spherical collar about the joint centre that rides on the spherical nose of the inner CV housing
-    (concentric at every shaft angle)."""
+def _boot(length: float = 70.0):
+    """Rubber boot of the outer (fixed-centre) CV joint along +z: small end at z = length clamped on the shaft,
+    big end 30 mm from the joint centre. Rigid with the shaft."""
     z0, z1 = 30.0, 30.0 + length
     n = 5
     outer, inner = [], []
@@ -471,12 +524,37 @@ def _boot(length: float = 70.0, cuff: bool = False):
         inner.append((max(r - 3.0, P.CV_SHAFT_R), z0 + (z1 - z0) * f))
     inner[-1] = (P.CV_SHAFT_R, z1)
     inner[-2] = (P.CV_SHAFT_R, inner[-2][1])
-    boot = revolve(U.ra_poly(outer + inner[::-1]), Axis.Z)
-    if cuff:
-        ri = P.CV_NOSE_R + P.CONTACT_FIT
-        shell = (Sphere(ri + P.CV_CUFF_T) - Sphere(ri)) & Pos(0, 0, P.CV_CUFF_Z[0]) * Cylinder(ri + 10.0, z0 + 1.0 - P.CV_CUFF_Z[0], align=U.BOTTOM)
-        boot = U.largest(boot + shell)
-    return boot
+    return revolve(U.ra_poly(outer + inner[::-1]), Axis.Z)
+
+
+def boot_inner(c, ji, jo):
+    """Flexible boot of the inner (plunging) CV joint at one pose, car coordinates (left): the cuff is clamped on
+    the rim of the housing (centre c on the diff output axis, fixed to the car) and the small end on the shaft
+    (joint centre ji, towards jo). The convoluted body is revolved about the line from the housing mouth to the
+    shaft clamp, so it leans and shortens with the shaft angle and the plunge, and is trimmed to the housing
+    and the shaft it seals on."""
+    yv = np.array([0.0, 1.0, 0.0])
+    c, ji, jo = (np.asarray(v, float) for v in (c, ji, jo))
+    d = U.unit(jo - ji)
+    p0 = c + yv * P.CV_INNER_MOUTH
+    p1 = ji + d * P.CV_BOOT_LEN
+    L = float(np.linalg.norm(p1 - p0))
+    rh, r1, t = P.CV_HOUSING_R + P.CV_BOOT_FIT, P.CV_SHAFT_R + 2.0, P.CV_CUFF_T
+    n = P.CV_BOOT_PLEATS
+    lap = P.CV_BOOT_CUFF_LEN / 2                     # the body starts inside the cuff so the two always fuse
+    inner = [(rh, -lap)]
+    for i in range(2 * n + 1):
+        f = i / (2 * n)
+        r = rh + (r1 - rh) * f
+        if 0 < i < 2 * n:
+            r += P.CV_BOOT_PLEAT_H if i % 2 else -P.CV_BOOT_PLEAT_H
+        inner.append((r, L * f))
+    outer = [(r + t, z) for r, z in inner]
+    body = U.loc_z(p0, p1) * revolve(U.ra_poly(outer + inner[::-1]), Axis.Z)
+    cuff = U.rod(p0 - yv * P.CV_BOOT_CUFF_LEN, p0, rh + t)
+    clamp = U.rod(p1 - d * 2.0, p1 + d * P.CV_BOOT_CLAMP_LEN, r1 + t)
+    seal = [U.rod(p0 - yv * (P.CV_BOOT_CUFF_LEN + 20.0), p0, rh), U.rod(ji, p1 + d * (P.CV_BOOT_CLAMP_LEN + 5.0), P.CV_SHAFT_R)]
+    return U.healed(U.largest(body.fuse(cuff, clamp).cut(*seal)))
 
 
 def _rail_point(p, ax, node_name: str) -> np.ndarray:
@@ -590,13 +668,13 @@ def _apply(loc: Location, pt) -> np.ndarray:
     return np.array(tuple(v.position))
 
 
-def corner_left(axle: str, bump: float, steer: float, tag: str) -> list:
-    """Parts of the left corner at a pose (named with `tag`, e.g. 'FL')."""
+def corner_left(axle: str, bump: float, steer: float, tag: str, skip_groups=()) -> list:
+    """Parts of the left corner at a pose (named with `tag`, e.g. 'FL'); skip_groups leaves motion groups out."""
     h = hp(axle)
     locs, pose = group_locations(axle, bump, steer)
-    parts = [Part(f"{tag}/{name}", shape.moved(locs[group]), mat, "wheels" if name in ("rim", "tyre", "centre_cap") or name.startswith("wheel_nut") else "suspension",
+    parts = [Part(f"{tag}/{name}", U.placed(shape, locs[group]), mat, "wheels" if name in ("rim", "tyre", "centre_cap") or name.startswith("wheel_nut") else "suspension",
                   note=group)
-             for name, shape, mat, group in corner_static(axle)]
+             for name, shape, mat, group in corner_static(axle) if group not in skip_groups]
     # tie rod / toe link
     ti, to = pose["tie_inner"] * U.MM, pose["tie_outer"] * U.MM
     B, _ = wheel_frame(axle)
@@ -616,7 +694,7 @@ def corner_left(axle: str, bump: float, steer: float, tag: str) -> list:
         ji = np.array([c[0], s, c[2]])
         loc = U.loc_z(ji, jo)
         parts.append(Part(f"{tag}/half_shaft", loc * _half_shaft_cached(round(L, 3)), "steel", "powertrain", note="link"))
-        parts.append(Part(f"{tag}/cv_boot_inner", loc * _boot_cached(True), "rubber", "powertrain", note="link"))
+        parts.append(Part(f"{tag}/cv_boot_inner", boot_inner(c, ji, jo), "rubber", "powertrain", note="link"))
         parts.append(Part(f"{tag}/cv_boot_outer", loc * Pos(0, 0, L) * Rot(180, 0, 0) * _boot_cached(), "rubber", "powertrain", note="link"))
     return parts
 
@@ -632,19 +710,19 @@ def _half_shaft_cached(L):
 
 
 @lru_cache(maxsize=None)
-def _boot_cached(cuff: bool = False):
-    return _boot(cuff=cuff)
+def _boot_cached():
+    return _boot()
 
 
 def mirror_parts(parts: list, old: str, new: str) -> list:
     return [Part(p.name.replace(old, new, 1), U.mirror_y(p.shape), p.material, p.system, p.mass_override, p.note) for p in parts]
 
 
-def corner(axle: str, side: str, bump: float = 0.0, steer: float = 0.0) -> list:
+def corner(axle: str, side: str, bump: float = 0.0, steer: float = 0.0, skip_groups=()) -> list:
     tag = ("F" if axle == "front" else "R") + ("L" if side == "left" else "R")
     if side == "left":
-        return corner_left(axle, bump, steer, tag)
-    return mirror_parts(corner_left(axle, bump, -steer, "@@"), "@@", tag)
+        return corner_left(axle, bump, steer, tag, skip_groups)
+    return mirror_parts(corner_left(axle, bump, -steer, "@@", skip_groups), "@@", tag)
 
 
 # ------------------------------------------------------------------------------------- anti-roll bars
@@ -698,11 +776,12 @@ def arb_static(axle: str) -> tuple:
     return tuple(U.cached_parts(f"arb_{axle}", _key("arb" + axle), lambda: _arb_static(axle)))
 
 
-def _arb_angle(axle: str, bump: float) -> tuple:
-    """(arm rotation about +y, posed lower ball centre) for the LEFT side at a wheel travel."""
+def _arb_angle(axle: str, bump: float, steer: float = 0.0) -> tuple:
+    """(arm rotation about +y, posed lower ball centre) for the LEFT side at a wheel travel and rack travel (the
+    lower wishbone angle at a given wheel travel changes a little with steer, and the drop link stands on it)."""
     from scipy.optimize import brentq
     g = arb_geometry(axle)
-    locs, _ = group_locations(axle, bump, 0.0)
+    locs, _ = group_locations(axle, bump, steer)
     a = _apply(locs["lca"], g["a0"])
     c, e0 = g["c"], g["e0"]
     yv = np.array([0.0, 1.0, 0.0])
@@ -710,27 +789,29 @@ def _arb_angle(axle: str, bump: float) -> tuple:
     def f(th):
         e = _apply(U.rot_about_axis(c, yv, th), e0)
         return np.linalg.norm(e - a) - P.ARB_LINK_LEN
-    th = brentq(f, -0.6, 0.6) if abs(bump) > 1e-9 else 0.0
+    th = brentq(f, -0.6, 0.6) if abs(bump) > 1e-9 or abs(steer) > 1e-9 else 0.0
     return th, a
 
 
-def antiroll(axle: str, bump_left: float = 0.0, bump_right: float = 0.0) -> list:
+def antiroll(axle: str, bump_left: float = 0.0, bump_right: float = 0.0, steer: float = 0.0) -> list:
+    """Bar, blocks, arms and drop links; steer = rack travel (m) seen by the left corner (the right one is the
+    mirror image at -steer, as in corner())."""
     g = arb_geometry(axle)
     c, e0 = g["c"], g["e0"]
     yv = np.array([0.0, 1.0, 0.0])
-    thl, al = _arb_angle(axle, bump_left)
-    thr, ar = _arb_angle(axle, bump_right)
+    thl, al = _arb_angle(axle, bump_left, steer)
+    thr, ar = _arb_angle(axle, bump_right, -steer)
     tag = "ARB_F" if axle == "front" else "ARB_R"
     parts = []
     for name, shape, mat, group in arb_static(axle):
         if group == "bar":
-            parts.append(Part(f"{tag}/bar", shape.moved(U.rot_about_axis(c, yv, (thl + thr) / 2)), mat, "suspension"))
+            parts.append(Part(f"{tag}/bar", U.placed(shape, U.rot_about_axis(c, yv, (thl + thr) / 2)), mat, "suspension"))
         elif group == "fixed":
             parts.append(Part(f"{tag}/{name}", shape, mat, "suspension"))
         else:
             for sd, th, a in (("L", thl, al), ("R", thr, ar)):
                 rot = U.rot_about_axis(c, yv, th)
-                arm = shape.moved(rot)
+                arm = U.placed(shape, rot)
                 e = _apply(rot, e0)
                 link = U.loc_z(a, e) * _drop_link()
                 if sd == "R":
@@ -745,7 +826,7 @@ def build(steer: float = 0.0, bumps=(0.0, 0.0, 0.0, 0.0)) -> list:
     parts = []
     for (axle, side), b in zip(CORNERS, bumps):
         parts += corner(axle, side, b, steer if axle == "front" else 0.0)
-    parts += antiroll("front", bumps[0], bumps[1]) + antiroll("rear", bumps[2], bumps[3])
+    parts += antiroll("front", bumps[0], bumps[1], steer) + antiroll("rear", bumps[2], bumps[3])
     return parts
 
 

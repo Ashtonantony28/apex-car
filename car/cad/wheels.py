@@ -71,6 +71,27 @@ def tyre(axle: str):
     return U.cached(f"tyre_{axle}", _key(axle), build)
 
 
+def spoke_inboard(axle: str) -> tuple:
+    """Inboard face of the spoke dish as a profile segment in (r, a): from the wheel pad up to the outboard bead
+    seat. The brake caliper lives under this curve (tests/test_car_corner.py checks the clearance)."""
+    rb = dims(axle)["rr"] - P.RIM_WALL + 1.0
+    a0 = P.WHEEL_ET
+    return ("S", [(80.0, a0 + 2.0), (104.0, 69.0), (150.0, 74.0), (rb, 70.0)], (0.3, 1), (1, -0.1))
+
+
+def spoke_inboard_samples(axle: str, n: int = 240):
+    """[(r, a)] points along spoke_inboard (the same spline the rim solid is revolved from)."""
+    _, pts, t0, t1 = spoke_inboard(axle)
+    P3 = lambda q: (float(q[0]), 0.0, float(q[1]))
+    sp = Spline(*[P3(q) for q in pts], tangents=[P3(t0), P3(t1)])
+    return [(v.X, v.Z) for v in (sp.position_at(k / (n - 1)) for k in range(n))]
+
+
+def barrel_inner_radius(axle: str) -> float:
+    """Smallest inside radius of the barrel (under the drop centre), mm."""
+    return dims(axle)["rr"] - P.RIM_DROP - P.RIM_WALL
+
+
 def rim(axle: str):
     def build():
         d = dims(axle)
@@ -88,7 +109,7 @@ def rim(axle: str):
         cb, pt = P.WHEEL_CENTRE_BORE_R, P.WHEEL_PAD_T
         # inboard face of the dish from the pad to the barrel, then the outboard (visible) face back to the bore
         face = U.ra_face([("L", (cb, a0), (80.0, a0)), ("L", (80.0, a0), (80.0, a0 + 2.0)),
-                          ("S", [(80.0, a0 + 2.0), (104.0, 69.0), (150.0, 74.0), (rb, 70.0)], (0.3, 1), (1, -0.1)),
+                          spoke_inboard(axle),
                           ("L", (rb, 70.0), (rb, 84.0)),
                           ("S", [(rb, 84.0), (150.0, 88.0), (112.0, 84.0), (90.0, a0 + pt + 12.0), (cb, a0 + pt + 6.0)],
                            (-1, 0.2), (-1, 0)),

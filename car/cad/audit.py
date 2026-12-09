@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import gc
 import hashlib
 import json
 import multiprocessing as mp
@@ -47,7 +48,8 @@ PROBE_FACES, PROBE_DEPTH = 40, 0.02   # verification of a reported overlap: face
 PAIR_CACHE = U.CACHE / "audit_pairs.json"
 # Skin x skin pairs (two spline body panels that follow one another along a seam for hundreds of mm): the exact
 # B-rep distance / common of two such lofts takes minutes per pair, so they are checked by sampling instead:
-SKIN_FACES = 12          # both solids are body parts with at least this many faces -> sampled method
+SKIN_MIN_LENGTH = 800.0  # mm: both solids are spline-surfaced body panels / glass at least this long -> sampled method
+#                          (the sills, 10 faces and 1.6 m long, took 440 s per pair with the exact method)
 SKIN_SPACING = 1.0       # mm: surface sampling of the faces near the other panel
 SKIN_BAND = 2.0          # mm: sampled points this close to the other panel are classified inside / outside it
 SKIN_DEPTH = 0.05        # mm: a surface point of one panel this deep inside the other counts as penetration
@@ -63,6 +65,37 @@ ALLOW = [
 DELEGATED = "engine/"
 
 _PARTS = None            # worker globals (fork)
+MEMORY_LIMIT_MB = 5000   # per process: abort with a traceback instead of letting the kernel OOM-kill the container
+
+
+_CURRENT = ""            # pair a pool worker is computing (reported by the memory guard)
+
+
+def _worker_init(parent: int) -> None:
+    memory_guard(parent=parent)
+
+
+def memory_guard(limit_mb: float = MEMORY_LIMIT_MB, parent: int = 0) -> None:
+    """Start a daemon thread that dumps all Python stacks and exits (code 3) if this process' resident memory
+    passes limit_mb (a runaway OCCT boolean or mesh otherwise takes the whole container down)."""
+    import faulthandler
+    import os
+    import threading
+
+    def watch():
+        while True:
+            time.sleep(0.25)
+            with open("/proc/self/statm") as f:
+                mb = int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1e6
+            if mb > limit_mb:
+                sys.stderr.write(f"MEMORY GUARD: resident {mb:.0f} MB > {limit_mb:.0f} MB in pid {os.getpid()} {_CURRENT}\n")
+                faulthandler.dump_traceback(all_threads=True)
+                sys.stderr.flush()
+                if parent:                       # a pool worker: a lost task would hang the pool, so stop the run
+                    import signal
+                    os.kill(parent, signal.SIGTERM)
+                os._exit(3)
+    threading.Thread(target=watch, daemon=True).start()
 
 
 # ------------------------------------------------------------------------------------------------ geometry
@@ -199,13 +232,14 @@ def is_bare_box(solid) -> bool:
 # ------------------------------------------------------------------------------------------------ items
 class Item:
     """One solid of one part."""
-    __slots__ = ("name", "part", "shape", "bb", "fp", "pts", "tree", "system", "moving")
+    __slots__ = ("name", "part", "shape", "bb", "fp", "pts", "tree", "system", "moving", "skin")
 
     def __init__(self, name, part, shape, moving=False):
         self.name, self.part, self.shape, self.moving = name, part, shape, moving
         self.system = part.system
         self.bb = bbox(shape)
         self.fp = None
+        self.skin = None
         self.pts = None
         self.tree = None
 
@@ -245,7 +279,12 @@ def delegated(n1: str, n2: str) -> bool:
 
 
 def is_skin(it) -> bool:
-    return it.name.startswith("body/") and len(it.shape.faces()) >= SKIN_FACES
+    """A long spline-surfaced body panel or glass (not a post, stay, lens or mirror)."""
+    if it.skin is None:
+        from build123d import GeomType
+        it.skin = bool(it.name.startswith("body/") and float((it.bb[3:] - it.bb[:3]).max()) >= SKIN_MIN_LENGTH
+                       and any(f.geom_type == GeomType.BSPLINE for f in it.shape.faces()))
+    return it.skin
 
 
 def _local(shape, bb, tol):
@@ -348,8 +387,10 @@ def skin_pair(a, b) -> tuple:
 
 # ------------------------------------------------------------------------------------------------ pair engine
 def _exact(ij):
+    global _CURRENT
     i, j = ij
     a, b = _PARTS[i], _PARTS[j]
+    _CURRENT = f"({a.name} x {b.name})"
     t = time.time()
     try:
         if is_skin(a) and is_skin(b):
@@ -377,7 +418,7 @@ def check_pairs(items: list, pairs: list, jobs: int, label: str, cache: dict) ->
     if todo:
         _PARTS = items
         t0 = time.time()
-        with mp.get_context("fork").Pool(jobs) as pool:
+        with mp.get_context("fork").Pool(jobs, initializer=_worker_init, initargs=(__import__("os").getpid(),)) as pool:
             for k, (i, j, d, v, dt, err) in enumerate(pool.imap_unordered(_exact, todo, chunksize=2)):
                 if err:
                     print(f"  ! {items[i].name} x {items[j].name}: {err}", flush=True)
@@ -405,8 +446,19 @@ def save_cache(cache: dict) -> None:
     PAIR_CACHE.write_text(json.dumps(cache))
 
 
+RIGID_GROUPS = ("fixed", "upright", "lca", "uca")   # suspension motion groups (Part.note set by suspension.corner_left)
+
+
+def same_rigid_group(a, b) -> bool:
+    """Both solids belong to the same rigid motion group of the same corner: their relative position is the same
+    in every pose, so the static check already covers the pair."""
+    return (a.moving and b.moving and a.part.note in RIGID_GROUPS and a.part.note == b.part.note
+            and a.name.split("/")[0] == b.name.split("/")[0])
+
+
 def near_pairs(items: list, only_moving: bool = False) -> tuple:
-    """(pairs whose clouds are within NEAR, pairs where one solid lies wholly inside the other's bounding box)."""
+    """(pairs whose clouds are within NEAR, pairs where one solid lies wholly inside the other's bounding box).
+    only_moving (posed re-checks): pairs of two fixed parts and pairs inside one rigid motion group are skipped."""
     n = len(items)
     B = np.array([it.bb for it in items])
     order = np.argsort(B[:, 0])
@@ -415,7 +467,7 @@ def near_pairs(items: list, only_moving: bool = False) -> tuple:
         for j in order[a_pos + 1:]:
             if B[j, 0] > B[i, 3] + NEAR:
                 break
-            if only_moving and not (items[i].moving or items[j].moving):
+            if only_moving and (not (items[i].moving or items[j].moving) or same_rigid_group(items[i], items[j])):
                 continue
             if items[i].part is items[j].part:
                 continue
@@ -513,7 +565,7 @@ def swept(fixed_items: list, jobs: int) -> dict:
         rec = {"poses": int(len(steers) * len(bumps)), "min": {}, "at": {}}
         for st in steers:
             for bp in bumps:
-                parts = S.corner(axle, side, float(bp), float(st))
+                parts = S.corner(axle, side, float(bp), float(st), skip_groups=("upright",))   # the wheel's own group is not an obstacle
                 locs, _ = S.group_locations(axle, float(bp), float(st) if side == "left" else -float(st))
                 T = locs["upright"]
                 tr = T.wrapped.Transformation()
@@ -524,10 +576,11 @@ def swept(fixed_items: list, jobs: int) -> dict:
                 if axle == "front":
                     from car.cad import steering
                     moving += items_of([p for p in steering.build(float(st)) if "rack" in p.name], True)
-                moving += items_of(S.antiroll(axle, float(bp), float(bp)), True)
+                arb = S.antiroll(axle, float(bp), float(bp), float(st))
+                moving += items_of([p for p in arb if not p.name.endswith("_R" if side == "left" else "_L")], True)
                 for kind, shape in wheel.items():
                     pts = (base_pts[kind] @ R.T + tv) * mirror
-                    posed = shape.moved(T)
+                    posed = U.placed(shape, T)
                     if side == "right":
                         posed = U.mirror_y(posed)
                     wb = np.concatenate([pts.min(axis=0), pts.max(axis=0)])
@@ -547,6 +600,7 @@ def swept(fixed_items: list, jobs: int) -> dict:
                         if dist < rec["min"].get(key, 1e9):
                             rec["min"][key] = round(dist, 2)
                             rec["at"][key] = {"part": it.name, "steer_mm": round(float(st) * 1000, 1), "bump_mm": round(float(bp) * 1000, 1)}
+            gc.collect()                                           # posed copies hold reference cycles
             print(f"[sweep] {tag} steer {st * 1000:+.1f} mm done: {rec['min']}", flush=True)
         out[tag] = rec
         for k, v in rec["min"].items():
@@ -571,7 +625,7 @@ def run(jobs: int = 2, skip_sweep: bool = False, skip_extreme: bool = False, bod
     rep = {"modelled": True, "parts": len(fixed) + len(moving), "solids": len(items),
            "tolerances": {"clash_mm3": CLASH_MM3, "contact_gap_mm": GAP_TOL, "arch_min_mm": ARCH_MIN, "sweep_min_mm": SWEEP_MIN},
            "methods": {"default": "exact B-rep distance and boolean common per near pair, overlap verified with the solid classifier",
-                       "skin_x_skin": f"pairs of spline body panels (both >= {SKIN_FACES} faces) are sampled at {SKIN_SPACING} mm: closest "
+                       "skin_x_skin": f"pairs of spline-surfaced body panels / glass (both >= {SKIN_MIN_LENGTH:g} mm long) are sampled at {SKIN_SPACING} mm: closest "
                                       f"points refined with exact point-to-face distance, penetration deeper than {SKIN_DEPTH} mm "
                                       "confirmed with the exact solid classifier; overlap volume is an estimate",
                        "engine_internal": "pairs inside the imported Redline engine: distance only (audited upstream)"}}
@@ -606,6 +660,8 @@ def run(jobs: int = 2, skip_sweep: bool = False, skip_extreme: bool = False, bod
             an2 = analyse(its, check_pairs(its, nr, jobs, name, cache))
             rep["extreme"][name] = {"near_pairs": len(nr), "clashes": an2["clashes"], "errors": an2["errors"], "enclosed": ins}
             print(f"{name}: {len(an2['clashes'])} clashes", flush=True)
+            del its, nr, an2
+            gc.collect()
     if not skip_sweep:
         rep["swept"] = swept(fixed_items, jobs)
     # frame facts (the FEA result itself comes from `python -m sim.report`)
@@ -645,6 +701,7 @@ def main(argv=None) -> int:
     ap.add_argument("--skip-extreme", action="store_true")
     ap.add_argument("--no-body", action="store_true", help="chassis only (development aid; never writes audit.json)")
     a = ap.parse_args(argv)
+    memory_guard()
     rep = run(a.jobs, a.skip_sweep, a.skip_extreme, not a.no_body)
     U.OUT.mkdir(parents=True, exist_ok=True)
     full = not (a.skip_sweep or a.skip_extreme or a.no_body)

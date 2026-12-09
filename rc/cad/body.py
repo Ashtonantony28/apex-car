@@ -218,6 +218,26 @@ def _skin_y(solid, x, z, sg):
     return max(sg * q[1] for q in _hits(solid, (x, 0.0, z), (0, 1, 0))) * sg
 
 
+VENT_SLOTS = 5             # fan intake louvre in the roof above the 30 mm board fan (rc/ecad parts.yaml `fan`)
+VENT_SLOT_W = 3.2
+VENT_PITCH = 5.6           # 5 x 3.2 slots on 5.6: 16 mm^2 x 5 x ~8 = ~400 mm^2, > the fan's 28 mm bore annulus
+
+
+def fan_vent():
+    """Vertical slot cutters through the roof over the board fan: the fan draws from above through these and
+    blows down onto the power stage; the exhaust leaves sideways over the board edges and out of the open
+    underside / wheel arches."""
+    from . import chassis as C
+    f0 = C.fan_mount_dims()["f0"]
+    L = 26.0
+    out = []
+    for k in range(VENT_SLOTS):
+        y = f0[1] + (k - (VENT_SLOTS - 1) / 2) * VENT_PITCH
+        out.append(lib.prism(lib.slot2d((f0[0] - L / 2, y), (f0[0] + L / 2, y), VENT_SLOT_W / 2), 300.0,
+                             z0=C.fan_mount_dims()["z_top"] + 20.0))
+    return out
+
+
 def joint_bolts(outer, lip_in, cuts):
     """[(p_outer, n_out, p_inner)] of the M3 joint screws, two per side per joint, in the key ahead of each cut:
     the skin point, the outward skin normal there (the screw axis) and the lip's inner face on that axis."""
@@ -268,6 +288,7 @@ def shell_parts():
     bolts = joint_bolts(outer, lip_in, cuts)
     holes = [lib.cyl(POST_D / 2 + 0.05, 200, (x, y, zb)) for (x, y, zb) in post_positions()]
     holes += _spot_faces(bolts)
+    holes += fan_vent()
     for h in holes:
         shell = shell - h
     # lips: band 2.4 mm behind the skin around each joint, above the sill, clear of the arches

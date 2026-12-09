@@ -176,16 +176,19 @@ def _diff():
 
 
 def _cv_inner():
-    """Plunging inner CV housing (left): cup on the diff output stub with a spherical nose about the joint centre
-    (the boot cuff rides on it), bore open outboard with a flare for the shaft's articulation."""
+    """Plunging (tripod) inner CV housing, left: a cup on the diff output stub with a cylindrical bore along the
+    output axis in which the shaft's joint ball slides (params.CV_PLUNGE) and tilts; the boot clamps on its rim."""
     c = diff_centre()
     y0 = P.DIFF_HALF_WIDTH + 22.0
-    yj = P.DIFF_CV_Y                                   # joint centre
-    cup = revolve(U.ra_poly([(0, y0), (34.0, y0), (P.CV_HOUSING_R, y0 + 16.0), (P.CV_HOUSING_R, yj), (0, yj)]), Axis.Z)
-    nose = Pos(0, 0, yj) * (Sphere(P.CV_NOSE_R) & Cylinder(P.CV_NOSE_R + 1.0, P.CV_CUFF_Z[1], align=U.BOTTOM))
-    cav = Pos(0, 0, yj) * Sphere(P.CV_BALL_R + P.CONTACT_FIT)
-    flare = Pos(0, 0, yj + 6.0) * Cone(P.CV_BALL_R - 2.0, P.CV_BALL_R + 9.0, P.CV_CUFF_Z[1] - 5.0, align=U.BOTTOM)
-    return U.loc_z(c, c + YV) * U.largest((cup + nose).cut(cav, flare))
+    yj = P.DIFF_CV_Y                                   # static joint centre
+    ym = yj + P.CV_INNER_MOUTH
+    r = P.CV_HOUSING_R
+    cup = revolve(U.ra_poly([(0, y0), (34.0, y0), (r, y0 + 16.0), (r, ym - P.CV_BOOT_CUFF_LEN - 9.0), (r + 2.5, ym - P.CV_BOOT_CUFF_LEN - 6.0),
+                             (r + 2.5, ym - P.CV_BOOT_CUFF_LEN - 2.0), (r, ym - P.CV_BOOT_CUFF_LEN - 2.0), (r, ym), (0, ym)]), Axis.Z)
+    yb = yj - P.CV_BALL_R - P.CV_PLUNGE[0] - 3.0       # bore bottom: ball at full inboard plunge + 3 mm
+    bore = Pos(0, 0, yb) * Cylinder(P.CV_BALL_R + P.CONTACT_FIT, ym - yb + 1.0, align=U.BOTTOM)
+    lead = Pos(0, 0, ym - 3.0) * Cone(P.CV_BALL_R + P.CONTACT_FIT, P.CV_BALL_R + 3.0, 3.01, align=U.BOTTOM)
+    return U.loc_z(c, c + YV) * U.largest(cup.cut(bore, lead))
 
 
 def _static() -> list:
