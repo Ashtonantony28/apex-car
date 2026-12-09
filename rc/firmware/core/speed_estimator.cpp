@@ -53,6 +53,8 @@ float HallSpeed::update(uint32_t count, uint32_t last_edge_us, uint32_t now_us) 
       decaying_ = false;
       ref_count_ = count;
     } else if (since > 0u && count == ref_count_) {
+      // the next edge is overdue (later than one edge at the measured speed): the wheel has slowed, so the
+      // reading is only an upper bound, no higher than one edge per elapsed time
       const float bound = params::kHallMetresPerEdge / us_to_s(since);
       if (bound < speed_) {
         speed_ = bound;
@@ -138,14 +140,21 @@ SpeedEstimate SpeedEstimator::update(float ax, float v_wheel, bool wheel_valid, 
     est_.rolling = true;
   } else {
     const float a_body = ax - b;
-    v += a_body * dt;  // predict
+    // predict. Braking torque cannot push the car along its direction of travel (level ground): under braking
+    // the IMU prediction never grows the speed, so accelerometer bias cannot drift a stopped car's estimate up
+    // (a real wheel measurement can still correct it upwards)
+    float dv = a_body * dt;
+    if (braking && dv * sgn > 0.0f) dv = 0.0f;
+    v += dv;
     const float slip = slip_ratio(vw, v, params::kSlipSpeedFloorMps);
     // rolling: no torque, or slip and wheel/body acceleration agree; also "car faster than the driven wheel
     // under drive torque" (or slower than the braked wheel), which is physically impossible: estimate error
     // A bound-only reading (hall 1/T decay) says only |v| <= |vw|: it may pull the estimate down, never up.
     const bool no_info = wheel_bound && (vw - v) * sgn > 0.0f;
     const bool impossible = (driving && v_wheel > 0.0f && slip * sgn < 0.0f) ||
-                            (braking && !wheel_bound && slip * sgn > 0.0f);
+                            (braking && !wheel_bound && age <= params::kBrakedWheelMaxAgeS && slip * sgn > 0.0f);
+    // (an old hall period under braking describes a faster past wheel: the braked wheel decelerates faster
+    // than the body, so the a_body x age advance overstates it and it must not be trusted strongly)
     const bool rolling = (!driving && !braking) || impossible ||
                          (absf(slip) < params::kNonslipSlipMax && absf(a_wheel_ - a_body) < params::kNonslipAccelMaxMps2);
     const float innov = no_info ? 0.0f : vw - v;

@@ -171,7 +171,7 @@ def rc_top_speed_analytic(soc: float | None = None) -> dict:
     pl.soc = _spec.rc()["sim"]["topspeed_soc"] if soc is None else soc
     p = pl.params
     ocv = pl.ocv()
-    r_loop = pl.r_motor + 2 * pl.rds25 * (1 + pl.rds_tc * (pl.t_amb - 25.0)) + pl.r_shunt
+    r_loop = pl.r_motor + 2 * pl.rds25 * (1 + pl.rds_tc * (pl.t_amb - 25.0)) / pl.n_par + pl.r_shunt
 
     def net(v):
         w_m = v / p.rw_r * pl.ratio

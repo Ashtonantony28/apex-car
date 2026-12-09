@@ -88,7 +88,7 @@ CurrentLimitOut CurrentLimiter::step(uint8_t mode, bool plug_brake, float duty_r
       else
         cap = (i_plug * r - e_hall) / v;
       // never apply more than the back-EMF: the plug fades out as the wheel slows and cannot reverse it
-      cap = clampf(minf(cap, o.e_bemf / v), 0.0f, 1.0f);
+      cap = clampf(minf(cap, params::kPlugBemfCapMult * o.e_bemf / v), 0.0f, 1.0f);
     }
   } else if (driving) {
     const bool same = last_mode_ == mode && !last_plug_;

@@ -39,6 +39,7 @@ estimator:                      # speed estimator (docs/FIRMWARE.md "Speed estim
   hall_window_s: 0.004          # min time between edge groups for a period measurement
   hall_timeout_s: 0.4           # no edge for this long -> wheel speed 0
   wheel_accel_tau_s: 0.02
+  braked_wheel_max_age_s: 0.03  # 'braked wheel faster than the car' is trusted only from a reading this fresh
   fusion_tau_s: 0.15            # hall corrects the back-EMF wheel speed with this time constant (R drift, etc.)
 
 traction:                       # output: drive-current target = scale x peak_current_a (torque limit)
@@ -61,7 +62,8 @@ failsafe:
   active_brake_below_mps: 2.0   # below this the short brake is weak (E/R falls with speed): plug-brake
   active_brake_max_duty: 1.0    # plug-brake duty ceiling (the current controller sets the real duty)
   active_brake_current_frac: 0.8  # plug-brake current = this x the rear-axle traction-limit current (no lock-up)
-  active_brake_end_mps: 0.3     # plug braking ends here (IMU-based estimate): never drive the car backwards
+  active_brake_bemf_cap_mult: 1.0  # plug duty <= mult x E / V: the plug fades with the wheel and cannot reverse it
+  active_brake_end_mps: 0.15     # plug braking ends here (IMU-based estimate): never drive the car backwards
   arm_neutral_hold_s: 0.3       # throttle must be neutral this long after link-up before arming
   imu_timeout_s: 0.02           # IMU sample older than this = stale (10 samples at 500 Hz)
   imu_fault_derate: 0.5         # limp mode without IMU (no TC / yaw control)

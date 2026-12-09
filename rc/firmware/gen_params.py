@@ -192,9 +192,9 @@ def generate() -> str:
     ke = 1.0 / (mot["kv_rpm_per_v"] * 2 * math.pi / 60)
     e.f("kMotorKeVsPerRad", ke, "1 / Kv (powertrain.motor.kv_rpm_per_v)")
     e.f("kMotorResistanceOhm", mot["resistance_ohm"], "powertrain.motor.resistance_ohm")
-    rds = parts["mosfet"]["rds_on_ohm"]["vgs_4v5_max_25c"]
+    rds = parts["mosfet"]["rds_on_ohm"]["vgs_4v5_max_25c"] / parts["mosfet"].get("parallel", 1)
     e.f("kDriveResistanceOhm", mot["resistance_ohm"] + 2 * rds + iov["kShuntOhm"][0],
-        "motor + 2 x Rds_on (parts.yaml mosfet, 4.5 V max 25 C) + shunt: the loop behind the measured V_batt")
+        "motor + 2 switches x Rds_on / parallel (parts.yaml mosfet, 4.5 V max 25 C) + shunt: the loop behind V_batt")
 
     e.section("vehicle (spec dimensions, mass, wheels, steering)")
     e.f("kGravity", G, "standard gravity")
@@ -219,6 +219,8 @@ def generate() -> str:
     e.f("kPlugEndMotorRadS", tun["failsafe"]["active_brake_end_mps"] / (r_w / pt["diff_ratio"])
         * pt["spur_teeth"] / pt["pinion_teeth"],
         "motor speed of active_brake_end_mps at the rear wheel: below it a plug measurement ends the plug")
+    e.f("kPlugBemfCapMult", tun["failsafe"]["active_brake_bemf_cap_mult"],
+        "tuning: plug duty <= this x E / V (applied voltage bounded by the measured back-EMF: no reversal)")
     e.f("kMaxRoadWheelRad", math.radians(st["max_road_wheel_angle_deg"]), "steering.max_road_wheel_angle_deg")
 
     e.section("targets (spec targets; used by tests / SIL, listed for traceability)")
@@ -248,6 +250,7 @@ def generate() -> str:
         ("kHallWindowS", t["estimator"]["hall_window_s"]), ("kHallTimeoutS", t["estimator"]["hall_timeout_s"]),
         ("kWheelAccelTauS", t["estimator"]["wheel_accel_tau_s"]),
         ("kFusionTauS", t["estimator"]["fusion_tau_s"]),
+        ("kBrakedWheelMaxAgeS", t["estimator"]["braked_wheel_max_age_s"]),
         ("kTractionKp", t["traction"]["kp"]), ("kTractionKiPerS", t["traction"]["ki_per_s"]),
         ("kTractionMinSpeedMps", t["traction"]["min_speed_mps"]),
         ("kTractionMinCurrentA", t["traction"]["min_current_a"]),

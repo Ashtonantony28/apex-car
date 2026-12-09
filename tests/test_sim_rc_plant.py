@@ -38,7 +38,7 @@ def test_stall_current_and_voltage_sag():
     (tol 1e-9: closed-form electrical solution)."""
     p = RCPlant(noise=False)
     o = p.step(FORWARD, 1.0, 0.0, DT)
-    r_loop = p.r_motor + 2 * p.rds25 * (1 + p.rds_tc * (p.t_amb - 25.0)) + p.r_shunt
+    r_loop = p.r_motor + 2 * p.rds25 * (1 + p.rds_tc * (p.t_amb - 25.0)) / p.n_par + p.r_shunt  # FETs in parallel
     ocv = 2 * spec.rc()["sim"]["battery_ocv_v_per_cell"]["v"][-1]
     i = (ocv - p.r_int * p.i_elec) / (r_loop + p.r_int)
     assert o["i_motor"] == pytest.approx(i, rel=1e-9)

@@ -226,6 +226,10 @@ TEST(esc_forced_brake_then_coast) {
   // the estimate says we already crossed zero: never drive, short brake instead
   o = r.run(1.0f, 1.0f, 1, EscOverride::FORCED_BRAKE, -0.5f);
   CHECK_EQ(o.mode, APEX_BRAKE);
+  // once ended, the plug is never re-entered in this episode, even if the estimate swings back
+  o = r.run(1.0f, 1.0f, 1, EscOverride::FORCED_BRAKE, 1.0f);
+  CHECK_EQ(o.mode, APEX_BRAKE);
+  CHECK_EQ(o.state, APEX_ESC_FORCED_BRAKE);
   // stopped: coast
   o = r.run(1.0f, 0.0f, r.hold_steps(), EscOverride::FORCED_BRAKE);
   CHECK(o.stopped);
@@ -795,6 +799,25 @@ TEST(estimator_without_imu_uses_wheel) {
   CHECK(o.rolling);
   CHECK_NEAR(slip_ratio(1.1f, 1.0f, 0.5f), 0.1, 1e-6);
   CHECK_NEAR(slip_ratio(0.5f, 0.0f, 0.5f), 1.0, 1e-6);
+}
+
+TEST(estimator_braking_prediction_never_speeds_up) {
+  // braking, hall reading old (no strong trust) and the accelerometer reads +0.5 m/s^2 (bias error): the
+  // estimate must not climb, though an equal coasting run does integrate the offset
+  const float dt = P::kControlDtS;
+  SpeedEstimator e, c;
+  e.reset();
+  c.reset();
+  SpeedEstimate o{}, oc{};
+  for (int k = 0; k < 3000; ++k) {
+    o = e.update(0.0f, 0.5f, true, 0.0f, 1, false, false, true, dt);
+    oc = c.update(0.0f, 0.5f, true, 0.0f, 1, false, false, true, dt);
+  }
+  const float v0 = o.v;
+  for (int k = 0; k < 100; ++k) o = e.update(0.5f, 0.5f, true, 0.1f, 1, false, true, true, dt);
+  CHECK(o.v <= v0 + 0.01f);
+  for (int k = 0; k < 100; ++k) oc = c.update(0.5f, 0.5f, true, 0.1f, 1, false, false, true, dt, true);
+  CHECK(oc.v > v0 + 0.05f);
 }
 
 TEST(estimator_hall_bound_never_pulls_up) {

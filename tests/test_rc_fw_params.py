@@ -53,9 +53,9 @@ def test_derived_values_analytic():
     assert math.isclose(p["kWheelSpeedPerSpurRadS"], r_w / pt["diff_ratio"], rel_tol=1e-9)
     # one hall edge per (2 pi / 2 magnets) rad of spur -> travel per edge (rel 1e-9)
     assert math.isclose(p["kHallMetresPerEdge"], math.pi * r_w / pt["diff_ratio"], rel_tol=1e-9)
-    # drive loop resistance = motor + two conducting MOSFETs (parts.yaml, 4.5 V max 25 C) + 1 mOhm shunt (rel 1e-6)
+    # drive loop resistance = motor + two conducting switches of `parallel` FETs each (parts.yaml, 4.5 V max 25 C) + 1 mOhm shunt (rel 1e-6)
     parts = yaml.safe_load((ROOT / "rc" / "ecad" / "parts.yaml").read_text())
-    rds = parts["mosfet"]["rds_on_ohm"]["vgs_4v5_max_25c"]
+    rds = parts["mosfet"]["rds_on_ohm"]["vgs_4v5_max_25c"] / parts["mosfet"].get("parallel", 1)
     assert math.isclose(p["kDriveResistanceOhm"], pt["motor"]["resistance_ohm"] + 2 * rds + p["kShuntOhm"],
                         rel_tol=1e-6)
     # same tyre on both axles with the spec mass split -> understeer gradient from C = B C D Fz (here neutral)

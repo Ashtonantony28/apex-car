@@ -73,6 +73,7 @@ def mosfet_params() -> dict:
     d = sim["mosfet_defaults"]
     out = {"rds_on_ohm": d["rds_on_ohm"], "rth_ja_c_per_w": d["rth_ja_c_per_w"],
            "tempco_per_c": sim["mosfet_rds_tempco_per_c"], "ambient_c": sim["ambient_c"], "shunt_ohm": 0.0,
+           "parallel": 1,
            "source": "spec/rc.yaml sim.mosfet_defaults (rc/ecad/parts.yaml not found)"}
     path = ROOT / "rc" / "ecad" / "parts.yaml"
     if path.exists():
@@ -85,6 +86,7 @@ def mosfet_params() -> dict:
             if rds and m.get("rth_ja_c_per_w"):
                 out.update(rds_on_ohm=float(rds), rth_ja_c_per_w=float(m["rth_ja_c_per_w"]),
                            source="rc/ecad/parts.yaml")
+                out["parallel"] = int(m.get("parallel", 1))   # FETs per switch (electrical R = Rds / parallel)
                 if m.get("rds_tempco_100c"):
                     out["tempco_per_c"] = (float(m["rds_tempco_100c"]) - 1.0) / (100.0 - _T_REF_C)
                 if parts.get("thermal", {}).get("ambient_c") is not None:
@@ -129,6 +131,7 @@ class RCPlant:
         mp = mosfet_params()
         self.mosfet = mp
         self.rds25, self.rds_tc, self.rth_fet = mp["rds_on_ohm"], mp["tempco_per_c"], mp["rth_ja_c_per_w"]
+        self.n_par = mp.get("parallel", 1)   # thermal Rth is the ECAD switch-equivalent value; only the loop R divides
         self.r_shunt = mp["shunt_ohm"]
         self.cth_fet = sim["mosfet_cth_j_per_c"]
         self.t_amb = mp["ambient_c"]
@@ -199,7 +202,7 @@ class RCPlant:
         w_m = veh.carrier_speed * self.ratio
         e = self.kt * w_m
         rds = self.rds25 * (1.0 + self.rds_tc * (self.t_fet - _T_REF_C))
-        r_loop = self.r_motor + 2.0 * rds + self.r_shunt
+        r_loop = self.r_motor + 2.0 * rds / self.n_par + self.r_shunt
         ocv = self.ocv()
         if bridge_mode == FORWARD or bridge_mode == REVERSE:
             sd = d if bridge_mode == FORWARD else -d

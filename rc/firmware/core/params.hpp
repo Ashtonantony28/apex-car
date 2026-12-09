@@ -34,7 +34,7 @@ constexpr int kHallEdgesPerSpurRev = 2;  // electronics.wheel_speed: 2 magnets o
 constexpr float kHallMetresPerEdge = 0.0382403600156061f;  // 2 pi / edges x r / diff_ratio
 constexpr float kMotorKeVsPerRad = 0.004340589357051691f;  // 1 / Kv (powertrain.motor.kv_rpm_per_v)
 constexpr float kMotorResistanceOhm = 0.14f;  // powertrain.motor.resistance_ohm
-constexpr float kDriveResistanceOhm = 0.14390000000000003f;  // motor + 2 x Rds_on (parts.yaml mosfet, 4.5 V max 25 C) + shunt: the loop behind the measured V_batt
+constexpr float kDriveResistanceOhm = 0.14245000000000002f;  // motor + 2 switches x Rds_on / parallel (parts.yaml mosfet, 4.5 V max 25 C) + shunt: the loop behind V_batt
 
 // ---- vehicle (spec dimensions, mass, wheels, steering)
 constexpr float kGravity = 9.80665f;  // standard gravity
@@ -44,7 +44,8 @@ constexpr float kUndersteerGradient = 0.0f;  // rad/(m/s^2) = m_f/C_f - m_r/C_r,
 constexpr float kMuNominal = 0.95f;  // wheels.mf_lateral.D peak friction (yaw-rate saturation mu g / v)
 constexpr float kTractionLimitCurrentA = 10.454895802961946f;  // motor current whose wheel force = mf_longitudinal.D x static rear-axle load (mu ~ 1 surface)
 constexpr float kActiveBrakeCurrentA = 8.363916642369558f;  // plug-brake current: tuning active_brake_current_frac x kTractionLimitCurrentA
-constexpr float kPlugEndMotorRadS = 57.5076923076923f;  // motor speed of active_brake_end_mps at the rear wheel: below it a plug measurement ends the plug
+constexpr float kPlugEndMotorRadS = 28.75384615384615f;  // motor speed of active_brake_end_mps at the rear wheel: below it a plug measurement ends the plug
+constexpr float kPlugBemfCapMult = 1.0f;  // tuning: plug duty <= this x E / V (applied voltage bounded by the measured back-EMF: no reversal)
 constexpr float kMaxRoadWheelRad = 0.5235987755982988f;  // steering.max_road_wheel_angle_deg
 
 // ---- targets (spec targets; used by tests / SIL, listed for traceability)
@@ -83,6 +84,7 @@ constexpr float kHallWindowS = 0.004f;  // tuning
 constexpr float kHallTimeoutS = 0.4f;  // tuning
 constexpr float kWheelAccelTauS = 0.02f;  // tuning
 constexpr float kFusionTauS = 0.15f;  // tuning
+constexpr float kBrakedWheelMaxAgeS = 0.03f;  // tuning
 constexpr float kTractionKp = 0.8f;  // tuning
 constexpr float kTractionKiPerS = 15.0f;  // tuning
 constexpr float kTractionMinSpeedMps = 0.0f;  // tuning
@@ -96,7 +98,7 @@ constexpr float kYawRefTauS = 0.0f;  // tuning
 constexpr float kFailsafeBrakeDuty = 0.8f;  // tuning
 constexpr float kActiveBrakeBelowMps = 2.0f;  // tuning
 constexpr float kActiveBrakeMaxDuty = 1.0f;  // tuning
-constexpr float kActiveBrakeEndMps = 0.3f;  // tuning
+constexpr float kActiveBrakeEndMps = 0.15f;  // tuning
 constexpr float kArmNeutralHoldS = 0.3f;  // tuning
 constexpr float kImuTimeoutS = 0.02f;  // tuning
 constexpr float kImuFaultDerate = 0.5f;  // tuning

@@ -12,6 +12,7 @@ void Esc::reset() {
   rev_armed_ = true;
   stop_timer_ = params::kStopHoldS;
   last_mode_ = APEX_COAST;
+  plug_done_ = false;
 }
 
 void Esc::update_stopped(float v_wheel, float v_est, float dt) {
@@ -31,12 +32,16 @@ EscOutput Esc::step(float throttle, float v_wheel, float v_est, EscOverride ov, 
   } else if (ov == EscOverride::FORCED_BRAKE) {
     if (stopped_) {
       state_ = APEX_ESC_CUT;  // stopped: coast (steering centred by the supervisor)
+      plug_done_ = false;
     } else {
       // Moving in direction dir_ by the estimate? Plug-brake only while the estimate still agrees,
       // so an overshoot into the opposite direction can never be driven.
       const bool est_agrees = v_est * static_cast<float>(dir_) > params::kActiveBrakeEndMps;
       const bool slow = absf(v_est) < params::kActiveBrakeBelowMps && v_wheel < params::kActiveBrakeBelowMps;
-      if (slow && est_agrees) {
+      // once the plug has ended (estimate at the end speed) it stays ended for this episode: a lagging or
+      // noisy estimate crossing back over the threshold must not plug a wheel that has already stopped
+      if (state_ == APEX_ESC_ACTIVE_BRAKE && !est_agrees) plug_done_ = true;
+      if (slow && est_agrees && !plug_done_) {
         state_ = APEX_ESC_ACTIVE_BRAKE;
         mode = dir_ > 0 ? APEX_REV : APEX_FWD;
         duty = params::kActiveBrakeMaxDuty;
@@ -47,6 +52,7 @@ EscOutput Esc::step(float throttle, float v_wheel, float v_est, EscOverride ov, 
       }
     }
   } else {
+    plug_done_ = false;
     if (state_ == APEX_ESC_CUT || state_ == APEX_ESC_FORCED_BRAKE || state_ == APEX_ESC_ACTIVE_BRAKE)
       state_ = APEX_ESC_NEUTRAL;  // override released
     const float along = t * static_cast<float>(dir_);  // + = stick in the last driven direction

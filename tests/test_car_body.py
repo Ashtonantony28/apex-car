@@ -53,3 +53,23 @@ def test_arch_radius_covers_tyre_at_full_bump():
         s = apex_spec.car()["suspension"][axle]
         r = (apex_spec.tyre_radius("car", axle) + s["travel_bump"]) * MM + P.ARCH_CLEARANCE
         assert P.ARCH_CLEARANCE >= 15.0 and r > apex_spec.tyre_radius("car", axle) * MM
+
+
+def test_diffuser_sits_on_the_ground_clearance_line_and_strakes_miss_the_rails():
+    from car import frame as fr
+    c = apex_spec.car()
+    assert P.DIFFUSER_Z[0] == c["dimensions"]["ground_clearance"] * MM       # nothing below the spec clearance
+    nodes, _ = fr.frame_members()
+    r = fr.tube("main_tube")["od"] * MM / 2
+    for n in ("R2L", "RE1L"):                                               # the rails the ramp passes under
+        y = nodes[n][1] * MM
+        assert all(abs(y - fy) > r + 10.0 for fy in P.DIFFUSER_FIN_Y)
+
+
+def test_lamp_unit_and_pods_fit_their_panels():
+    a, b = P.HEADLAMP_AB
+    assert P.HEADLAMP_BOWL < P.HEADLAMP_UNIT_INSET < 1.0                     # bowl inside the unit, unit inside the lens
+    assert P.HEADLAMP_BOWL_DEPTH < P.HEADLAMP_PROJECTOR[0] + P.HEADLAMP_PROJECTOR[1] < P.HEADLAMP_DEPTH   # projector roots in the floor
+    assert P.DOOR_X[1] < P.DOOR_HANDLE_AT[0] - P.DOOR_HANDLE_SEMI[0] and P.DOOR_HANDLE_AT[0] + P.DOOR_HANDLE_SEMI[0] < P.DOOR_X[0]
+    assert P.SILL_Z < P.DOOR_HANDLE_AT[2] < min(z for _, z in P.BELT) - P.DOOR_HANDLE_SEMI[1]
+    assert P.TANK_X[0] - 2 * P.FILLER_R < P.FILLER_AT[0] < P.TANK_X[1] + 2 * P.FILLER_R    # filler over the tank

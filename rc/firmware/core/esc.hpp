@@ -41,6 +41,7 @@ class Esc {
   bool rev_armed_ = true;
   float stop_timer_ = 0.0f;
   uint8_t last_mode_ = APEX_COAST;
+  bool plug_done_ = false;  // this forced-brake episode's plug brake has ended: never re-entered (no reversal)
 };
 
 }  // namespace apex

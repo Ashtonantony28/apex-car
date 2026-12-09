@@ -9,8 +9,8 @@ unit tests and firmware-in-the-loop (SIL) runs against `sim.rc_plant.RCPlant`.
 
 | What | Command | Result (2026-12-02) |
 |---|---|---|
-| Host unit tests | `make rc-fw-test` (`bash rc/firmware/tests/run.sh`) | 70 cases / 200 579 checks pass, g++ ASan+UBSan `-Werror`; clang++ `-O2 -Werror`; core also builds as gnu++11 and gnu++17 with `-Wdouble-promotion`; core line coverage 100 % (672/672, minimum 90) |
-| ESP32-S3 build | `make rc-fw-build` (`bash rc/firmware/build.sh`) | 596 317 B flash (17 % of 3 342 336), 68 828 B RAM (21 % of 327 680), no project warnings |
+| Host unit tests | `make rc-fw-test` (`bash rc/firmware/tests/run.sh`) | 89 cases / 247 374 checks pass (2026-12-09), g++ ASan+UBSan `-Werror`; clang++ `-O2 -Werror`; core also builds as gnu++11 and gnu++17 with `-Wdouble-promotion`; core line coverage 100 % (1050/1050, minimum 95) |
+| ESP32-S3 build | `make rc-fw-build` (`bash rc/firmware/build.sh`) | 602 653 B flash (18 % of 3 342 336), 70 996 B RAM (21 % of 327 680), no project warnings (2026-12-09) |
 | SIL | `make sil` (`python -m rc.firmware.sil.run`) | 6/6 PASS; plots and `summary.json` in `out/sil/` |
 | pytest | `pytest -q tests/test_rc_fw_params.py tests/test_rc_fw_sil.py` | 14 pass; `params.hpp` up to date; every SIL scenario gated |
 
@@ -101,7 +101,7 @@ Forward and reverse use slow decay. One consequence: a drive duty below the back
   - While the short-circuit current E/R alone reaches that target, a partial-duty short brake is used instead. Duty 0 in plug would be a full short brake that anti-lock cannot modulate.
   - Plug duty is capped at E/V, so the plug fades as the wheel slows.
   - A plug measurement showing E ≈ 0 (wheel stopped or reversed) ends the plug until the mode is left.
-  - The ESC also ends it when the IMU-based estimate drops below 0.3 m/s.
+  - The ESC also ends it when the IMU-based estimate drops below 0.15 m/s (`failsafe.active_brake_end_mps`). Once ended, it is latched off for the rest of that forced-brake episode, so a lagging estimate that swings back over the threshold cannot plug a wheel that has already stopped.
   - An earlier version fell back to the full brake current when anti-lock released and spun the wheel backwards. The unit test `current_limit_plug_brake` and the link-loss SIL now guard against this.
 
 ## Estimation
@@ -124,6 +124,7 @@ Forward and reverse use slow decay. One consequence: a drive duty below the back
   - Bias is learned only from small innovations while rolling.
   - ZUPT at standstill.
   - A bound-only hall reading may pull the estimate down but never up. Without this rule, the braked-wheel rule dragged the estimate up to the decaying bound after a stop and delayed the stop detection.
+  - Under braking, the IMU prediction never increases the speed (braking cannot push the car forward on level ground). The "braked wheel faster than the car" rule trusts only hall readings younger than 30 ms (`estimator.braked_wheel_max_age_s`): an older period describes the faster wheel of the past.
 
 ## Traction control and anti-lock
 
@@ -199,9 +200,9 @@ Pins come from `rc/ecad/io_map.yaml` through `params.hpp` (`io::kPin_*`). Nothin
 
 | v at link loss (m/s) | stop after trigger (s) | mean decel (m/s²) | fraction of rear-axle limit |
 |---|---|---|---|
-| 2.0 (gated) | 0.500 | 4.0 | 0.79 |
-| 2.9 | 0.788 | 3.7 | 0.73 |
-| 4.8 | 1.246 | 3.8 | 0.75 |
+| 2.0 (gated) | 0.448 | 4.5 | 0.88 |
+| 2.9 | 0.752 | 3.9 | 0.77 |
+| 4.8 | 1.214 | 3.9 | 0.77 |
 
 - **Criterion.**
   - Stop within `targets.failsafe_stop_s_max` = 0.5 s of the failsafe trigger at the 2 m/s reference.
@@ -210,7 +211,7 @@ Pins come from `rc/ecad/io_map.yaml` through `params.hpp` (`io::kPin_*`). Nothin
   - Only the rear axle brakes, so no controller can beat a_rear = g·D·(1 − front_share) = 5.1 m/s².
   - That means 0.5 s is reachable only from ≤ 2.55 m/s.
   - The 0.25 s link timeout is its own spec value, which is why the time is counted from the trigger.
-- **Margin.** The 2 m/s case is marginal (0.500 s, one step of margin).
+- **Margin.** 0.448 s at 2 m/s, against a physics floor of 0.39 s (2.0 / 5.1). On 2026-12-09 the 4-layer board revision (2 FETs per switch) took the old controller to 0.504 s. The fixes: the drive-resistance model now divides Rds_on by `parallel`, the plug runs down to 0.15 m/s instead of 0.3 m/s (the short brake alone gave only about 1.3 m/s² below 0.3 m/s), with the per-episode plug latch and the estimator braking rules above.
 - **Coast window.** 0.6 s covers the time the hall's 1/T bound needs to fall below the stop speed, plus the stop hold.
 
 ### tc: PASS
