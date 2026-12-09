@@ -206,6 +206,14 @@ def param_of(x: float, y: float, z: float) -> float:
     return i * T_MAX / (N_DENSE - 1)
 
 
+def top_param_at_y(x: float, y: float) -> float:
+    """Section parameter t of the point on the upper surface (above the widest line) at station x with the given |y|."""
+    h = _dense(round(float(x), 3), 1.0)[0][:N_DENSE]
+    iw = int(np.argmax(h[:, 0]))
+    i = iw + int(np.argmin(np.abs(h[iw:, 0] - abs(y))))
+    return i * T_MAX / (N_DENSE - 1)
+
+
 def _speed(closed: np.ndarray, t: float) -> float:
     """|dP/dt| of a section curve at parameter t (mm per unit t)."""
     k = (N_DENSE - 1) / T_MAX
@@ -281,7 +289,8 @@ def _clip(which: str) -> tuple:
     else:
         x_cut, x_tip = P.TAIL_SPLIT_X - P.GAP_FIXED / 2, (d["front_overhang"] - d["overall_length"]) * U.MM
         x_in = bl.x_of_s(1.0 - bl.TAIL_CLOSE * P.CLIP_TIP_SOLID) * U.MM
-    ring = strip(x_cut, x_in, 0.0, 2 * T_MAX, P.CLIP_SPLIT / 2, P.CLIP_SPLIT / 2)
+    bond = P.GLASS_BOND_GAP if which == "tail" else -P.GLASS_BOND_GAP      # adhesive line between skin and fascia
+    ring = strip(x_cut, x_in + bond, 0.0, 2 * T_MAX, P.CLIP_SPLIT / 2, P.CLIP_SPLIT / 2)
     return U.largest(ring.cut(_underside_cutter())), _part_loft(x_in, x_tip, 0.0)
 
 
@@ -450,8 +459,9 @@ def _tail_pieces() -> dict:
     x_cut, x_tip = P.TAIL_SPLIT_X - gf / 2, (d["front_overhang"] - d["overall_length"]) * U.MM
     x_in = bl.x_of_s(1.0 - bl.TAIL_CLOSE * P.CLIP_TIP_SOLID) * U.MM
     ts = P.TAIL_SPLIT_T
-    out = {"tail_panel": strip(x_cut, x_in, ts, 2 * T_MAX - ts, gf / 2, gf / 2)}
-    bumper = strip(x_cut, x_in, 2 * T_MAX - ts, 2 * T_MAX + ts, gf / 2, gf / 2)
+    x_skin = x_in + P.GLASS_BOND_GAP               # the skins stop one adhesive line short of the solid fascia
+    out = {"tail_panel": strip(x_cut, x_skin, ts, 2 * T_MAX - ts, gf / 2, gf / 2)}
+    bumper = strip(x_cut, x_skin, 2 * T_MAX - ts, 2 * T_MAX + ts, gf / 2, gf / 2)
     hw, zt = P.EXHAUST_CUTOUT_HALF_W, P.EXHAUST_CUTOUT_Z
     notch = _prism_yz([(-hw, 100.0), (hw, 100.0), (hw, zt), (-hw, zt)], P.TAIL_SPLIT_X, -3400.0, fillet=45.0)
     out["rear_bumper"] = U.largest(bumper.cut(_underside_cutter(), notch))
@@ -476,7 +486,8 @@ def _skin() -> list:
         add(f"{n}_L", sh, glass.get(n, "grp"))
         add(f"{n}_R", U.mirror_y(sh), glass.get(n, "grp"))
     for n, sh in {**_nose_pieces(), **_tail_pieces()}.items():
-        add(n, sh, "lens" if n.startswith("headlamp") else "lens_red" if n.startswith("tail_lamp") else "grp")
+        add(n, sh, "lens" if n.startswith("headlamp") else "lens_red" if n.startswith("tail_lamp") else
+            "grp_black" if n == "tail_fascia" else "grp")
     return out
 
 
@@ -501,14 +512,121 @@ def _mirror(sgn: float):
     return U.largest((stalk + head) - pocket)
 
 
+def _under_block(x0: float, x1: float, ta: float, tb: float, inset: float, depth: float, n_dir) -> Solid:
+    """Local solid under the skin: bounded above by the skin inset by `inset` mm between section parameters ta, tb
+    and stations x0 > x1, and reaching `depth` mm below it along n_dir (projected into the section plane). Lofted
+    directly from the section curves like the panels, so there is no boolean on the one-piece skin."""
+    d = np.array([0.0, n_dir[1], n_dir[2]])
+    d = d / np.linalg.norm(d) * depth
+    k = (N_DENSE - 1) / T_MAX
+    ts = np.linspace(ta, tb, max(8, int(np.ceil((tb - ta) / P.PANEL_T_STEP))))
+    T = lambda q: tuple(map(float, q))
+    b = BRepOffsetAPI_ThruSections(True, False, 1e-3)
+    for x in np.linspace(x0, x1, max(4, int(np.ceil(abs(x1 - x0) / P.PANEL_STATION_PITCH * 2)) + 1)):
+        o = np.hstack([np.full((len(ts), 1), float(x)), _at(_dense(round(float(x), 3), inset)[1], ts * k)])
+        w = Wire([Spline(*map(T, o)), Line(T(o[-1]), T(o[-1] + d)), Line(T(o[-1] + d), T(o[0] + d)), Line(T(o[0] + d), T(o[0]))])
+        b.AddWire(w.wrapped)
+    b.CheckCompatibility(False)
+    b.Build()
+    return Solid(b.Shape())
+
+
+def _on_skin(shape, x: float, t: float, half_x: float = 120.0, half_t: float = 1.0) -> Solid:
+    """The part of `shape` outside the skin near (x, t): the local solid under the skin is cut away, so the part
+    sits on the outer surface with exact contact (bonded pods: mirrors, handles, caps)."""
+    return U.largest(shape.cut(_under_block(x + half_x, x - half_x, t - half_t, t + half_t, 0.0, P.SKIN_TRIM_DEPTH, skin_point(x, t)[1])))
+
+
+def _oriented(p, n, x_hint=XV):
+    return U.loc_from_matrix(U.basis_from_z(-np.asarray(n, float), x_hint), p)        # local +z = outward
+
+
+def _door_handle(sgn: float) -> Solid:
+    """Flush-style pull: a slim ellipsoidal blade bonded on the door skin below the belt, near the rear edge."""
+    x, y, z = P.DOOR_HANDLE_AT
+    t = param_of(x, y, z)
+    p, n = skin_point(x, t)
+    blade = _oriented(p, n) * _ellipsoid(1.0, P.DOOR_HANDLE_SEMI)
+    h = _on_skin(blade, x, t)
+    return U.mirror_y(h) if sgn < 0 else h
+
+
+def _skin_boss(at, sgn: float, r: float, proud: float) -> Solid:
+    """Round cap standing `proud` mm off the skin (fuel filler flap on the left rear quarter)."""
+    x, y, z = at
+    t = param_of(x, y, z)
+    p, n = skin_point(x, t)
+    cap = _oriented(p, n) * _ellipsoid(1.0, (r, r, proud))
+    h = _on_skin(cap, x, t, half_x=r + 40.0)
+    return U.mirror_y(h) if sgn < 0 else h
+
+
+def _headlamp_unit(sgn: float) -> Solid:
+    """Lamp unit behind the clear lens: a reflector bowl bonded under the lens with a projector sphere on its floor."""
+    cx, cy = P.HEADLAMP_C
+    a, b = P.HEADLAMP_AB
+    t_skin = apex_spec.car()["body"]["panel_thickness"] * U.MM
+    t = top_param_at_y(cx, cy)
+    p, n = skin_point(cx, t, t_skin)
+    block = _under_block(cx + a + 15.0, cx - a - 15.0, t - P.HEADLAMP_BLOCK_T, t + P.HEADLAMP_BLOCK_T,
+                         t_skin + P.GLASS_BOND_GAP, P.HEADLAMP_DEPTH, n)
+    k = P.HEADLAMP_UNIT_INSET
+    ang = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    outline = Solid.extrude(Face(Wire([Spline(*[(cx + k * a * np.cos(q), cy + k * b * np.sin(q), 0.0) for q in ang], periodic=True)])),
+                            (0, 0, 1500.0))
+    plug = U.largest(block & outline)
+    kb = P.HEADLAMP_BOWL
+    bowl = Pos(*p) * _ellipsoid(1.0, (kb * a, kb * b, P.HEADLAMP_BOWL_DEPTH))
+    c = p + n * P.HEADLAMP_PROJECTOR[0]
+    unit = U.largest(plug.cut(bowl) + U.sphere(c, P.HEADLAMP_PROJECTOR[1]))
+    return U.mirror_y(unit) if sgn < 0 else unit
+
+
+def arch_lip_y(x: float, z: float) -> float:
+    """Outer-skin half width where the left half section at station x first reaches height z (from the floor edge
+    upwards): the y of the wheel-arch lip at that point of the arch circle."""
+    h = _dense(round(float(x), 3), 1.0)[0][:N_DENSE]
+    above = np.nonzero(h[:, 1] >= z)[0]
+    return float(h[above[0], 0]) if len(above) else float("nan")
+
+
+def _arch_liner(axle: str) -> Solid:
+    """Left wheel-arch liner: a moulded band just inside the arch radius over the upper half of the arch, from
+    ARCH_LINER_Y out to the lip (it ends inside the skin thickness, ARCH_LINER_FIT under the cut edge, bonded).
+    The rear liner also carries an inner wall (an annulus outside everything that moves with the suspension) that
+    closes the view through the arch; the front one cannot: the steered tyre sweeps that zone at full lock."""
+    wc = apex_spec.hardpoints("car", axle)["wheel_centre"] * U.MM
+    r1 = arch_radius(axle) - P.ARCH_LINER_FIT
+    r0 = r1 - P.ARCH_LINER_T
+    y0 = P.ARCH_LINER_Y
+    rw = P.ARCH_LINER_WALL_R.get(axle)
+    ths = np.linspace(0.0, np.pi, P.ARCH_LINER_SECTIONS)
+    ye = np.array([arch_lip_y(wc[0] + arch_radius(axle) * np.cos(th), wc[2] + arch_radius(axle) * np.sin(th)) for th in ths])
+    if np.isnan(ye).any():
+        raise RuntimeError(f"{axle} arch liner: the arch circle leaves the skin")
+    ye = ye - P.ARCH_LINER_LIP_INSET
+    b = BRepOffsetAPI_ThruSections(True, False, 1e-3)
+    for th, y1 in zip(ths, ye):
+        e = np.array([np.cos(th), 0.0, np.sin(th)])
+        prof = [(y0, r0), (y1, r0), (y1, r1), (y0, r1)] if rw is None else \
+            [(y0, rw), (y0 + P.ARCH_LINER_T, rw), (y0 + P.ARCH_LINER_T, r0), (y1, r0), (y1, r1), (y0, r1)]
+        pts = [tuple(map(float, np.array([wc[0], y, wc[2]]) + e * r)) for y, r in prof]
+        b.AddWire(Wire(Polyline(*pts, close=True).edges()).wrapped)
+    b.CheckCompatibility(False)
+    b.Build()
+    return Solid(b.Shape())
+
+
 def _diffuser():
     (x0, x1), (z0, z1), w = P.DIFFUSER_X, P.DIFFUSER_Z, P.DIFFUSER_HALF_W
     t = P.DIFFUSER_T
     prof = [(x0, z0), (x0 - P.DIFFUSER_FLAT, z0), (x1, z1), (x1, z1 + t), (x0 - P.DIFFUSER_FLAT, z0 + t), (x0, z0 + t)]
     plate = _prism_xz(prof, -w, w)
     fins = []
-    for y in (-420.0, -250.0, 250.0, 420.0):
-        fins.append(_prism_xz([(x0 - 130.0, z0 + 1.0), (x1, z1 + 1.0), (x1, z1 - 70.0), (x0 - 330.0, z0 - 2.0)], y - 3.0, y + 3.0))
+    xr = x0 - P.DIFFUSER_FLAT
+    for y in [sg * v for sg in (-1.0, 1.0) for v in P.DIFFUSER_FIN_Y]:
+        # strakes under the ramp only: top edge 1 mm inside the plate, lower edge from the ramp start down to the exit
+        fins.append(_prism_xz([(xr, z0 + 1.0), (x1, z1 + 1.0), (x1, z1 - P.DIFFUSER_FIN_H), (xr - P.DIFFUSER_FIN_H, z0)], y - 3.0, y + 3.0))
     return U.largest(plate.fuse(*fins))
 
 
@@ -535,8 +653,14 @@ def _post(ref: str, aim) -> Solid:
     p, n = skin_point(aim[0], param_of(*aim), t_skin)
     r = P.BODY_STAY_R
     c = p + n * (P.BODY_PAD_R + P.CONTACT_FIT)
-    post = U.rod(a, c, r) + U.sphere(c, P.BODY_PAD_R)
-    return U.weld(U.largest(post), [a], reach=30.0)
+    post = U.largest(U.rod(a, c, r) + U.sphere(c, P.BODY_PAD_R))
+    # welded to the tubes as built (mitred and coped at the node), not to idealised node-to-node cylinders: a post
+    # trimmed to those stopped up to 10 mm short of the real tube wall
+    from car.cad import assembly as A
+    out = U.clear_of(post, [p.shape for p in A.frame_parts()])
+    if not out.is_valid or float(np.linalg.norm(np.array(tuple(out.center())) - c)) > float(np.linalg.norm(a - c)):
+        raise RuntimeError(f"post {ref}: trim to the frame failed")
+    return out
 
 
 def _stays() -> list:
@@ -553,19 +677,34 @@ def _stays() -> list:
 
 def _body_parts() -> list:
     out = _skin()
-    for sd, sgn in (("L", 1.0), ("R", -1.0)):
-        f = np.array(P.MIRROR_FOOT) * np.array([1.0, sgn, 1.0])
-        t = param_of(*f)
-        chunk = strip(f[0] + 120.0, f[0] - 120.0, t - 0.6, t + 0.6, inset=150.0)       # local solid under the skin
-        m = _mirror(sgn).cut(chunk)
-        out.append((f"mirror_{sd}", max(m.solids(), key=lambda q: q.volume), "grp"))
+    skin = {n: sh for n, sh, _ in out}
+    # Bonded pods (mirror, handle, filler flap, lamp unit): trimmed first to a local under-skin solid, then to the
+    # panels they sit on, so they touch the panels as lofted (two lofts of the same sections through different
+    # stations differ by a few tenths of a mm, which over a stalk root is a few hundred mm^3 of overlap).
+    seat = lambda shape, names: U.largest(shape.cut(*[skin[n] for n in names]))
+    f = np.array(P.MIRROR_FOOT)
+    t = param_of(*f)
+    chunk = _under_block(f[0] + 120.0, f[0] - 120.0, t - P.MIRROR_TRIM_T[0], t + P.MIRROR_TRIM_T[1], 0.0, P.SKIN_TRIM_DEPTH,
+                         skin_point(f[0], t)[1])
+    pods = [("mirror", seat(U.largest(_mirror(1.0).cut(chunk)), ("bodyside_L", "side_glass_L", "door_L")), "grp"),
+            ("door_handle", seat(_door_handle(1.0), ("door_L",)), "chrome"),
+            ("headlamp_unit", seat(_headlamp_unit(1.0), ("headlamp_lens_L", "nose")), "lamp")]
+    for n, sh, m in pods:
+        out.append((f"{n}_L", sh, m))
+        out.append((f"{n}_R", U.mirror_y(sh), m))
+    out.append(("fuel_filler", seat(_skin_boss(P.FILLER_AT, 1.0, P.FILLER_R, P.FILLER_PROUD), ("bodyside_L",)), "grp_black"))
+    for axle, tag in (("front", "F"), ("rear", "R")):
+        liner = _arch_liner(axle)
+        out.append((f"arch_liner_{tag}L", liner, "hdpe"))
+        out.append((f"arch_liner_{tag}R", U.mirror_y(liner), "hdpe"))
     dif = _diffuser()
     out.append(("diffuser", dif, "carbon"))
     from car.cad.ancillaries import stay
     for k, (y, mem) in enumerate(((200.0, "R2L-R2R"), (-200.0, "R2L-R2R"), (200.0, "RE1L-RE1R"), (-200.0, "RE1L-RE1R"))):
         q, rt, _ = U.nearest_on_frame(np.array([U.node(mem.split("-")[0])[0], y, 150.0]), [mem])
-        zs = np.interp(q[0], [P.DIFFUSER_X[1], P.DIFFUSER_X[0] - P.DIFFUSER_FLAT], [P.DIFFUSER_Z[1], P.DIFFUSER_Z[0]])
-        out.append((f"diffuser_stay_{k + 1}", stay((q[0], y, zs + P.DIFFUSER_T / 2), q, dif, 6.0, [mem]), "frame"))
+        xs = min(q[0], P.DIFFUSER_X[0] - P.DIFFUSER_STAY_INSET)
+        zs = np.interp(xs, [P.DIFFUSER_X[1], P.DIFFUSER_X[0] - P.DIFFUSER_FLAT], [P.DIFFUSER_Z[1], P.DIFFUSER_Z[0]])
+        out.append((f"diffuser_stay_{k + 1}", stay((xs, y, zs + P.DIFFUSER_T / 2), q, dif, 6.0, [mem]), "frame"))
     out += _stays()
     return out
 

@@ -35,6 +35,7 @@ MATERIALS = {
     "carbon":       {"color": "#1d1f23", "metalness": 0.4, "roughness": 0.38, "clearcoat": 0.8},
     "glass":        {"color": "#27323a", "metalness": 0.0, "roughness": 0.05, "clearcoat": 1.0, "opacity": 0.42, "env": 1.2},
     "lens":         {"color": "#39424c", "metalness": 0.85, "roughness": 0.06, "clearcoat": 1.0, "clearcoatRoughness": 0.02, "env": 1.2},
+    "lens_clear":   {"color": "#e8eef2", "metalness": 0.0, "roughness": 0.03, "clearcoat": 1.0, "opacity": 0.22, "env": 1.3},
     "lens_red":     {"color": "#d0121c", "metalness": 0.2, "roughness": 0.10, "clearcoat": 1.0, "emissive": "#8a0a10"},
     "lamp":         {"color": "#f4f6f8", "metalness": 0.9, "roughness": 0.15},
     "frame_paint":  {"color": "#2b3038", "metalness": 0.35, "roughness": 0.42, "clearcoat": 0.5},

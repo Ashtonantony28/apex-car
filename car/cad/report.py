@@ -40,7 +40,7 @@ python -m sim.report               # spaceframe torsion (frame data are shared w
 | `car/cad/driveline.py` | Back-plate, bellhousing, 6-speed gearbox, mounts, propshaft with two UJs, LSD unit, inner CVs |
 | `car/cad/ancillaries.py` | Radiator, fan, hoses, exhaust (cat, muffler, tailpipes), fuel tank, battery, floor, pedal box |
 | `car/cad/interior.py` | Bucket seats at the H-point on rails, dash with binnacle, tunnel panels, gear lever |
-| `car/cad/body.py` | One lofted B-spline skin split into panels along shut lines, glass, lamp lenses, mirrors, diffuser, panel posts to the frame |
+| `car/cad/body.py` | One lofted B-spline skin split into panels along shut lines, glass, clear headlamp lenses over lamp units, tail lamps, mirrors, door handles, filler flap, diffuser, panel posts to the frame |
 | `car/cad/assembly.py` | `parts(steer, bumps, body)`: the flat part list used by audit, build and render |
 
 Moving parts: every left-corner solid is built once at static ride height and carries a motion group (fixed,
@@ -61,6 +61,13 @@ Packaging decisions that came out of the audit (constants and reasons in `car/ca
 - **Caliper inside the spoke dish.** The outboard inner corner of each caliper body carries a 45 deg relief
   (`CALIPER_NOSE_CHAMFER`) so it clears the spokes where the dish falls to the wheel pad.
 - **Rack ends.** The inner tie-rod sockets are short enough to stay 5 mm outside the rack housing at full lock.
+- **Panel posts end on the tubes as built.** Posts are trimmed to the mitred and coped frame solids (trimmed to
+  idealised node-to-node cylinders they stopped up to 10 mm short of the wall and the boot lid floated).
+- **Diffuser behind the rear lower wishbones.** At full droop the wishbone swings through the height of a plate under
+  it, so the diffuser starts behind the R2 pivots (`DIFFUSER_X`); its underside is on the spec ground-clearance line and
+  the strakes sit between the R2-RE1 rails.
+- **Bonded pods are cut by the panels they sit on.** Mirror stalks, door handles, the filler flap and the lamp units
+  are trimmed to a local under-skin loft and then to the panel solids, so they touch without sharing volume.
 - **Anti-roll bar drop links** stand on the lower wishbones, so the bar arms are solved for the wishbone angle at
   the actual rack travel, not only the wheel travel.
 """
@@ -160,7 +167,9 @@ GAPS = """## Known gaps
   mass is a lumped estimate in the roll-up). Panels are carried on tubular posts from the frame.
 - No wiring, brake lines, fuel lines, wipers or heater in the CAD.
 - The Redline engine has no cam cover or alternator model; pistons, rods and valves are hidden, not removed.
-- Lamp lenses are bonded sections of the skin; there are no lamp units behind them.
+- Headlamps are a reflector bowl with a projector sphere behind a clear lens; the tail lamps are lens sections of the
+  tail fascia with no unit behind them. No wheel-arch liners: the frame and panel posts show through the arches.
+- Door handles, the fuel filler flap and the mirrors are bonded pods on the skin, not mechanisms.
 - Swept checks use a 9 x 7 grid of poses, not a continuous sweep.
 - Rubber parts are rigid solids: the outer CV boots turn with the shaft, the rack gaiters and inner CV boots are
   rebuilt at each pose rather than deformed. Bushes carry no deflection.
