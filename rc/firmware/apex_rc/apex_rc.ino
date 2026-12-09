@@ -5,12 +5,31 @@
 //
 //   control task, core 1, 500 Hz: read IMU (SPI), ADCs, hall, link snapshot -> Controller::step -> bridge,
 //                                 servo, lights
-//   loop(), core 1, low priority: Bluepad32 update, assist toggles, rumble, USB-serial telemetry at 50 Hz
+//   loop(), core 1, low priority: Bluepad32 update, assist toggles, rumble, the binary telemetry / parameter
+//                                 protocol over USB-CDC (core/telemetry.hpp, docs/GROUNDSTATION.md), tunables
+//                                 saved in NVS (Preferences)
 //   Bluetooth runs on core 0 (Bluepad32 / BTstack)
+//
+// Compile flags (set in the sketch or with --build-property compiler.cpp.extra_flags=-D...):
+//   APEX_TELEMETRY_CSV=1  the old 50 Hz CSV text lines instead of the binary protocol (one or the other: both
+//                         share the USB-CDC port)
+//   APEX_TLM_BLE=1        telemetry over a BLE GATT serial service. NOT AVAILABLE in this build: Bluepad32 owns
+//                         the S3's BLE controller through BTstack (as a central for the gamepad), and the Arduino
+//                         BLE stacks cannot run beside it. See docs/GROUNDSTATION.md "Transports".
+#ifndef APEX_TELEMETRY_CSV
+#define APEX_TELEMETRY_CSV 0
+#endif
+#ifndef APEX_TLM_BLE
+#define APEX_TLM_BLE 0
+#endif
+#if APEX_TLM_BLE
+#error "APEX_TLM_BLE: Bluepad32 (BTstack) owns the BLE controller; use USB-CDC (docs/GROUNDSTATION.md, Transports)"
+#endif
 #include <apex_core.h>
 
 #include <Arduino.h>
 #include <Bluepad32.h>
+#include <Preferences.h>
 #include <SPI.h>
 #include <driver/mcpwm.h>
 
@@ -40,11 +59,17 @@ static portMUX_TYPE g_mux = portMUX_INITIALIZER_UNLOCKED;
 static volatile uint32_t g_hall_count = 0;
 static volatile uint32_t g_hall_edge_us = 0;
 static apex_inputs g_link;          // link fields only, written by loop()
+static apex_inputs g_in;            // snapshot of the last control step's inputs, for telemetry
 static apex_outputs g_out;          // snapshot for telemetry
 static uint32_t g_overruns = 0, g_imu_errors = 0, g_report_gap_max_us = 0;
 static apex::Controller g_core;
 static ControllerPtr g_pad = nullptr;
 static SPIClass g_spi(FSPI);
+static apex::tlm::Link g_tlm;       // telemetry / parameter protocol (loop() task only)
+static Preferences g_prefs;         // NVS namespace for the saved tunables blob
+static const char* kPrefsNamespace = "apex";
+static const char* kPrefsTunables = "tun";
+static const size_t kTlmBufBytes = 512;  // one loop pass of frames (a 50 Hz period is ~200 B)
 
 // ------------------------------------------------------------------ hall (spur gear, 2 magnets)
 static void IRAM_ATTR hall_isr() {
@@ -246,6 +271,7 @@ static void control_task(void*) {
     servo_write_us(o.servo_pulse_us);
     lights_write(o);
     portENTER_CRITICAL(&g_mux);
+    g_in = in;
     g_out = o;
     portEXIT_CRITICAL(&g_mux);
     if (micros() - t0 > 1000000u / P::kControlRateHz) ++g_overruns;
@@ -257,7 +283,9 @@ static void control_task(void*) {
 static void on_connected(ControllerPtr ctl) {
   if (g_pad == nullptr) {
     g_pad = ctl;
-    Serial.printf("pad connected: %s\n", ctl->getModelName().c_str());
+    char t[apex::tlm::kLogTextMax];
+    snprintf(t, sizeof(t), "pad connected: %s", ctl->getModelName().c_str());
+    g_tlm.log(apex::tlm::LOG_INFO, t, micros());
   } else {
     ctl->disconnect();  // one driver
   }
@@ -268,7 +296,7 @@ static void on_disconnected(ControllerPtr ctl) {
   portENTER_CRITICAL(&g_mux);
   g_link.link_connected = 0;  // -> failsafe in the core (immediately)
   portEXIT_CRITICAL(&g_mux);
-  Serial.println("pad disconnected");
+  g_tlm.log(apex::tlm::LOG_WARN, "pad disconnected", micros());
 }
 static void read_pad() {
   static bool y_prev = false, x_prev = false;
@@ -294,15 +322,56 @@ static void read_pad() {
   x_prev = x;
 }
 
+// ------------------------------------------------------------------ telemetry / parameters (loop() task)
+static void params_load() {
+  uint8_t blob[apex::kTunBlobSize + 16];
+  g_prefs.begin(kPrefsNamespace, false);
+  const size_t n = g_prefs.getBytes(kPrefsTunables, blob, sizeof(blob));
+  if (n == 0) {
+    g_tlm.log(apex::tlm::LOG_INFO, "tunables: defaults (nothing saved)", micros());
+  } else if (apex::tunables_deserialize(blob, n)) {
+    g_tlm.log(apex::tlm::LOG_INFO, "tunables: loaded from flash", micros());
+  } else {
+    g_tlm.log(apex::tlm::LOG_WARN, "tunables: saved blob rejected, defaults", micros());
+  }
+}
+static void telemetry_service() {
+  uint8_t rx[64];
+  for (int avail = Serial.available(); avail > 0; avail = Serial.available()) {
+    const size_t want = static_cast<size_t>(avail) < sizeof(rx) ? static_cast<size_t>(avail) : sizeof(rx);
+    g_tlm.rx(rx, Serial.readBytes(rx, want));
+  }
+  if (g_tlm.save_requested()) {
+    uint8_t blob[apex::kTunBlobSize];
+    const size_t n = apex::tunables_serialize(blob, sizeof(blob));
+    g_tlm.save_done(n > 0 && g_prefs.putBytes(kPrefsTunables, blob, n) == n);
+  }
+  apex_inputs in;
+  apex_outputs o;
+  portENTER_CRITICAL(&g_mux);
+  in = g_in;
+  o = g_out;
+  portEXIT_CRITICAL(&g_mux);
+  g_tlm.observe(in, o);  // same snapshot twice integrates nothing (dt = 0)
+  static uint8_t tx[kTlmBufBytes];
+  const int room = Serial.availableForWrite();  // never block the loop on a host that is not reading
+  if (room <= 0) return;
+  const size_t cap = static_cast<size_t>(room) < sizeof(tx) ? static_cast<size_t>(room) : sizeof(tx);
+  const size_t n = g_tlm.tx(micros(), tx, cap);
+  if (n > 0) Serial.write(tx, n);
+}
+
 void setup() {
   Serial.begin(115200);  // USB-Serial-JTAG (GPIO19/20)
+  g_tlm.reset(micros());
+  params_load();         // tunables from NVS before the control task starts
   bridge_init();         // bridge off before anything else
   outputs_init();
   adc_init();
   pinMode(IO::kPin_WHEEL_HALL, INPUT);  // board 10k pull-up + RC filter
   attachInterrupt(digitalPinToInterrupt(IO::kPin_WHEEL_HALL), hall_isr, IO::kActiveLow_WHEEL_HALL ? FALLING : RISING);
   g_imu_present = imu_init();
-  if (!g_imu_present) Serial.println("ICM-42688-P not found (WHO_AM_I): limp mode, no TC / yaw control");
+  if (!g_imu_present) g_tlm.log(apex::tlm::LOG_ERROR, "ICM-42688-P not found: limp mode, no TC / yaw", micros());
   memset(&g_link, 0, sizeof(g_link));
   g_link.tc_enable = 1;
   g_link.yaw_enable = 1;
@@ -310,21 +379,28 @@ void setup() {
   BP32.setup(&on_connected, &on_disconnected);
   BP32.enableVirtualDevice(false);
   xTaskCreatePinnedToCore(control_task, "apex_ctrl", 6144, nullptr, configMAX_PRIORITIES - 2, nullptr, 1);
+#if APEX_TELEMETRY_CSV
   Serial.println(apex::telemetry_csv_header());
+#endif
 }
 
 void loop() {
   if (BP32.update()) read_pad();
   static uint32_t last_telem = 0, last_link = 0, last_rumble = 0;
   const uint32_t now = millis();
+#if !APEX_TELEMETRY_CSV
+  telemetry_service();
+#endif
   if (now - last_telem >= 1000u / P::kTelemetryRateHz) {
     last_telem = now;
     apex_outputs o;
     portENTER_CRITICAL(&g_mux);
     o = g_out;
     portEXIT_CRITICAL(&g_mux);
+#if APEX_TELEMETRY_CSV
     char line[256];
     if (apex::telemetry_csv(o, micros(), line, sizeof(line)) > 0) Serial.println(line);
+#endif
     if (g_pad && (o.faults & (APEX_F_BATT_DERATE | APEX_F_BATT_CUTOFF)) && now - last_rumble > 5000u) {
       last_rumble = now;
       g_pad->playDualRumble(0, 400, 0xC0, 0x40);  // low battery: rumble every 5 s
@@ -332,8 +408,14 @@ void loop() {
   }
   if (now - last_link >= 2000u) {  // link / timing health (bench-check the report interval, docs/FIRMWARE.md)
     last_link = now;
-    Serial.printf("#link max_report_gap_ms %.1f overruns %lu imu_err %lu\n", g_report_gap_max_us / 1000.0f,
-                  static_cast<unsigned long>(g_overruns), static_cast<unsigned long>(g_imu_errors));
+    char t[apex::tlm::kLogTextMax];
+    snprintf(t, sizeof(t), "link gap %.1f ms overruns %lu imu_err %lu", g_report_gap_max_us / 1000.0f,
+             static_cast<unsigned long>(g_overruns), static_cast<unsigned long>(g_imu_errors));
+#if APEX_TELEMETRY_CSV
+    Serial.printf("#%s\n", t);
+#else
+    g_tlm.log(apex::tlm::LOG_DEBUG, t, micros());
+#endif
     g_report_gap_max_us = 0;
   }
   delay(1);

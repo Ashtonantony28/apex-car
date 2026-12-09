@@ -426,8 +426,11 @@ TEST(current_limit_i2t_budget) {
   for (int k = 0; k < n_peak - 50; ++k) o = p.step(c, 1.0f);
   CHECK(!o.budget_spent);
   CHECK_NEAR(o.i_limit, P::kPeakCurrentA, 0);
-  // held at the peak (the chop inference stops rises above kHwChopMargin x I_chop = 57.6 A: just under it)
-  CHECK(p.i() >= P::kHwChopMargin * IO::kHwChopCurrentA - 0.5f && p.i() <= P::kPeakCurrentA * 1.01f);
+  // held at the peak, or just under kHwChopMargin x I_chop when the DRV8701 chop current is below the peak (the
+  // chop inference stops rises there). parts.yaml now sets the chop above the peak (80.4 A nominal), so the
+  // peak binds; the min() keeps the check valid for either board revision.
+  const float i_hold = std::fmin(P::kPeakCurrentA, P::kHwChopMargin * IO::kHwChopCurrentA);
+  CHECK(p.i() >= i_hold - 0.5f && p.i() <= P::kPeakCurrentA * 1.01f);
   for (int k = 0; k < 200; ++k) o = p.step(c, 1.0f);
   CHECK(o.budget_spent);
   CHECK_NEAR(o.i_limit, P::kCurrentLimitA, 0);
@@ -563,11 +566,19 @@ TEST(current_limit_hw_chop) {
   // ... but it still falls when the firmware limit asks for less
   o = p.step(c, 1.0f, 5.0f, true);
   CHECK(o.duty < before);
-  // current at the chop threshold also flags it, without SNSOUT
+  // current at the chop threshold also flags it, without SNSOUT. The shunt reads a fixed average that implies the
+  // chop current at the first duty; the loop backs the duty off (the firmware limit may be below the chop
+  // current), which only raises the implied current, so the flag must come up within a few steps.
   CurrentLimiter c2;
   c2.reset();
-  o = cl_run(c2, APEX_FWD, 0.5f, IO::kHwChopCurrentA, 0.0f, 50);
-  CHECK(o.hw_chop);
+  bool flagged = false;
+  o = cl_run(c2, APEX_FWD, 0.5f, 0.0f, 0.0f, 1);
+  const float i_sense_chop = IO::kHwChopCurrentA * o.duty;
+  for (int k = 0; k < 20 && !flagged; ++k) {
+    o = c2.step(APEX_FWD, false, 0.5f, i_sense_chop, 0.0f, kV, false, 0.0f, P::kControlDtS);
+    flagged = o.hw_chop;
+  }
+  CHECK(flagged);
   // firmware never asks for more than the hardware chop current
   CHECK(o.i_limit <= IO::kHwChopCurrentA);
 }

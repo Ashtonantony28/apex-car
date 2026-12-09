@@ -2,6 +2,7 @@
 
 #include "apex_math.hpp"
 #include "params.hpp"
+#include "tunables.hpp"
 
 namespace apex {
 
@@ -12,8 +13,9 @@ void TractionControl::reset() {
 
 float TractionControl::step(float slip, bool driving, bool braking, bool enabled, float dt) {
   float err = 0.0f;  // + = too much slip in the direction the applied torque produces
-  if (enabled && driving) err = slip - params::kTractionSlipTarget;
-  else if (enabled && braking && params::kBrakeSlipEnable) err = -slip - params::kTractionSlipTarget;
+  const float target_slip = tun(TUN_TC_SLIP_TARGET);  // runtime tunable, default control.traction_slip_target
+  if (enabled && driving) err = slip - target_slip;
+  else if (enabled && braking && params::kBrakeSlipEnable) err = -slip - target_slip;
   else {
     integ_ = 0.0f;
     scale_ = 1.0f;

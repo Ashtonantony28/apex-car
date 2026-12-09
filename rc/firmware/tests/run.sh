@@ -11,10 +11,10 @@ FW="$HERE/.."
 ROOT="$(cd "$FW/../.." && pwd)"
 PY="${PY:-/home/user/car-venv/bin/python}"
 OUT="${APEX_FW_TEST_OUT:-$ROOT/out/fw_tests}"
-COV_MIN="${COV_MIN:-90}"
+COV_MIN="${COV_MIN:-95}"
 mkdir -p "$OUT"
 CORE_SRC=("$FW"/core/*.cpp)
-TEST_SRC=("$HERE/test_modules.cpp" "$HERE/test_system.cpp" "$FW/sil/apex_core_c.cpp")
+TEST_SRC=("$HERE/test_modules.cpp" "$HERE/test_system.cpp" "$HERE/test_telemetry.cpp" "$FW/sil/apex_core_c.cpp")
 WARN=(-Wall -Wextra -Werror -Wshadow -Wpedantic)
 CORE_WARN=("${WARN[@]}" -Wdouble-promotion)   # the ESP32-S3 FPU is single precision: no silent double math in the core
 

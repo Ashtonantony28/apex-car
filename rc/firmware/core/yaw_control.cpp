@@ -2,6 +2,7 @@
 
 #include "apex_math.hpp"
 #include "params.hpp"
+#include "tunables.hpp"
 
 namespace apex {
 
@@ -33,7 +34,7 @@ YawOut YawControl::step(float v, float delta_cmd, float gz, bool enabled, float 
   o.excess = excess;
   // counter-steer: positive excess (too much CCW yaw) -> steer right (negative); sign flips when reversing
   const float lim = params::kYawMaxCountersteerFrac * params::kMaxRoadWheelRad;
-  o.steer_corr = clampf(-params::kYawGain * excess * signf(v), -lim, lim);
+  o.steer_corr = clampf(-tun(TUN_YAW_GAIN) * excess * signf(v), -lim, lim);  // runtime tunable, default control.yaw_gain
   o.throttle_scale = clampf(1.0f - params::kYawThrottleCutPerRadS * absf(excess), 0.0f, 1.0f);
   return o;
 }

@@ -86,7 +86,19 @@ lights:
   head_dim: 1.0
 
 telemetry:
-  rate_hz: 50
+  rate_hz: 50                   # default fast-stream rate (status, IMU, power, control); runtime tunable telemetry_hz
+  rate_min_hz: 1                # parameter-editor limits on telemetry_hz
+  rate_max_hz: 100              # 4 fast messages x ~45 B x 100 Hz = 18 kB/s: well inside USB-CDC full speed
+  slow_divider: 10              # thermal + fault summary every 10th fast period (temperatures move slowly)
+  protocol_version: 1           # docs/GROUNDSTATION.md "Wire protocol"; bump on any incompatible message change
+  # runtime tunables over the telemetry protocol (PARAM_GET/SET/SAVE): [min, max] the firmware clamps a SET to.
+  # Defaults are the spec / tuning values above, so a fresh board behaves exactly like the generated params.
+  tunable_ranges:
+    steering_expo: [0.0, 1.0]   # expo y = (1 - e) x + e x^3 is monotonic only for e in [0, 1]
+    tc_slip_target: [0.02, 0.30] # below 2 % the slip estimate noise trips TC on dry ground; 30 % is past the tyre peak
+    yaw_gain: [0.0, 2.0]        # 0 disables counter-steer; 2 rad/(rad/s) is 4x the spec value
+    current_cap_a: [2.0, 0.0]   # A; max 0 means electronics.peak_current_a: the cap can only LOWER the limit
+    throttle_limit: [0.1, 1.0]  # drive-duty ceiling (beginner mode); braking is never limited
 
 servo:                          # MG996R-class servo calibration (bench-check centre and direction on the car)
   frame_hz: 50                  # analog MG996R class: 50 Hz is the safe frame rate (spec range 50-333 Hz)

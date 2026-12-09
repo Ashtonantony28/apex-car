@@ -2,6 +2,7 @@
 
 #include "apex_math.hpp"
 #include "params.hpp"
+#include "tunables.hpp"
 
 namespace apex {
 
@@ -20,7 +21,8 @@ void InputShaper::force_neutral() { throttle_ = steer_ = 0.0f; }
 ShapedInput InputShaper::step(float throttle_trigger, float brake_trigger, float steer_stick, float dt) {
   const float rt = deadband(clampf(throttle_trigger, 0.0f, 1.0f), params::kTriggerDeadband);
   const float lt = deadband(clampf(brake_trigger, 0.0f, 1.0f), params::kTriggerDeadband);
-  const float st = expo(deadband(clampf(steer_stick, -1.0f, 1.0f), params::kStickDeadband), params::kSteeringExpo);
+  // steering expo is a runtime tunable (tunables.hpp), default control.steering_expo
+  const float st = expo(deadband(clampf(steer_stick, -1.0f, 1.0f), params::kStickDeadband), tun(TUN_STEERING_EXPO));
   const float t_target = rt - lt;
   // Release toward neutral is immediate (lifting off must never be delayed); application is rate limited.
   if (signf(t_target) != signf(throttle_)) throttle_ = 0.0f;  // reversal or release: drop to neutral now

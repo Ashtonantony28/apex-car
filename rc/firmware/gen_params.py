@@ -277,6 +277,24 @@ def generate() -> str:
     e.i("kAdcMinCounts", t["failsafe"]["adc_min_counts"], "tuning failsafe.adc_min_counts")
     e.i("kTelemetryRateHz", t["telemetry"]["rate_hz"], "tuning telemetry.rate_hz")
 
+    e.section("telemetry protocol (tuning telemetry; docs/GROUNDSTATION.md)")
+    tl = t["telemetry"]
+    e.i("kTlmProtocolVersion", tl["protocol_version"], "tuning telemetry.protocol_version")
+    e.i("kTlmRateMinHz", tl["rate_min_hz"], "tuning telemetry.rate_min_hz")
+    e.i("kTlmRateMaxHz", tl["rate_max_hz"], "tuning telemetry.rate_max_hz")
+    e.i("kTlmSlowDivider", tl["slow_divider"], "tuning telemetry.slow_divider")
+    rng = tl["tunable_ranges"]
+    for key, cname in (("steering_expo", "SteeringExpo"), ("tc_slip_target", "TcSlipTarget"), ("yaw_gain", "YawGain"),
+                       ("current_cap_a", "CurrentCapA"), ("throttle_limit", "ThrottleLimit")):
+        lo, hi = rng[key]
+        if key == "current_cap_a" and hi == 0:
+            hi = el["peak_current_a"]
+            src_hi = "electronics.peak_current_a"
+        else:
+            src_hi = f"tuning telemetry.tunable_ranges.{key}"
+        e.f(f"kTun{cname}Min", lo, f"tuning telemetry.tunable_ranges.{key}")
+        e.f(f"kTun{cname}Max", hi, src_hi)
+
     e.section("steering linkage (sim.kinematics servo_table: mean road-wheel angle -> servo arm angle)")
     rw, sv = servo_table()
     e.i("kServoTableN", len(rw), "points")

@@ -119,6 +119,22 @@ constexpr bool kBrakeSlipEnable = true;  // tuning traction.brake_slip_enable
 constexpr int kAdcMinCounts = 16;  // tuning failsafe.adc_min_counts
 constexpr int kTelemetryRateHz = 50;  // tuning telemetry.rate_hz
 
+// ---- telemetry protocol (tuning telemetry; docs/GROUNDSTATION.md)
+constexpr int kTlmProtocolVersion = 1;  // tuning telemetry.protocol_version
+constexpr int kTlmRateMinHz = 1;  // tuning telemetry.rate_min_hz
+constexpr int kTlmRateMaxHz = 100;  // tuning telemetry.rate_max_hz
+constexpr int kTlmSlowDivider = 10;  // tuning telemetry.slow_divider
+constexpr float kTunSteeringExpoMin = 0.0f;  // tuning telemetry.tunable_ranges.steering_expo
+constexpr float kTunSteeringExpoMax = 1.0f;  // tuning telemetry.tunable_ranges.steering_expo
+constexpr float kTunTcSlipTargetMin = 0.02f;  // tuning telemetry.tunable_ranges.tc_slip_target
+constexpr float kTunTcSlipTargetMax = 0.3f;  // tuning telemetry.tunable_ranges.tc_slip_target
+constexpr float kTunYawGainMin = 0.0f;  // tuning telemetry.tunable_ranges.yaw_gain
+constexpr float kTunYawGainMax = 2.0f;  // tuning telemetry.tunable_ranges.yaw_gain
+constexpr float kTunCurrentCapAMin = 2.0f;  // tuning telemetry.tunable_ranges.current_cap_a
+constexpr float kTunCurrentCapAMax = 60.0f;  // electronics.peak_current_a
+constexpr float kTunThrottleLimitMin = 0.1f;  // tuning telemetry.tunable_ranges.throttle_limit
+constexpr float kTunThrottleLimitMax = 1.0f;  // tuning telemetry.tunable_ranges.throttle_limit
+
 // ---- steering linkage (sim.kinematics servo_table: mean road-wheel angle -> servo arm angle)
 constexpr int kServoTableN = 21;  // points
 constexpr float kServoTableRoadWheel[kServoTableN] = {-0.5235988f, -0.4714316f, -0.4191912f, -0.3668915f, -0.3145457f, -0.2621646f, -0.2097576f, -0.1573322f, -0.1048944f, -0.052449f, 0.0f, 0.052449f, 0.1048944f, 0.1573322f, 0.2097576f, 0.2621646f, 0.3145457f, 0.3668915f, 0.4191912f, 0.4714316f, 0.5235988f};
@@ -147,8 +163,8 @@ constexpr bool kActiveLow_SERVO_PWM = false;  // io_map SERVO_PWM.active
 constexpr bool kActiveLow_WHEEL_HALL = true;  // io_map WHEEL_HALL.active
 constexpr float kAdcFullScaleV = 3.1f;  // parts.yaml mcu.adc_full_scale_v
 constexpr int kAdcMaxCounts = 4095;  // ESP32-S3 ADC1 12-bit
-constexpr float kHwChopCurrentA = 60.6f;  // parts.yaml drv8701.chop_limit_a_nominal
-constexpr float kHwChopCurrentMinA = 41.3f;  // parts.yaml drv8701.chop_limit_a_min (tolerance corner)
+constexpr float kHwChopCurrentA = 80.4f;  // parts.yaml drv8701.chop_limit_a_nominal
+constexpr float kHwChopCurrentMinA = 60.5f;  // parts.yaml drv8701.chop_limit_a_min (tolerance corner)
 constexpr float kImotorPinToSoGain = 1.0f;  // v_per_unit / (shunt x gain): 1 = SO straight to the pin (470R/1nF)
 constexpr float kImotorSoOffsetV = 0.05f;  // io_map MOT_ISENSE offset_v (DRV8701 V_OFF typ.)
 constexpr float kImuAccelFullScaleMps2 = 156.9064f;  // tuning imu.accel_full_scale_g

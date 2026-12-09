@@ -4,6 +4,7 @@
 
 #include "apex_math.hpp"
 #include "params.hpp"
+#include "tunables.hpp"
 
 namespace apex {
 
@@ -116,6 +117,7 @@ void Controller::step(const apex_inputs& in, apex_outputs& out) {
   float i_tc = 0.0f;
   if (driving_now) {
     duty *= minf(so.derate, yo.throttle_scale);
+    duty = minf(duty, tun(TUN_THROTTLE_LIMIT));  // runtime drive-duty ceiling (tunables.hpp); braking unaffected
     if (tc_.active()) i_tc = maxf(tcs * params::kPeakCurrentA, params::kTractionMinCurrentA);
   } else if (braking_now && !plug) {
     duty *= tcs;  // anti-lock; braking stays available under every derate

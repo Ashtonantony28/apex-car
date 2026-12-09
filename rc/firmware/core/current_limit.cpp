@@ -3,6 +3,7 @@
 #include "apex_io.h"
 #include "apex_math.hpp"
 #include "params.hpp"
+#include "tunables.hpp"
 
 namespace apex {
 
@@ -63,7 +64,7 @@ CurrentLimitOut CurrentLimiter::step(uint8_t mode, bool plug_brake, float duty_r
   i_lim = minf(i_lim, params::io::kHwChopCurrentA);  // never ask for more than the hardware chops at
   const float i_brake = i_lim * params::kBrakeCurrentFrac;
   const bool driving = (mode == APEX_FWD || mode == APEX_REV) && !plug_brake;
-  float i_drive = i_lim;
+  float i_drive = minf(i_lim, tun(TUN_CURRENT_CAP_A));  // runtime cap (tunables.hpp): lowers drive only
   if (driving && i_target > 0.0f) i_drive = minf(i_drive, i_target);
   // plug: the caller's target is the plug current itself (traction/anti-lock scaled), so 0 means none
   const float i_plug = maxf(0.0f, minf(i_brake, i_target));

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apex RC Ground Station</title>
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">Apex RC <span>ground station</span></div>
+  <div class="conn">
+    <button id="btn-serial" title="USB-CDC via Web Serial (Chrome / Edge)">Connect USB</button>
+    <input id="ws-url" spellcheck="false" aria-label="SIL bridge WebSocket URL">
+    <button id="btn-ws" title="SIL bridge: python -m groundstation.bridge">Connect SIL</button>
+    <button id="btn-disconnect" disabled>Disconnect</button>
+    <span id="conn-status" class="pill off">offline</span>
+  </div>
+  <div class="rec">
+    <button id="btn-rec">Record</button>
+    <label class="filebtn">Replay CSV<input type="file" id="replay-file" accept=".csv,text/csv"></label>
+    <button id="btn-replay-stop" disabled>Stop replay</button>
+    <span id="rec-status" class="muted"></span>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="card span2" id="card-gauges">
+    <h2>Live <span id="hello-info" class="muted"></span></h2>
+    <div class="gauges">
+      <figure class="gauge"><canvas id="gauge-speed" width="200" height="150"></canvas>
+        <figcaption>Speed <b id="val-speed" data-testid="speed">--</b> km/h</figcaption></figure>
+      <figure class="gauge"><canvas id="gauge-vbatt" width="200" height="150"></canvas>
+        <figcaption>Battery <b id="val-vbatt" data-testid="vbatt">--</b> V</figcaption></figure>
+      <figure class="gauge"><canvas id="gauge-current" width="200" height="150"></canvas>
+        <figcaption>Motor <b id="val-imotor" data-testid="imotor">--</b> A · batt <b id="val-ibatt">--</b> A</figcaption></figure>
+      <figure class="gauge"><canvas id="gauge-temp" width="200" height="150"></canvas>
+        <figcaption>FET <b id="val-tfet" data-testid="tfet">--</b> · motor <b id="val-tmot" data-testid="tmot">--</b> °C</figcaption></figure>
+    </div>
+    <div class="tiles">
+      <div><span>State</span><b id="val-state">--</b></div>
+      <div><span>ESC</span><b id="val-esc">--</b></div>
+      <div><span>Bridge</span><b id="val-mode">--</b></div>
+      <div><span>Throttle / duty</span><b id="val-thr">--</b></div>
+      <div><span>Steer</span><b id="val-steer">--</b></div>
+      <div><span>Derate</span><b id="val-derate">--</b></div>
+      <div><span>Current limit</span><b id="val-ilim">--</b></div>
+      <div><span>Used</span><b id="val-mah">--</b></div>
+      <div><span>Assists</span><b id="val-assist">--</b></div>
+      <div><span>Slip / TC</span><b id="val-slip">--</b></div>
+    </div>
+  </section>
+
+  <section class="card" id="card-sil" hidden>
+    <h2>SIL <span class="muted">MODELLED</span> <span id="sil-rt" class="muted"></span></h2>
+    <canvas id="track" width="320" height="140"></canvas>
+    <div class="sil-controls">
+      <label><input type="checkbox" id="sil-autopilot" checked> driver (pure pursuit)</label>
+      <label>speed <input type="range" id="sil-speed" min="0" max="12" step="0.5" value="4"> <b id="sil-speed-v">4.0</b> m/s</label>
+      <label>surface mu <input type="range" id="sil-mu" min="0.2" max="1.2" step="0.05" value="1"> <b id="sil-mu-v">1.00</b></label>
+      <div class="row"><button id="sil-link-drop" class="small">Drop radio 2 s</button><button id="sil-reset" class="small">Reset</button></div>
+    </div>
+  </section>
+  <section class="card" id="card-gg">
+    <h2>g-g <span class="muted">(IMU, last 10 s)</span></h2>
+    <canvas id="gg" width="300" height="300"></canvas>
+  </section>
+
+  <section class="card span2" id="card-strip">
+    <h2>Strip chart
+      <span class="legend" id="strip-legend"></span>
+      <select id="strip-window" aria-label="window"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="60">60 s</option></select>
+    </h2>
+    <canvas id="strip" width="1200" height="220"></canvas>
+  </section>
+
+  <section class="card" id="card-faults">
+    <h2>Faults <button id="btn-clear-faults" class="small">Clear latched</button></h2>
+    <ul id="fault-list" class="faults"></ul>
+    <h3>Log</h3>
+    <ol id="log" class="log"></ol>
+  </section>
+
+  <section class="card span2" id="card-params">
+    <h2>Parameters
+      <span class="actions">
+        <button id="btn-param-read" class="small">Read all</button>
+        <button id="btn-param-defaults" class="small">Defaults</button>
+        <button id="btn-param-save" class="small primary">Save to flash</button>
+      </span>
+    </h2>
+    <table class="params">
+      <thead><tr><th>Name</th><th>Value</th><th>Unit</th><th>Range</th><th>Default</th><th></th></tr></thead>
+      <tbody id="param-body"><tr><td colspan="6" class="muted">Connect, then Read all.</td></tr></tbody>
+    </table>
+    <div id="param-status" class="muted" data-testid="param-status"></div>
+  </section>
+
+</main>
+<footer class="muted">All numbers from the SIL are modelled (sim.rc_plant + firmware core). Protocol v<span id="proto-v"></span>: docs/GROUNDSTATION.md · rx <span id="rx-stats">0</span></footer>
+</body>
+</html>
