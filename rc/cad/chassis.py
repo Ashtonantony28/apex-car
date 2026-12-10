@@ -59,7 +59,7 @@ def bolts() -> list:
     for k, (x, y) in enumerate([(-55.5, 12.5), (-55.5, 49.0), (-55.5, -8.0)]):          # motor mount foot
         out.append((f"motor_mount_{k}", x, y, p.plate_top + 3.0, "nut"))
     for s in (1, -1):
-        out.append((f"front_brg_{'L' if s > 0 else 'R'}", LY.FRONT_BRG_X + 3.5, s * 8.5, p.plate_top + 3.0, "nut"))
+        out.append((f"front_brg_{'L' if s > 0 else 'R'}", LY.FRONT_BRG_X + LY.FRONT_BRG_GROW + 3.5, s * 8.5, p.plate_top + 3.0, "nut"))
     d = LY.L()["diff_c"]
     for s in (1, -1):
         for k, dx in enumerate((14.0, -14.0)):
@@ -151,6 +151,13 @@ def splice_plate():
 
 
 # ------------------------------------------------------------------------------------------------ arm blocks
+def pin_keep(b, sg=1):
+    """Material kept round the lower-arm pin bore when the toe-link pocket is cut (>= min_wall; was 0.35 mm)."""
+    r = PR.HINGE_PIN_D / 2 + 0.05 + PR.params().min_wall + 0.1
+    x0, x1 = b["rear"][0] - 1.0, b["front"][1] + 1.0
+    return lib.cyl(r, x1 - x0, (x0, sg * b["yp"], b["zp"]), (1, 0, 0))
+
+
 def arm_blocks(axle):
     """Left lower-arm mount blocks (front + rear) with blind 3 mm pin holes and screw holes."""
     b = LY.blocks(axle)
@@ -168,7 +175,8 @@ def arm_blocks(axle):
                 s = s - vhole(x, y, b["z"][0] - 1, b["z"][1] + 1)
         if axle == "rear" and key == "rear":   # relief under the toe-link ball and its cup
             ti = PR.params().hp["rear"]["toe_link_inner"]
-            s = s - lib.sphere(4.6, tuple(ti)) - lib.cyl(4.6, 8, tuple(ti + np.array([0, 0, 0])), (0, 1, 0))
+            relief = lib.sphere(4.6, tuple(ti)) + lib.cyl(4.6, 8, tuple(ti), (0, 1, 0))
+            s = s - (relief - pin_keep(b))
         out.append(s)
     return out
 
@@ -187,10 +195,10 @@ def tower(axle):
     hsd = lib.ball_stud_height(PR.DAMPER_STUD_NECK)
     z_br0 = du[2] + PR.DAMPER_EYE_D / 2 + 1.5            # bridge underside above the damper's top eye
     z_br1 = z_br0 + 3.6
-    y_out = du[1] + 8.0
+    y_out = du[1] + 6.0      # bridge/leg outer edge: covers the damper lug (+-4) with 2 mm; tyre clear at lock + bump
     leg_x = {"front": (uf[0] + 4.0, uf[0] + 8.0), "rear": (ur[0] - 7.0, ur[0] - 3.0)}
     if axle == "rear":   # front legs ahead of the upper arm's front leg, which bows round the damper (x -233)
-        leg_x = {"front": (uf[0] + 11.5, uf[0] + 15.5), "rear": (ur[0] - 6.5, ur[0] - 2.5)}
+        leg_x = {"front": (uf[0] + 11.5, uf[0] + 15.5), "rear": (ur[0] - LY.REAR_SCREW_X_REAR - 1.7, ur[0] - LY.REAR_SCREW_X_REAR + 2.3)}   # behind the toe pocket
     y0, y1 = b["y"][0] + 0.5, b["y"][1] - 1.0
     prof = [(y0, zf + t), (y1, zf + t), (uf[1] + 4.6, uf[2] - 6.0), (uf[1] + 4.6, uf[2] + 5.0), (y_out, z_br0 + 0.01),
             (y_out - 22.0, z_br0 + 0.01), (y0 + 2.0, uf[2] - 4.0)]
@@ -223,6 +231,12 @@ def tower(axle):
         s = s - _box(xc - (xmax - xmin) / 2 + 7.0, xc + (xmax - xmin) / 2 - 7.0, yy - 7.0, yy + 7.0, z_br0 - 1, z_br1 + 1, r=3.0)
     for yy in (-30.0, 30.0):
         s = s - vhole(xc, yy, z_br0 - 1, z_br1 + 1)
+    # relief in the foot flanges over the lower-arm sleeve ends (sleeve to flange edge was 0.58 mm)
+    rr = lca_root_radius(axle) + PR.CLEAR + 0.3     # arm root corners swing on this radius (+ mesh margin)
+    for sgn in (1, -1):
+        for xe, d in ((b["sleeve"][1], 1.0), (b["sleeve"][0], -1.0)):
+            xa = min(xe - d * 1.0, xe + d * (PR.CLEAR + 1.0))
+            s = s - lib.cyl(rr, PR.CLEAR + 2.0, (xa, sgn * b["yp"], b["zp"]), (1, 0, 0))
     # hinge pin bores + block screw holes through the flanges
     s = s - lib.cyl(PR.HINGE_PIN_D / 2 + 0.05, 200, (xmin - 50, uf[1], uf[2]), (1, 0, 0))
     s = s - lib.cyl(PR.HINGE_PIN_D / 2 + 0.05, 200, (xmin - 50, -uf[1], uf[2]), (1, 0, 0))
@@ -242,7 +256,7 @@ def tower(axle):
             for a in (-15.0, 0.0, 15.0):
                 d = np.array([0.0, sg * math.cos(math.radians(a)), math.sin(math.radians(a))])
                 relief = relief + lib.cyl(4.4, 12.0, tuple(c), tuple(d))
-            s = s - relief
+            s = s - (relief - pin_keep(b, sg))
     return s, {"z_br0": z_br0, "z_br1": z_br1, "leg_x": leg_x, "y_out": y_out, "xc": xc, "lug_x1": lug_x1}
 
 
@@ -251,19 +265,38 @@ def steering_post():
     p = PR.params()
     g = ST.geometry()
     px, py, pz = g["pivot"]
-    s = _box(px - 5.0, px + 5.0, -py - 5.0, py + 5.0, p.plate_top, p.plate_top + 3.0, r=3.0)
+    hw = min(py + 5.0, LY.blocks("front")["yp"] - lca_root_radius("front") - PR.CLEAR - 0.1)   # inside the arm relief
+    s = _box(px - 5.0, px + 5.0, -hw, hw, p.plate_top, p.plate_top + 3.0, r=3.0)
     for sg in (1, -1):
         s = s + lib.cone(5.0, 4.0, pz - p.plate_top - 3.0, (px, sg * py, p.plate_top + 3.0 - 0.01))
         s = s - vhole(px, sg * py, pz - 9.0, pz + 1, r=PR.M3_TAP / 2)
         s = s - vhole(px, sg * 5.0, p.plate_top - 1, p.plate_top + 4)
-    return s
+    return s - lca_swing_relief("front")
+
+
+def lca_root_radius(axle):
+    """Largest radius about the lower-arm hinge axis of the arm root (plate corners 3.5 mm off the axis, plate
+    half-thickness about the arm plane, see suspension.lower_arm)."""
+    p = PR.params()
+    b = LY.blocks(axle)
+    zc = 0.5 * (b["zp"] + p.hp[axle]["lca_outer"][2])
+    return math.hypot(3.5, abs(zc - b["zp"]) + PR.ARM_T / 2)
+
+
+def lca_swing_relief(axle):
+    """Cylinders round both lower-arm hinge axes enclosing the arm's swing (inner plate edge 3 mm inboard of the
+    axis, plate half-thickness about the arm plane) plus the swept clearance: cut from parts near the arm root."""
+    b = LY.blocks(axle)
+    r = lca_root_radius(axle) + PR.CLEAR + 0.1    # (0.1: mesh margin; more leaves < min_wall round the post's tap)
+    x0, x1 = b["rear"][0] - 1.0, b["front"][1] + 1.0
+    return lib.cyl(r, x1 - x0, (x0, b["yp"], b["zp"]), (1, 0, 0)) + lib.cyl(r, x1 - x0, (x0, -b["yp"], b["zp"]), (1, 0, 0))
 
 
 def bellcrank():
     """Left bellcrank: pivot boss + arm to the drag-link pin (both on top of the drag link)."""
     g = ST.geometry()
     px, py, pz = g["pivot"]
-    pts = lib.slot2d((px, py), (px + ST.BC_ARM, py), 2.8)
+    pts = lib.slot2d((px, py), (px + ST.BC_ARM, py), R3 + PR.params().min_wall + 0.2)   # >= min_wall round the pin hole
     s = lib.prism(pts, ST.BC_T, z0=pz)
     s = s + lib.cyl(3.6, ST.BC_T + 1.0, (px, py, pz))
     s = s - vhole(px, py, pz - 1, pz + 6) - vhole(px + ST.BC_ARM, py, pz - 1, pz + 6)
@@ -297,7 +330,8 @@ def servo_bracket_dims():
     ear_x1 = c["x1"] - PR.SERVO_EAR_Z       # ear face toward the case bottom (the bracket side)
     y0, y1 = c["y1"] + 0.4, c["y1"] + PR.SERVO_EAR_LEN + 1.5
     # screws: head (5.5) clear of the case side (y1 of case) and of each other's nut pockets (6 mm pitch)
-    by0 = c["y1"] + PR.M3_HEAD_D / 2 + 0.25
+    # (and the clearance hole >= min_wall + 0.2 from the flange's inner edge y0)
+    by0 = max(c["y1"] + PR.M3_HEAD_D / 2 + 0.25, y0 + R3 + p.min_wall + 0.2)
     return {"ear_x1": ear_x1, "y0": y0, "y1": y1, "bolt_x": ear_x1 + SB_UPRIGHT_T + 3.0,
             "bolt_y": (by0, by0 + 6.0), "y_flange": by0 + 6.0 + PR.M3_HEAD_D / 2 + 0.5}
 
@@ -376,14 +410,14 @@ def front_bearing_bracket():
     p = PR.params()
     L = LY.L()
     z_ax = L["z_ax"]
-    x1 = LY.FRONT_BRG_X
-    x0 = x1 - 4.5
+    d, D, B = PR.BEARING_SMALL
+    x0 = LY.FRONT_BRG_X - 4.5                    # bearing seat face (bearing position in the assembly)
+    x1 = LY.FRONT_BRG_X + LY.FRONT_BRG_GROW      # pillar front: lip ahead of the bearing = 4.5 + grow - B >= min_wall
     pts = [(-11.5, p.plate_top), (11.5, p.plate_top), (6.5, z_ax - 4.0), (6.5, z_ax + 6.0), (-6.5, z_ax + 6.0),
            (-6.5, z_ax - 4.0)]
     pl = Plane(origin=(x0, 0, 0), x_dir=(0, 1, 0), z_dir=(1, 0, 0))
     s = lib.prism(lib.round_poly(pts, 2.5, 4), x1 - x0, plane=pl)
-    s = s + _box(x0 - 1.0, x1 + 6.5, -11.5, 11.5, p.plate_top, p.plate_top + 3.0, r=2.0)   # screws ahead of the pillar
-    d, D, B = PR.BEARING_SMALL
+    s = s + _box(x0 - 1.0, x1 + 6.5, -11.5, 11.5, p.plate_top, p.plate_top + 3.0, r=2.0)   # screws ahead
     s = s - lib.cyl(D / 2 + 0.05, B + 0.01, (x0 - 0.01, 0, z_ax), (1, 0, 0))
     s = s - lib.cyl(d / 2 + 1.0, 10, (x0 - 1, 0, z_ax), (1, 0, 0))
     # hall arm: up and back over the spur face, sensor pocket facing -x at the magnet radius
@@ -526,7 +560,7 @@ def fan_mount_dims():
     p = PR.params()
     L = LY.L()
     c = L["board_c"]
-    top = c[2] + p.board_t
+    top = c[2] + BD.top_z()
     f0 = BD.fan_mount_point(c, top)                      # fan frame underside centre
     a = BD.FAN_SIZE[0]
     y_wall0 = c[1] + p.board[1] / 2 + 0.4                # wall just outside the board's left edge

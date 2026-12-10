@@ -16,7 +16,8 @@ MOTOR_PLATE_T = 4.0
 PINION_W = 6.0              # 30T 0.6 module pinion (typ. 6 mm face incl. set-screw hub)
 SPUR_W = 5.0                # 70T 0.6 module spur (typ. 5 mm face)
 SPUR_SHAFT_D = 5.0          # 5 mm steel spur/centre shaft on 5x10x4 bearings
-FRONT_BRG_X = -30.0         # front bearing bracket front face (behind the front lower-arm rear blocks at -25)
+FRONT_BRG_X = -30.0         # front bearing seat face + 4.5 (behind the front lower-arm rear blocks at -25)
+FRONT_BRG_GROW = 0.7        # pillar grows forward past FRONT_BRG_X so the lip ahead of the bearing is >= min_wall
 CUP_L = 9.0                 # driveshaft outdrive cup length (5 mm bore, 2 mm cross-pin slot)
 CUP_D = 10.0
 PROP_D = 4.0                # centre propshaft bar (steel), pinned dogbone ends
@@ -58,6 +59,13 @@ def L() -> dict:
             "h_apex_pinion": h_apex_pinion}
 
 
+# M3 clearance hole radius + print min wall + 0.2 margin: hole edge to block end (was 0.05 mm at the front block end)
+SCREW_EDGE = PR.M3_CLEAR / 2 + PR.params().min_wall + 0.2
+
+
+REAR_SCREW_X_REAR = 7.3    # rear axle: rear-block screws behind the tower's rear leg (moved back off the toe pocket)
+
+
 def blocks(axle: str) -> dict:
     """Lower-arm mount blocks (left side): x ranges, pin, sleeve, screw positions."""
     p = PR.params()
@@ -66,14 +74,20 @@ def blocks(axle: str) -> dict:
     yp, zp = h["lca_front_inner"][1], h["lca_front_inner"][2]
     rear_extra = 1.7 if axle == "rear" else 0.0
     xs_f = 1.5 if axle == "rear" else 4.8      # rear: shorter sleeve leaves room for the toe-link ball
+    # rear axle: rear screws further back (the tower's rear leg moves back clear of the toe-link pocket) and the
+    # inner screws further inboard (the front inner screw sits beside the pin bore end: >= min_wall between them)
+    xs_r = REAR_SCREW_X_REAR if axle == "rear" else 4.8
+    yi = (PR.HINGE_PIN_D / 2 + 0.05 + PR.params().min_wall + PR.M3_CLEAR / 2 + 0.2) if axle == "rear" else 2.5
+    y1 = min(yp + 8.0, PR.PLATE_HALF_W_ARMS)
+    yo = min(yp + 5.0, y1 - SCREW_EDGE)
     return {
         # blocks reach 2.5 mm past the tower legs so the M3 heads (5.5 mm) sit clear of the legs
         # (rear axle: the tower's front leg stands at xf + 4.5 .. 8.5, so its block runs to xf + 9 and the two
-        # front screws sit behind the leg)
-        "front": (xf - 4.0, xf + (9.0 if axle == "rear" else 6.5)), "rear": (xr - 7.5, xr + 4.0),
-        "y": (yp - 5.0, min(yp + 8.0, PR.PLATE_HALF_W_ARMS)), "z": (p.plate_top, zp + 4.0),
+        # front screws sit behind the leg); every screw hole is >= SCREW_EDGE from the block ends and sides
+        "front": (xf - 4.0, xf + (9.0 if axle == "rear" else xs_f + SCREW_EDGE)), "rear": (xr - xs_r - SCREW_EDGE, xr + 4.0),
+        "y": (yp - yi - SCREW_EDGE, y1), "z": (p.plate_top, zp + 4.0),
         "pin": (xr - 1.0, xf + 1.0), "yp": yp, "zp": zp,
         "sleeve": (xr + 4.0 + PR.BLOCK_GAP + rear_extra, xf - 4.0 - PR.BLOCK_GAP),
-        "screws": [(xf + xs_f, yp - 2.5), (xf + xs_f, yp + 5.0), (xr - 4.8, yp - 2.5), (xr - 4.8, yp + 5.0)],
-        "flange_t": 3.0,
+        "screws": [(xf + xs_f, yp - yi), (xf + xs_f, yo), (xr - xs_r, yp - yi), (xr - xs_r, yo)],
+        "flange_t": 3.8,       # tower foot flange: 1.2+ left over the lower-arm swing relief (chassis.tower)
     }

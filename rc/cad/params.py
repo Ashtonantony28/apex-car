@@ -118,14 +118,20 @@ ARM_SLEEVE_OD = 7.0         # printed sleeve around the 3 mm pin: 2 mm wall
 ARM_T = 5.0                 # wishbone leg depth (z)
 ARM_LEG_W = 4.6             # wishbone leg width
 CLEAR = 1.5                 # swept-clearance requirement (task brief): wheels/arms/links to body/chassis/battery/servo
+SWEEP_STEER_N = 7           # steer positions -lock..+lock in the swept-clearance check and in the body's arch cut
+SWEEP_BUMP_N = 5            # bump positions droop..bump in the swept-clearance check
 TOUCH_TOL = 0.08            # contact graph: B-rep distance at or below this is "touching" (ball-in-socket gaps are 0.05)
 CLASH_TOL = 0.1             # mm^3, interference volume above this fails (task brief)
 SPOKE_COUNT = RIM_SPOKES
 GEAR_PA_DEG = 20.0          # involute pressure angle (module gears)
-INFILL_FACTOR = 0.55        # as-printed mass / solid mass for PETG parts at 3 walls + 25 % gyroid (typ. slicer est.)
+# As-printed PETG mass (slicer model): a skin PRINT_SKIN_T thick under every surface (3 perimeters of a 0.4 mm nozzle;
+# 5-6 top / bottom layers at 0.2 mm is the same thickness) is solid, the core is PRINT_INFILL gyroid. Thin parts
+# (body shell, glazing, tub floor) come out solid, as they print.
+PRINT_SKIN_T = 1.2
+PRINT_INFILL = 0.40         # rc/BUILD.md: 40 % gyroid on structural parts (trays and interior print at 15-20 %: conservative)
 
 # body
-BODY_WALL = 1.6             # printed body wall (>= spec print.min_wall 1.2, 4 perimeters of a 0.4 nozzle)
+BODY_WALL = 1.2             # printed body wall (= spec print.min_wall, 3 perimeters of a 0.4 nozzle; 1.6 put the car 10 % over its mass target)
 BODY_SECTIONS = 3           # split along x so every section fits the bed
 BODY_FLANGE_T = 2.4         # joint flange thickness
 BODY_ARCH_CLEAR = 2.5       # swept tyre envelope offset cut from the body (>= CLEAR)

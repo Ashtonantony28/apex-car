@@ -24,6 +24,11 @@ AXLE_HEAD_T = 0.6
 UPR_BOSS_H = 3.5      # upright ball-stud boss height (M3 thread length 3.5): keeps the bosses clear of the rim hub
 STUD_NECK_UP = 0.5     # upright ball studs: 1 mm neck for steering/bump swivel room
 GAP = 0.05             # ball to socket clearance
+LCA_ROOT_L = PR.CLEAR + 2.5   # lower-arm root length kept inside the sleeve band (see lower_arm)
+UCA_LUG_HALF = 2.0     # upper-arm hinge sleeve reaches 2 mm past each hinge hardpoint (tower legs start 2 mm further)
+HEX_SHIM = 0.4         # shim between the outer knuckle bearing and the wheel hex
+BRG_SHOULDER = 0.0     # knuckle bearings back to back in a straight 10 mm bore (press fit + retaining compound):
+                       # a 0.4 mm ridge was under print.min_wall and a 1.2 mm one pushed the hub into the front spring
 
 
 def hp(axle):
@@ -61,9 +66,11 @@ def socket_cap(center, opening_dir):
     """Printed retaining cap pressed into the socket's cap bore (holds the ball)."""
     c = np.asarray(center, float)
     sgn = -opening_dir
-    h0 = PR.BALL_D / 2 * 0.55
+    # the cap skirt starts high enough on the ball that its lip is >= print.min_wall (0.55 R left a 0.4 mm lip)
+    r = PR.BALL_D / 2 + GAP
+    h0 = math.sqrt(max(r * r - (r - PR.params().min_wall - 0.2) ** 2, 0.0))
     cap = lib.cyl(PR.BALL_D / 2 + GAP - 0.02, SOCKET_H - h0, (c[0], c[1], c[2] + sgn * h0), (0, 0, sgn))
-    cap = cap + lib.cyl(PR.BALL_D / 2 + 1.0, 0.8, (c[0], c[1], c[2] + sgn * SOCKET_H), (0, 0, sgn))
+    cap = cap + lib.cyl(PR.BALL_D / 2 + 1.0, PR.params().min_wall, (c[0], c[1], c[2] + sgn * SOCKET_H), (0, 0, sgn))
     return cap - lib.sphere(PR.BALL_D / 2 + GAP, tuple(c))
 
 
@@ -80,9 +87,11 @@ def lower_arm(axle):
     zc = 0.5 * (zp + LO[2])
     t = PR.ARM_T
     wall_x = DL[0] - hs                     # damper stud collar seats on this face
-    pts = [(xs1, yp - 3.0), (xs1, yp + 3.5), (DL[0] + 6.5, DL[1] - 7.0), (LO[0] + 5.0, LO[1] - 4.0),
+    # root: the plate stays within the sleeve band for LCA_ROOT_L past each sleeve end, so its corners clear the
+    # tower foot flanges by the swept clearance at full bump (they came within 1.13 mm)
+    pts = [(xs1, yp - 3.0), (xs1, yp + 3.5), (xs1 - LCA_ROOT_L, yp + 3.5), (DL[0] + 6.5, DL[1] - 7.0), (LO[0] + 5.0, LO[1] - 4.0),
            (LO[0] + 3.0, LO[1] + 3.0), (LO[0] - 4.0, LO[1] + 3.0), (wall_x - 5.0, DL[1] + 5.0),
-           (wall_x - 5.0, DL[1] - 7.0), (xs0, yp + 3.5), (xs0, yp - 3.0)]
+           (wall_x - 5.0, DL[1] - 7.0), (xs0 + LCA_ROOT_L, yp + 3.5), (xs0, yp + 3.5), (xs0, yp - 3.0)]
     s = lib.prism(lib.round_poly(pts, 3.0, 4), t, z0=zc - t / 2)
     s = s + lib.cyl(PR.ARM_SLEEVE_OD / 2, xs1 - xs0, (xs0, yp, zp), (1, 0, 0))
     boss, cut = socket(LO, +1)              # upright stud comes from above
@@ -128,8 +137,13 @@ def upper_arm(axle):
     s = legs[0]
     for l in legs[1:]:
         s = s + l
-    for P_in in (UF, UR):     # pin lugs (eyes) on the hinge axis
-        s = s + lib.cyl(PR.ARM_SLEEVE_OD / 2, 4.0, (P_in[0] - 2.0, P_in[1], P_in[2]), (1, 0, 0))
+    # hinge sleeve: one continuous sleeve lug to lug on the hinge axis (the legs run along the pin line near the
+    # lugs, so separate eyes left 0.03-0.4 mm skins round the pin bore), then trim the leg end caps that poked past
+    # the outer lug faces
+    xa, xb = min(UF[0], UR[0]) - UCA_LUG_HALF, max(UF[0], UR[0]) + UCA_LUG_HALF
+    s = s + lib.cyl(PR.ARM_SLEEVE_OD / 2, xb - xa, (xa, UF[1], UF[2]), (1, 0, 0))
+    trim = PR.ARM_LEG_W + PR.ARM_SLEEVE_OD
+    s = s - lib.cyl(trim, trim, (xb, UF[1], UF[2]), (1, 0, 0)) - lib.cyl(trim, trim, (xa - trim, UF[1], UF[2]), (1, 0, 0))
     boss, cut = socket(UO, -1)             # upright stud comes from below
     s = s + boss
     s = s - cut
@@ -152,8 +166,7 @@ def upright(axle):
     hsu = lib.ball_stud_height(STUD_NECK_UP)
     hs = lib.ball_stud_height(ST.STUD_NECK)
     d, D, B = PR.BEARING_SMALL
-    yb1 = hex_inner_y(axle) - 0.4          # outer bearing outer face (0.4 mm shim to the hex)
-    yb0 = yb1 - 2 * B - 0.4
+    yb0, yb1 = bearing_y(axle)
     r_h = D / 2 + 1.6
     hub = lib.cyl(r_h, yb1 - yb0, (W[0], yb0, W[2]), (0, 1, 0))
     # side-view web (x-z) from the lower boss to the upper boss, between y_w0 and yb1
@@ -193,6 +206,13 @@ def upright(axle):
     return s
 
 
+def bearing_y(axle):
+    """(inner bearing inner face, outer bearing outer face) along y for the two knuckle bearings."""
+    B = PR.BEARING_SMALL[2]
+    yb1 = hex_inner_y(axle) - HEX_SHIM
+    return yb1 - 2 * B - BRG_SHOULDER, yb1
+
+
 def hex_inner_y(axle):
     """Inboard face of the 12 mm hex (= wheel centre plane minus the hex length, 0 offset wheel)."""
     return hp(axle)["wheel_centre"][1] - PR.HEX_LEN
@@ -204,7 +224,7 @@ def axle_shaft(axle):
     h = hp(axle)
     W = h["wheel_centre"]
     p = PR.params()
-    yb0 = hex_inner_y(axle) - 0.4 - 2 * PR.BEARING_SMALL[2] - 0.4
+    yb0 = bearing_y(axle)[0]
     y_in = yb0 - (AXLE_HEAD_T if axle == "front" else 1.0)
     y_out = W[1] + p.wheel_w / 2 - 1.0
     y_m4 = W[1] + 2.6                     # M4 thread starts at the wheel-nut flange face

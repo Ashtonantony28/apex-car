@@ -60,6 +60,15 @@ MATERIALS = {
     "magnet": {"color": "#8c9096", "metalness": 1.0, "roughness": 0.25},
     "foam": {"color": "#3a3c40", "metalness": 0.0, "roughness": 0.95},
     "strap": {"color": "#242629", "metalness": 0.0, "roughness": 0.9},
+    "lens_clear": {"color": "#e8f0f6", "metalness": 0.0, "roughness": 0.05, "clearcoat": 1.0, "transmission": 0.6},
+    "glass_tint": {"color": "#26323d", "metalness": 0.1, "roughness": 0.04, "clearcoat": 1.0, "transmission": 1.0},
+    "lens_red": {"color": "#c0161a", "metalness": 0.0, "roughness": 0.08, "clearcoat": 1.0, "transmission": 0.35},
+    "grille_black": {"color": "#0f1012", "metalness": 0.2, "roughness": 0.5},
+    "skin": {"color": "#d7a684", "metalness": 0.0, "roughness": 0.6},
+    "suit": {"color": "#1f3f8a", "metalness": 0.0, "roughness": 0.7},
+    "helmet": {"color": "#f2f2f0", "metalness": 0.1, "roughness": 0.25, "clearcoat": 1.0},
+    "visor": {"color": "#141a22", "metalness": 0.6, "roughness": 0.1},
+    "interior": {"color": "#2b2c2f", "metalness": 0.0, "roughness": 0.8},
 }
 
 
@@ -118,7 +127,9 @@ def look(direction, target, dist, fov=26.0, fit=0.9):
 
 
 EXPLODE = [  # (name regex, offset mm) first match wins
-    (r"^body_post", (0, 0, 150)), (r"^body_front", (60, 0, 140)), (r"^body_mid", (0, 0, 160)), (r"^body_rear", (-60, 0, 140)),
+    (r"^(body_post|rclip_)", (0, 0, 150)), (r"^(interior_|driver_|steering_wheel)", (0, 0, 95)),
+    (r"^(body_headlamp|body_grille)", (60, 0, 140)), (r"^body_taillamp", (-60, 0, 140)),
+    (r"^(body_windscreen|body_backlight|body_sideglass|body_mirror|mirror_glass|screw_body_joint|nut_body_joint)", (0, 0, 160)), (r"^body_front", (60, 0, 140)), (r"^body_mid", (0, 0, 160)), (r"^body_rear", (-60, 0, 140)),
     (r"^tower_front|stud_damper_top_F|pin_uca_F", (0, 0, 70)), (r"^tower_rear|stud_damper_top_R|stud_toe_inner|pin_uca_R", (0, 0, 70)),
     (r"^(battery_strap)", (0, -40, 90)), (r"^(battery_|xt60)", (0, -40, 60)), (r"^(board_|screw_board_top)", (0, 40, 70)),
     (r"^(standoff|electronics_tray|screw_board_)", (0, 40, 35)), (r"^(motor_|screw_motor|pinion)", (0, 45, 30)),
@@ -161,7 +172,8 @@ def all_views(only=None):
     out_dir = ROOT / "out" / "rc" / "renders"
     key = A.source_hash()
     static = write_glbs(insts, work, key)
-    nobody = [o for o in static if not o["name"].startswith("body_")]
+    BODYSET = ("body_", "interior_", "driver_", "steering_wheel", "mirror_glass", "screw_body_joint", "nut_body_joint", "rclip_")
+    nobody = [o for o in static if not o["name"].startswith(BODYSET)]
     lock = kin.rack_lock()
     bumps = {"FL": 6.0, "FR": -6.0, "RL": 0.0, "RR": 0.0}
     pz = A.posed(insts, bumps, lock)
@@ -169,7 +181,7 @@ def all_views(only=None):
                                                                             "stud_tierod", "stud_servo"))]
     pose_objs = write_glbs(moved, work, key + "_lockbump")
     pose_names = {o["name"] for o in pose_objs}
-    pose_scene = [o for o in static if o["name"] not in pose_names and not o["name"].startswith("body_")] + pose_objs
+    pose_scene = [o for o in static if o["name"] not in pose_names and not o["name"].startswith(BODYSET)] + pose_objs
     expl = []
     for o in static:
         off = explode_offset(o["name"])
@@ -196,6 +208,13 @@ def all_views(only=None):
          "camera": look([0.35, 1.0, 0.75], [-60.0, 15.0, 35.0], 300, fit=0.92), "key": [0.4, 1.0, 1.4]},
         {"name": "electronics_fan_detail", "objects": nobody, "camera": look([0.6, 0.9, 0.9], [-140.0, 25.0, 35.0], 260, fit=0.92),
          "key": [0.5, 0.8, 1.5]},
+        {"name": "rear34", "objects": static, "camera": look([-1.0, -1.05, 0.5], ctr, 900), "key": [-0.4, -0.9, 1.6]},
+        {"name": "nose_detail", "objects": static, "camera": look([1.0, -0.75, 0.4], [55.0, 0.0, 45.0], 300, fit=0.92),
+         "key": [0.8, -0.8, 1.4]},
+        {"name": "tail_detail", "objects": static, "camera": look([-1.0, -0.7, 0.45], [-300.0, 0.0, 60.0], 300, fit=0.92),
+         "key": [-0.8, -0.8, 1.4]},
+        {"name": "cabin_detail", "objects": static, "camera": look([0.15, -1.0, 0.3], [-135.0, -20.0, 92.0], 240, fit=0.92),
+         "key": [0.3, -1.0, 1.5]},
         {"name": "fan_vent_body", "objects": static, "camera": look([0.25, 0.5, 1.0], [-143.0, 32.0, 60.0], 300, fit=0.92),
          "key": [0.3, 0.5, 1.6]},
     ]

@@ -16,6 +16,7 @@ Checks (any failure -> exit 1; report in out/rc/audit.json, mass report in out/r
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
 import math
@@ -43,9 +44,13 @@ from . import params as PR
 
 OUT = ROOT / "out" / "rc"
 FASTENER = r"^(screw|stud|nut|pin)_|^stud_|^screw_"
+# Bought assemblies split into several instances only for their materials (render / mass): their pieces are not
+# checked against each other, and each piece counts as connected to the assembly's root.
+ONE_ASSEMBLY = r"^board_"
+ONE_ASSEMBLY_ROOT = "board_pcb"
 # (regex A, regex B, max mm^3, reason). Matched in both orders.
 ALLOWED = [
-    (r"^(stud_|screw_servo|screw_bellcrank|screw_board_top|screw_motor|screw_body_post)", r".", 25.0,
+    (r"^(stud_|screw_servo|screw_bellcrank|screw_board_top|screw_motor|screw_body_post|screw_fan)", r".", 25.0,
      "M3 thread cut into a 2.5 mm tapped hole / threaded standoff (designed interference of the thread)"),
     (r"^body_post", r"^body_", 0.5, "6 mm post in its 6.1 mm skin hole (tessellation-level contact)"),
 ]
@@ -66,13 +71,53 @@ def bbox_gap(a, b):
     return math.sqrt(sum(x * x for x in d))
 
 
+MULTI_PAD = 2.0             # mm: solids of a many-solid compound farther than this (lower bound) are skipped
+CLOUD_ERR = 0.5             # surface-cloud sampling error allowance (CLOUD_STEP 0.6 mm spacing + chord tolerance)
+_CLOUDS = {}
+
+
+def _near_part(a, b):
+    """For a compound of many solids (the board's component sets), only the solids whose bounding box comes within
+    MULTI_PAD of b's: exact results below MULTI_PAD are unchanged and the query is far cheaper. Returns (shape, gap)
+    with shape None when nothing is that close (gap = the smallest bounding-box gap, a lower bound of the distance)."""
+    sols = a.solids()
+    if len(sols) <= 8:
+        return a, 0.0
+    from build123d import Compound
+    key = id(b.wrapped)
+    if key not in _CLOUDS:
+        _CLOUDS[key] = (b, _cloud(b))         # keep b alive so its id stays unique
+    pts = _CLOUDS[key][1]
+    gaps = []
+    for q in sols:                            # point-cloud-to-box distance: a lower bound of the distance (- sampling error)
+        x0, y0, z0, x1, y1, z1 = bbox(q)
+        lo, hi = np.array([x0, y0, z0]), np.array([x1, y1, z1])
+        g = float(np.linalg.norm(np.maximum(0.0, np.maximum(lo - pts, pts - hi)), axis=1).min()) - CLOUD_ERR
+        gaps.append((max(g, 0.0), q))
+    keep = [q for g, q in gaps if g <= MULTI_PAD]
+    if not keep:
+        return None, min(g for g, _ in gaps)
+    return (keep[0] if len(keep) == 1 else Compound(children=keep)), 0.0
+
+
 def distance(a, b):
+    a, ga = _near_part(a, b)
+    if a is None:
+        return ga
+    b, gb = _near_part(b, a)
+    if b is None:
+        return gb
     ds = BRepExtrema_DistShapeShape(a.wrapped, b.wrapped)
     ds.Perform()
     return ds.Value() if ds.IsDone() else float("nan")
 
 
 def common_volume(a, b):
+    a, ga = _near_part(a, b)
+    b2, gb = _near_part(b, a) if a is not None else (None, 0.0)
+    if a is None or b2 is None:
+        return 0.0
+    b = b2
     op = BRepAlgoAPI_Common(a.wrapped, b.wrapped)
     if not op.IsDone():
         return float("nan")
@@ -146,7 +191,12 @@ def _body_prefilter(insts, pairs):
     return rest, settled
 
 
+SLOW_PAIR = 5.0             # s; exact pair checks slower than this are logged to out/rc/audit_slow_pairs.log
+WORKER_MEM_GB = 4.0         # address-space cap per checking process: a runaway boolean dies alone (the container's
+                            # 15 GB is shared with other jobs; one pair once took the whole audit down with OOM)
 PAIR_TIMEOUT = 90.0         # s; an exact pair check that runs longer is settled on meshes instead (and reported)
+MESH_DEEP = 0.1             # mm: a grid point counts as overlap only this far inside both meshes (2 x chord error)
+MESH_BATCH = 5000           # points per inside test in the mesh fallback (memory bound)
 MESH_TOUCH = 0.35           # mesh-fallback contact threshold: TOUCH_TOL + chord/sample error of the clouds
 
 
@@ -173,20 +223,59 @@ def _mesh_pair(a, b):
     g = np.stack(np.meshgrid(*[np.arange(l + step / 2, h, step) for l, h in zip(lo, hi)], indexing="ij"), -1).reshape(-1, 3)
     if not len(g):
         return min(d, PR.TOUCH_TOL), 0.0
-    inside = ma.contains(g) & mb.contains(g) if ma.is_watertight and mb.is_watertight else np.zeros(len(g), bool)
-    return 0.0 if inside.any() else min(d, PR.TOUCH_TOL), float(inside.sum()) * step ** 3
+    if not (ma.is_watertight and mb.is_watertight):
+        return min(d, PR.TOUCH_TOL), 0.0
+    if len(ma.faces) > len(mb.faces):
+        ma, mb = mb, ma                          # smaller mesh first: it rejects most points cheaply
+    import trimesh
+    n_in = 0
+    for k in range(0, len(g), MESH_BATCH):       # batched ray tests: one body-shell call took > 8 GB
+        q = g[k:k + MESH_BATCH]
+        q = q[ma.contains(q)]
+        if len(q):
+            q = q[mb.contains(q)]
+        if len(q):                               # inside both by more than the chord error of either mesh: parts
+            da = trimesh.proximity.closest_point(ma, q)[1]   # that only share a face (body joints, glazing in
+            db = trimesh.proximity.closest_point(mb, q)[1]   # its opening) are not counted as overlapping
+            n_in += int(((da > MESH_DEEP) & (db > MESH_DEEP)).sum())
+    return 0.0 if n_in else min(d, PR.TOUCH_TOL), float(n_in) * step ** 3
+
+
+def _cap_memory():
+    import resource
+    lim = int(WORKER_MEM_GB * 2 ** 30)
+    resource.setrlimit(resource.RLIMIT_AS, (lim, resource.getrlimit(resource.RLIMIT_AS)[1]))
+
+
+def _mesh_pair_capped(a, b):
+    """_mesh_pair; if it runs out of memory, distance from the clouds alone and, when they touch, an unknown (nan)
+    volume, which the report shows as a clash to look at rather than hiding it. (A forked, capped child deadlocked:
+    the parent is multi-threaded by then.)"""
+    try:
+        return _mesh_pair(a, b)
+    except MemoryError:
+        from scipy.spatial import cKDTree
+        d = float(cKDTree(_cloud(a)).query(_cloud(b), k=1)[0].min())
+        return (d, 0.0) if d > MESH_TOUCH else (d, float("nan"))
 
 
 def _worker(conn):
+    _cap_memory()
     while True:
         k = conn.recv()
         if k is None:
             return
         i, j = _G["pairs"][k]
-        conn.send((k,) + _pair_job((i, j))[2:])
+        t0 = time.time()
+        r = _pair_job((i, j))
+        dt = time.time() - t0
+        if dt > SLOW_PAIR:
+            with open(OUT / "audit_slow_pairs.log", "a") as fh:
+                fh.write(f"{dt:7.1f} s  {_G['names'][i]}  x  {_G['names'][j]}\n")
+        conn.send((k,) + r[2:])
 
 
-def _run_pairs(pairs, workers):
+def _run_pairs(pairs, workers, on_result=None):
     """Exact checks on `workers` forked processes, one pair at a time each over its own pipe, with a watchdog: a
     pair that runs past PAIR_TIMEOUT (or whose worker dies) has its worker killed and replaced, and the pair is
     settled by _mesh_pair. Batches of pairs go out only as workers come free, so nothing is lost on a kill."""
@@ -225,11 +314,18 @@ def _run_pairs(pairs, workers):
             except (EOFError, OSError):
                 continue                          # dead worker: handled below
             out[msg[0]] = msg[1:]
+            if on_result is not None:
+                on_result(msg[0], msg[1:])
+            if len(out) % 250 == 0:
+                print(f"    {len(out)}/{len(pairs)} pairs ({len(stalled)} stalled)", flush=True)
             feed(conn)
         for conn, (p, k, t0) in list(live.items()):
             if k is None or k in out:
                 continue
             if time.time() - t0 > PAIR_TIMEOUT or not p.is_alive():
+                i_, j_ = pairs[k]
+                with open(OUT / "audit_slow_pairs.log", "a") as fh:
+                    fh.write(f"STALL {_G['names'][i_]}  x  {_G['names'][j_]}\n")
                 p.kill()
                 p.join()
                 conn.close()
@@ -254,31 +350,126 @@ def clash_contact(insts, workers=2):
     (results [(i, j, distance, volume)], n_pairs, mesh_fallback [(name_i, name_j)])."""
     shapes = [it.shape for it in insts]
     bbs = [bbox(s) for s in shapes]
-    pairs = [(i, j) for i, j in itertools.combinations(range(len(insts)), 2) if near(bbs[i], bbs[j], PR.TOUCH_TOL + 0.01)]
+    names = [it.name for it in insts]
+    pairs = [(i, j) for i, j in itertools.combinations(range(len(insts)), 2) if near(bbs[i], bbs[j], PR.TOUCH_TOL + 0.01)
+             and not (re.search(ONE_ASSEMBLY, names[i]) and re.search(ONE_ASSEMBLY, names[j]))]
     n_pairs = len(pairs)
     pairs, settled = _body_prefilter(insts, pairs)
+    # pair-result cache keyed on both parts' geometry fingerprints: an edit re-checks only the pairs it touches
+    fps = [_fingerprint(it) for it in insts]
+    cache = _load_pair_cache()
+    reused = []
+    fb_cached = []          # pairs settled on meshes in an earlier run (deterministic: same geometry, same result)
+    todo = []
+    for i, j in pairs:
+        hit = cache.get(f"{fps[i]}|{fps[j]}")
+        if hit is not None:
+            reused.append((i, j, hit[0], hit[1]))
+            if len(hit) > 2 and hit[2]:
+                fb_cached.append((insts[i].name, insts[j].name))
+        else:
+            todo.append((i, j))
+    pairs = todo
+    print(f"    {len(reused)} pairs reused from the cache, {len(pairs)} to check", flush=True)
     _G["shapes"] = shapes
     _G["names"] = [it.name for it in insts]
-    res, stalled = _run_pairs(pairs, max(1, workers))
+    done = [0]
+
+    def keep(k, r):                    # cache each exact result as it lands: a killed run loses nothing
+        i, j = pairs[k]
+        cache[f"{fps[i]}|{fps[j]}"] = (float(r[0]), float(r[1]), False)
+        done[0] += 1
+        if done[0] % 10 == 0:
+            _save_pair_cache(cache)
+
+    res, stalled = _run_pairs(pairs, max(1, workers), keep)
     fb = []
     for k in stalled:
         i, j = pairs[k]
-        d, v = _mesh_pair(shapes[i], shapes[j])
+        d, v = _mesh_pair_capped(shapes[i], shapes[j])
         res.append((i, j, d, v))
         fb.append((insts[i].name, insts[j].name))
-    return res + settled, n_pairs, fb
+        cache[f"{fps[i]}|{fps[j]}"] = (float(d), float(v), True)
+        _save_pair_cache(cache)
+    for i, j, d, v in res:
+        cache[f"{fps[i]}|{fps[j]}"] = (float(d), float(v), (insts[i].name, insts[j].name) in fb)
+    _save_pair_cache(cache)
+    return res + reused + settled, n_pairs, fb + fb_cached
+
+
+PAIR_CACHE = ROOT / "out" / "rc" / "cache" / "pairs.json"
+
+
+def _fingerprint(it):
+    """Name + volume, area and bounding box (rounded): changes whenever the part's geometry changes."""
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(it.shape.wrapped, g)
+    gs = GProp_GProps()
+    BRepGProp.SurfaceProperties_s(it.shape.wrapped, gs)
+    bb = bbox(it.shape)
+    return hashlib.sha1(f"{it.name}:{abs(g.Mass()):.4f}:{abs(gs.Mass()):.4f}:{[round(float(v), 4) for v in bb]}".encode()).hexdigest()[:16]
+
+
+def _load_pair_cache():
+    try:
+        return json.loads(PAIR_CACHE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_pair_cache(cache):
+    PAIR_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    PAIR_CACHE.write_text(json.dumps(cache))
 
 
 # ------------------------------------------------------------------------------------------------ sweep
-SWEEP_TARGETS = r"^(body_|plate_|battery_case|battery_tray|servo_case|servo_bracket|motor_can|motor_endbell|motor_mount|" \
-                r"electronics_tray|diff_housing|steering_post|bumper|tower_|front_bearing|board_)"
+# body: the three shell sections (the lenses, glass, grille and mirrors sit in shell openings away from the arches;
+# the grille's mesh made each tyre-envelope distance query run for minutes). board: the PCB outline only.
+SWEEP_TARGETS = r"^(body_(front|mid|rear)$|plate_|battery_case|battery_tray|servo_case|servo_bracket|motor_can|motor_endbell|motor_mount|" \
+                r"electronics_tray|diff_housing|steering_post|bumper|tower_|front_bearing|board_pcb)"
 MOVERS = ("tyre_env", "rim", "lca", "uca", "link", "dogbone")
 # mounts each mover legitimately runs next to (hinges / joints), excluded from its clearance list
-OWN_MOUNTS = {"lca": r"^(block_|plate_)", "uca": r"^tower_", "link": r"^$", "dogbone": r"^diff_housing", "rim": r"^$",
+# (rear toe link: its inner cup rides on the ball stud under the rear tower's toe tab, in the tab's swing pocket)
+OWN_MOUNTS = {"lca": r"^(block_|plate_)", "uca": r"^tower_", "link": r"^tower_rear", "dogbone": r"^diff_housing", "rim": r"^$",
               "tyre_env": r"^$"}
 
 
-def sweep(insts, n_steer=7, n_bump=5):
+_TARGET_MESH = {}
+
+
+def _mesh_cloud_tree(shape):
+    from scipy.spatial import cKDTree
+    m = _mesh(shape)
+    c = _cloud(shape)
+    return m, c, cKDTree(c)
+
+
+def _sweep_distance(ms, t):
+    """Mover-to-target distance on meshes: exact B-rep distances against the spline body shells and spoked rims took
+    minutes per pose. Dense point clouds (0.6 mm spacing) give the candidates, then the candidates within 1 mm of the
+    cloud minimum are projected exactly onto the other triangulation (chord error 0.05 mm). Accuracy ~0.1 mm,
+    against a 1.5 mm requirement."""
+    import trimesh
+    from scipy.spatial import cKDTree
+    if t.name not in _TARGET_MESH:
+        _TARGET_MESH[t.name] = _mesh_cloud_tree(t.shape)
+    bm, bc, bt = _TARGET_MESH[t.name]
+    mc = _cloud(ms)
+    dd, _ = bt.query(mc, k=1, distance_upper_bound=PR.CLEAR + 6.0)
+    d0 = float(dd.min())
+    if not np.isfinite(d0):
+        return PR.CLEAR + 6.0
+    if d0 > PR.CLEAR + 3.0:
+        return d0
+    mm = _mesh(ms)
+    near_m = mc[dd < d0 + 1.0]
+    near_b = bc[cKDTree(mc).query(bc, k=1, distance_upper_bound=d0 + 1.0)[0] < d0 + 1.0]
+    d1 = float(trimesh.proximity.closest_point(bm, near_m)[1].min()) if len(near_m) else d0
+    d2 = float(trimesh.proximity.closest_point(mm, near_b)[1].min()) if len(near_b) else d0
+    return min(d0, d1, d2)
+
+
+def sweep(insts, n_steer=PR.SWEEP_STEER_N, n_bump=PR.SWEEP_BUMP_N):
     from . import bought as B
     from . import suspension as SU
     from . import steering as ST
@@ -297,6 +488,7 @@ def sweep(insts, n_steer=7, n_bump=5):
         W = h["wheel_centre"] * np.array([1, sg, 1])
         env_s = lib.loc_from_matrix(lib.frame_matrix(W, (0, 1, 0))) * env
         bumps = np.linspace(-h["travel_droop"], h["travel_bump"], n_bump)
+        print(f"    sweep {cn}", flush=True)
         for r in (racks if axle == "front" else [0.0]):
             for bmp in bumps:
                 T, TI, TO = kin.pose(axle, side, bmp, r)
@@ -320,7 +512,10 @@ def sweep(insts, n_steer=7, n_bump=5):
                         g = bbox_gap(mb, b)
                         if g > 8.0:
                             continue
-                        d = distance(ms, t.shape)
+                        ts = time.time()
+                        d = _sweep_distance(ms, t)
+                        if time.time() - ts > 5.0:
+                            print(f"    slow sweep pair {time.time() - ts:.0f} s: {cn} {mk} x {t.name}", flush=True)
                         key = (cn, mk, t.name)
                         if key not in worst or d < worst[key][0]:
                             worst[key] = (d, float(r), float(bmp))
@@ -330,6 +525,9 @@ def sweep(insts, n_steer=7, n_bump=5):
 
 
 # ------------------------------------------------------------------------------------------------ gears
+AIR_COLUMN_R = 12.0         # mm, fan intake air column (inside the 14.4 mm venturi bore, outside the 9 mm hub)
+FAN_SIDE_OK = {"plug_fan": "the fan's own plug on J12: the ECAD places J12 3.8 mm from the frame edge, it blocks a 2.5 x 5 mm "
+                           "patch of one exhaust side"}
 FAN_INTAKE_MIN = 10.0       # mm clear height above the fan intake (>= 1/3 of the 30 mm fan, typ. guidance)
 
 
@@ -348,7 +546,7 @@ def fan_check(insts):
     c = LY.L()["board_c"]
     want = BD.vehicle_xy("FAN", c)
     pos_err = float(np.hypot(f0[0] - want[0], f0[1] - want[1]))
-    gap_board = f0[2] - (c[2] + PR.params().board_t)
+    gap_board = f0[2] - (c[2] + BD.top_z())
     out = {"centre_err_mm": round(pos_err, 3), "gap_to_board_mm": round(gap_board, 2)}
     body = [it for it in insts if it.name.startswith("body_") and not it.name.startswith("body_post")]
     if body:
@@ -358,16 +556,27 @@ def fan_check(insts):
         vent = not any(q[2] > fd["z_top"] for it in body if bbox(it.shape)[0] <= f0[0] <= bbox(it.shape)[3]
                        for q in BO._hits(it.shape, (f0[0], f0[1], fd["z_top"] + 1.0), (0, 0, 1)))
         out["roof_vent_open"] = bool(vent)
-    side = []
+    side, noted = [], []
     frame = by["fan_frame"].shape
     for it in insts:
         if it.name.startswith(("fan_", "screw_fan", "nut_fan", "wire_fan", "board_", "body_")) or it.name == "fan_mount":
             continue
         b = bbox(it.shape)
         if near(bbox(frame), b, 3.0) and distance(frame, it.shape) < 3.0:
-            side.append(it.name)
+            why = FAN_SIDE_OK.get(it.name)
+            (noted if why else side).append({"part": it.name, "reason": why} if why else it.name)
     out["exhaust_obstructions"] = side
-    out["ok"] = (pos_err < 0.05 and abs(gap_board - BD.FAN_GAP) < 0.05 and not side
+    out["exhaust_noted"] = noted
+    # air path: a column of the fan's bore radius from the clamp ring up to the roof must be free of every part
+    # except the body skin (the roof vent is checked above)
+    z0 = fd["z_top"] + C.FAN_RING_T + 0.2
+    col = lib.cyl(AIR_COLUMN_R, 200.0, (f0[0], f0[1], z0))
+    if body:
+        col = col & BO.outer_inner()[1]          # up to the inner skin of the roof
+    blocked = [it.name for it in insts if not it.name.startswith(("body_", "fan_")) and near(bbox(col), bbox(it.shape), 0.0)
+               and common_volume(col, it.shape) > PR.CLASH_TOL]
+    out["air_column_blocked"] = blocked
+    out["ok"] = (pos_err < 0.05 and abs(gap_board - BD.FAN_GAP) < 0.05 and not side and not blocked
                  and (not body or ((out["skin_above_intake_mm"] or 1e9) >= FAN_INTAKE_MIN and out["roof_vent_open"])))
     return out
 
@@ -426,6 +635,7 @@ def min_wall(it, n=4000, seed=1):
     d = np.full(n, np.inf)
     dist = np.linalg.norm(loc - origins[ri], axis=1)
     ok = dist > 0.02
+    dist = dist + 1e-3                 # rays start 1e-3 inside the surface: thickness from the surface itself
     np.minimum.at(d, ri[ok], dist[ok])
     d = d[np.isfinite(d)]
     if not len(d):
@@ -434,36 +644,81 @@ def min_wall(it, n=4000, seed=1):
 
 
 # ------------------------------------------------------------------------------------------------ mass
+MASS_GROUPS = [  # (group, name regex) first match wins: the mass report's breakdown
+    ("body shell + details", r"^(body_|mirror_glass|screw_body|nut_body|rclip_)"),
+    ("interior + driver", r"^(interior_|driver_|steering_wheel)"),
+    ("wheels + tyres", r"^(rim_|tyre_|hex_|nut_[FR][LR]$)"),
+    ("battery", r"^(battery_case|battery_boot|battery_balance|battery_strap|battery_lead|xt60_male)"),
+    ("electronics + wiring", r"^(board_|fan_|plug_|wire_|battery_pigtail|xt60_female|standoff_|hall_sensor|magnet_)"),
+    ("motor + driveline", r"^(motor_|pinion|spur|propshaft|cup_|diff_|brg_|dogbone|spur_shaft)"),
+    ("steering + servo", r"^(servo_|bellcrank|drag_link|steering_post|stud_servo|tierod|stud_tierod)"),
+    ("suspension", r"^(lca|uca|upright|axle|damper|toelink|stud_|pin_|tower_|block_)"),
+    ("chassis + trays", r"."),
+]
+
+
+def print_infill(name):
+    """Core infill fraction of a printed part from its row in the print table (build.PRINT, what BUILD.md tells the
+    printer to use): "60 % gyroid" -> 0.6, "solid ..." / "100 %" -> 1.0. Falls back to PR.PRINT_INFILL."""
+    from . import build as BLD
+    for pat, _mat, _layer, _per, infill, *_ in BLD.PRINT:
+        if re.search(pat, name):
+            if infill.startswith("solid"):
+                return 1.0
+            m = re.match(r"\s*(\d+(?:\.\d+)?)\s*%", infill)
+            return float(m.group(1)) / 100.0 if m else PR.PRINT_INFILL
+    return PR.PRINT_INFILL
+
+
+def part_mass(it, p=None):
+    """(mass kg, volume mm^3, centroid) of one instance. Bought parts: datasheet / typical mass when given, else volume x
+    density. Printed parts: the as-printed model (PRINT_SKIN_T solid skin + PRINT_INFILL core) x PETG density."""
+    p = p or PR.params()
+    g = GProp_GProps()
+    BRepGProp.VolumeProperties_s(it.shape.wrapped, g)
+    v = abs(g.Mass())
+    c = g.CentreOfMass()
+    c = np.array([c.X(), c.Y(), c.Z()])
+    if it.mass_kg is not None:
+        m = it.mass_kg
+    elif it.printed:
+        gs = GProp_GProps()
+        BRepGProp.SurfaceProperties_s(it.shape.wrapped, gs)
+        skin = min(v, abs(gs.Mass()) * PR.PRINT_SKIN_T)
+        m = (skin + print_infill(it.name) * (v - skin)) * p.density
+    else:
+        m = v * (it.density or PR.masses()["steel"])
+    return m, v, c
+
+
 def massprops(insts):
     p = PR.params()
     rows, M, Mc = [], 0.0, np.zeros(3)
-    Mp = 0.0
+    Mp, Vp = 0.0, 0.0
+    groups = {g: 0.0 for g, _ in MASS_GROUPS}
     for it in insts:
-        g = GProp_GProps()
-        BRepGProp.VolumeProperties_s(it.shape.wrapped, g)
-        v = abs(g.Mass())
-        c = g.CentreOfMass()
-        c = np.array([c.X(), c.Y(), c.Z()])
-        if it.mass_kg is not None:
-            m = it.mass_kg
-        elif it.printed:
-            m = v * p.density * PR.INFILL_FACTOR
-        else:
-            m = v * (it.density or PR.masses()["steel"])
+        m, v, c = part_mass(it, p)
         if it.printed:
             Mp += m
+            Vp += v
         M += m
         Mc += m * c
         rows.append((it.name, m))
+        groups[next(g for g, rx in MASS_GROUPS if re.search(rx, it.name))] += m
     cg = Mc / M
     wb = p.wb
     front = (cg[0] + wb) / wb
     r = S.rc()["mass"]
-    return {"total_kg": round(M, 4), "target_kg": r["target_total"], "printed_kg_as_printed": round(Mp, 4),
-            "infill_factor": PR.INFILL_FACTOR, "cg_mm": [round(v, 2) for v in cg], "front_share": round(front, 4),
+    return {"total_kg": round(M, 4), "target_kg": r["target_total"],
+            "delta_pct": round(100 * (M - r["target_total"]) / r["target_total"], 1),
+            "printed_kg_as_printed": round(Mp, 4),
+            "print_model": f"{PR.PRINT_SKIN_T} mm solid skin + per-part infill core (build.PRINT, as in rc/BUILD.md)",
+            "printed_solid_fraction": round(Mp / max(Vp * p.density, 1e-12), 3),
+            "groups_kg": {g: round(v, 4) for g, v in groups.items()},
+            "cg_mm": [round(v, 2) for v in cg], "front_share": round(front, 4),
             "front_share_target": r["front_share"], "cg_height_mm": round(cg[2], 2), "cg_height_target_mm": r["cg_height"] * PR.MM,
             "parts": sorted([[n, round(m * 1000, 2)] for n, m in rows if m > 0], key=lambda r: -r[1])[:40],
-            "status": "modelled"}
+            "status": "modelled: datasheet / typical masses for bought parts, slicer-style model for printed parts"}
 
 
 # ------------------------------------------------------------------------------------------------ main
@@ -472,7 +727,13 @@ def _stage(verbose, t0, name):
         print(f"[{time.time() - t0:7.0f} s] {name}", flush=True)
 
 
+MAIN_MEM_GB = 10.0           # address-space cap for the audit process itself (mesh fallbacks raise MemoryError)
+
+
 def audit(skip_sweep=False, workers=2, verbose=True):
+    import resource
+    lim = int(MAIN_MEM_GB * 2 ** 30)
+    resource.setrlimit(resource.RLIMIT_AS, (lim, resource.RLIM_INFINITY))
     t0 = time.time()
     insts = A.build_all()
     names = [it.name for it in insts]
@@ -504,6 +765,12 @@ def audit(skip_sweep=False, workers=2, verbose=True):
     rep["contacts"] = sum(len(s) for s in adj.values()) // 2
     rep["clashes"] = sorted(clashes, key=lambda r: -r["mm3"] if r["mm3"] == r["mm3"] else 0)
     rep["allowed"] = allow
+    if ONE_ASSEMBLY_ROOT in names:          # board components: ECAD STEP solids + package bodies seated on the PCB
+        r0 = names.index(ONE_ASSEMBLY_ROOT)
+        for k, n in enumerate(names):
+            if k != r0 and re.search(ONE_ASSEMBLY, n):
+                adj[k].add(r0)
+                adj[r0].add(k)
     root = names.index("plate_front")
     seen, stack = {root}, [root]
     while stack:
@@ -531,19 +798,20 @@ def audit(skip_sweep=False, workers=2, verbose=True):
     p = PR.params()
     car = S.car()["dimensions"]
     by = {it.name: it for it in insts}
-    body = [it.shape for it in insts if it.name.startswith("body_") and not it.name.startswith("body_post")]
-    bbs = [bbox(s) for s in body]
+    # the car's overall width excludes the door mirrors (spec car dimensions), so the 1:10 check does too
+    body = [it.shape for it in insts if it.name.startswith("body_") and not it.name.startswith(("body_post", "body_mirror"))]
+    bbs = [bbox(s) for s in body] or [(0.0,) * 6]          # RC_NO_BODY: dims reported as a failure, not a crash
     ext = [max(b[3] for b in bbs) - min(b[0] for b in bbs), max(b[4] for b in bbs) - min(b[1] for b in bbs),
            max(b[5] for b in bbs) - 0.0]
     tgt = [car["overall_length"] * PR.MM * 0.1, car["overall_width"] * PR.MM * 0.1, car["overall_height"] * PR.MM * 0.1]
     plate_z = min(bbox(by["plate_front"].shape)[2], bbox(by["plate_rear"].shape)[2])
     low = min(bbox(it.shape)[2] for it in insts if not it.group and not it.name.startswith(("tyre", "rim")))
     rep["dims"] = {"body_mm": [round(v, 1) for v in ext], "car_x0.1_mm": tgt,
-                   "body_err_pct": [round(100 * (a - b) / b, 2) for a, b in zip(ext, tgt)],
+                   "body_err_pct": [round(100 * (a - b) / b, 2) for a, b in zip(ext, tgt)] if body else [None] * 3,
                    "ground_clearance_mm": round(plate_z, 3), "spec_ground_clearance_mm": p.ground,
                    "lowest_sprung_point_mm": round(low, 3),
                    "wheelbase_mm": p.wb, "track_mm": [p.track_f, p.track_r]}
-    dims_ok = all(abs(e) <= 1.0 for e in rep["dims"]["body_err_pct"]) and abs(plate_z - p.ground) < 0.01 and low >= p.ground - 0.01
+    dims_ok = bool(body) and all(abs(e) <= 1.0 for e in rep["dims"]["body_err_pct"]) and abs(plate_z - p.ground) < 0.01 and low >= p.ground - 0.01
     # sweep
     _stage(verbose, t0, 'sweep')
     if not skip_sweep:
@@ -600,9 +868,20 @@ def _print(rep):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-sweep", action="store_true")
+    ap.add_argument("--sweep-only", action="store_true", help="debug: run only the swept-clearance check")
     ap.add_argument("--workers", type=int, default=2)
     a = ap.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
+    if a.sweep_only:
+        t0 = time.time()
+        rows = sweep(A.build_all())
+        (OUT / "audit_sweep.json").write_text(json.dumps(rows, indent=1))
+        bad = [r for r in rows if r["min_mm"] < PR.CLEAR]
+        print(f"sweep: min {rows[0]['min_mm'] if rows else None} mm, {len(bad)} below {PR.CLEAR} mm "
+              f"({time.time() - t0:.0f} s)")
+        for r in rows[:12]:
+            print("   ", r)
+        sys.exit(1 if bad else 0)
     rep = audit(a.skip_sweep, a.workers)
     (OUT / "audit.json").write_text(json.dumps(rep, indent=1, default=str))
     sys.exit(0 if rep["result"] == "PASS" else 1)

@@ -14,7 +14,7 @@ import math
 from functools import lru_cache
 
 import numpy as np
-from build123d import Axis, Box, Pos, Wire, Spline, loft, make_face, Solid, Polygon
+from build123d import Axis, Box, Compound, Kind, Pos, Wire, Spline, loft, make_face, Solid, Polygon
 
 from . import chassis as C
 from . import kin
@@ -179,7 +179,7 @@ def tyre_sweep(clear=PR.BODY_ARCH_CLEAR):
     for cn, (axle, side) in {"FL": ("front", "left"), "FR": ("front", "right"), "RL": ("rear", "left"), "RR": ("rear", "right")}.items():
         h = p.hp[axle]
         W = h["wheel_centre"] * np.array([1, 1 if side == "left" else -1, 1])
-        racks = [-lock, -lock / 2, 0.0, lock / 2, lock] if axle == "front" else [0.0]
+        racks = np.linspace(-lock, lock, PR.SWEEP_STEER_N) if axle == "front" else [0.0]   # the audit's sweep poses
         base = lib.loc_from_matrix(lib.frame_matrix(W, (0, 1, 0))) * env
         for r in racks:
             T = kin.upright_T(axle, side, h["travel_bump"], r)   # full bump: the fender side of the sweep
@@ -238,6 +238,118 @@ def fan_vent():
     return out
 
 
+# ------------------------------------------------------------------------------------------------ scale details
+# Lamp lenses, grille and mirrors come from the car's own detail parameters (car.cad.params, full-size mm) x SCALE,
+# so the RC body carries the same lamp shapes and positions as the Apex GT. The lenses and the grille insert are cut
+# out of the shell and printed as separate parts (clear / red translucent PETG, black PETG mesh) that drop into the
+# openings and are glued along the cut edges.
+GRILLE_HOLE = 2.2          # grille mesh: diamond hole across flats (mm, 1:10 part)
+# diamond pitch (row-to-row stagger P/2, P/2): bar between diagonal neighbours = P / sqrt 2 - hole = min_wall + 0.2
+# (3.6 left 0.35 mm bars)
+GRILLE_PITCH = math.sqrt(2) * (GRILLE_HOLE + PR.params().min_wall + 0.2)
+GRILLE_DEPTH = 30.0        # cutter length along x from the nose tip (reaches through the fascia)
+LAMP_CUT_H = 60.0          # vertical extent of the headlamp cutter above the nose (car extrudes 500 mm full size)
+GLASS_MARGIN = 2.0         # glazing cutters stop 2 mm inside the car's glass seams (1:10 pillars stay printable)
+MIRROR_STALK_R = 1.6       # 1:10 mirror stalk radius (car stalk 44 x 17 mm ellipse is too thin to print at 1:10)
+MIRROR_GLASS_T = 0.5       # self-adhesive acrylic mirror disc in the head pocket (bought)
+
+
+def _details_cutters():
+    """[(name, cutter, material)] of the lamp lenses and the grille opening (1:10, vehicle frame, mm)."""
+    cp = _car_params()
+    if cp is None:
+        return []
+    from build123d import Face
+    k = SCALE
+    out = []
+    from apex import spec as S
+    x_nose = S.car()["dimensions"]["front_overhang"] * PR.MM * k
+    cx, cy = (v * k for v in cp.HEADLAMP_C)
+    a, b = (v * k for v in cp.HEADLAMP_AB)
+    z0 = 380.0 * k                              # car headlamp cutter base (car.cad.body._nose_pieces)
+    for sd, sg in (("L", 1.0), ("R", -1.0)):
+        ang = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+        w = Wire([Spline(*[(cx + a * np.cos(t), sg * (cy + b * np.sin(t)), z0) for t in ang], periodic=True)])
+        out.append((f"body_headlamp_{sd}", Solid.extrude(Face(w), (0, 0, LAMP_CUT_H)), "lens_clear"))
+    (y0, y1), (za, zb) = ((v * k for v in cp.TAIL_LAMP_Y), (v * k for v in cp.TAIL_LAMP_Z))
+    x_tail = x_nose - S.car()["dimensions"]["overall_length"] * PR.MM * k
+    for sd, sg in (("L", 1.0), ("R", -1.0)):
+        out.append((f"body_taillamp_{sd}", lib.rbox(40.0, y1 - y0, zb - za, r=min(2.0, (zb - za) / 2 - 0.2),
+                                                   c=(x_tail + 10.0, sg * (y0 + y1) / 2, (za + zb) / 2)), "lens_red"))
+    # glazing: windscreen and backlight cut in plan view inside the side/top seam (A/C pillars and cant rails stay),
+    # side glass cut in side view from the car's SIDE_GLASS outline. Printed in clear PETG, tinted in the render.
+    from car.cad import body as CB
+    gm = GLASS_MARGIN / k
+    for nm, (xa_, xb_) in (("body_windscreen", (cp.SCUTTLE_X, cp.ROOF_X[0])), ("body_backlight", (cp.ROOF_X[1], cp.BACKLIGHT_X))):
+        x0g, x1g = xa_ * k - GLASS_MARGIN, xb_ * k + GLASS_MARGIN
+        seam = [(x * k, y * k) for x, y in CB.seam_xy(-gm, 20.0) if xb_ + gm + 1.0 < x < xa_ - gm - 1.0]
+        seam = [(x0g, seam[0][1])] + seam + [(x1g, seam[-1][1])]
+        pts = seam + [(x, -y) for x, y in seam[::-1]]
+        out.append((nm, lib.prism(pts, 100.0, z0=CB.belt_z(xa_) * k), "glass_tint"))
+    from build123d import Plane, offset
+    xz = Plane(origin=(0, 0, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))      # local (x, y) = vehicle (x, z)
+    sg_pts = [(x * k, (z if z else CB.belt_z(x)) * k) for x, z in cp.SIDE_GLASS]
+    face = offset(Polygon(*lib.round_poly(sg_pts, 3.0, 4), align=None), amount=-GLASS_MARGIN, kind=Kind.INTERSECTION)
+    face = face.faces()[0]
+    for sd, sg in (("L", 1.0), ("R", -1.0)):
+        ext = Solid.extrude(xz * face, (0, sg * 80.0, 0)).moved(Pos(0, sg * 30.0, 0))
+        out.append((f"body_sideglass_{sd}", ext, "glass_tint"))
+    gz0, gz1 = (v * k for v in cp.GRILLE_Z)
+    gw = cp.GRILLE_HALF_W * k
+    out.append(("body_grille", lib.rbox(GRILLE_DEPTH, 2 * gw, gz1 - gz0, r=0.0, c=(x_nose - GRILLE_DEPTH / 2 + 1.0, 0.0,
+                                                                                  (gz0 + gz1) / 2)), "grille_black"))
+    return out
+
+
+def _grille_holes(cutter):
+    """Diamond-mesh hole cutters (along x) over the grille opening."""
+    bb = cutter.bounding_box()
+    holes = []
+    r = GRILLE_HOLE / math.sqrt(2)
+    ny = int((bb.max.Y - bb.min.Y) / GRILLE_PITCH)
+    nz = int((bb.max.Z - bb.min.Z) / (GRILLE_PITCH / 2))
+    yc, zc = (bb.min.Y + bb.max.Y) / 2, (bb.min.Z + bb.max.Z) / 2
+    for j in range(-nz // 2, nz // 2 + 1):
+        z = zc + j * GRILLE_PITCH / 2
+        off = (GRILLE_PITCH / 2) if j % 2 else 0.0
+        for i in range(-ny // 2 - 1, ny // 2 + 2):
+            y = yc + i * GRILLE_PITCH + off
+            if abs(y - yc) > (bb.max.Y - bb.min.Y) / 2 - 1.6 or abs(z - zc) > (bb.max.Z - bb.min.Z) / 2 - 1.6:
+                continue
+            pl = lib.plane_z((bb.min.X - 5.0, y, z), (1, 0, 0), (0, 1, 0))
+            d = pl * Polygon((r, 0), (0, r), (-r, 0), (0, -r), align=None)
+            holes.append(Solid.extrude(d.face() if hasattr(d, "face") else d, (bb.max.X - bb.min.X + 10.0, 0, 0)))
+    return holes
+
+
+def mirrors(outer):
+    """[(name, solid, material)] door mirrors (car.cad.params MIRROR_* x SCALE): stalk + ellipsoid head, trimmed to
+    the outer skin so the foot sits on it (glued), with the mirror-glass pocket and a bought acrylic disc in it."""
+    cp = _car_params()
+    if cp is None:
+        return []
+    from car.cad.body import _ellipsoid as _ell
+    out = []
+    k = SCALE
+    for sd, sg in (("L", 1.0), ("R", -1.0)):
+        f = np.array(cp.MIRROR_FOOT) * k * np.array([1.0, sg, 1.0])
+        h = np.array(cp.MIRROR_HEAD) * k * np.array([1.0, sg, 1.0])
+        f_in = f - (h - f) / np.linalg.norm(h - f) * 6.0         # start inside the skin, trimmed below
+        kk = cp.MIRROR_HEAD_SCALE
+        R = cp.MIRROR_HEAD_R * k
+        head = Pos(*h) * _ell(R, kk)
+        small = Pos(*h) * _ell(R * cp.MIRROR_POCKET_INSET, kk)
+        xr = h[0] - R * kk[0]
+        pd = cp.MIRROR_POCKET * k
+        pocket = _box(xr - 1.0, xr + pd, h[1] - 20.0, h[1] + 20.0, h[2] - 20.0, h[2] + 20.0) & small
+        m = (lib.rod(f_in, h, MIRROR_STALK_R) + head) - pocket - outer
+        m = max(m.solids(), key=lambda q: q.volume)
+        glass = _box(xr + pd - MIRROR_GLASS_T, xr + pd, h[1] - 20.0, h[1] + 20.0, h[2] - 20.0, h[2] + 20.0) & small
+        out.append((f"body_mirror_{sd}", m, "paint"))
+        out.append((f"mirror_glass_{sd}", glass, "chrome"))
+    return out
+
+
 def joint_bolts(outer, lip_in, cuts):
     """[(p_outer, n_out, p_inner)] of the M3 joint screws, two per side per joint, in the key ahead of each cut:
     the skin point, the outward skin normal there (the screw axis) and the lip's inner face on that axis."""
@@ -281,6 +393,18 @@ def shell_parts():
     shell = (outer - inner) - below
     for ct in cutters:
         shell = shell - ct
+    details = []
+    for nm, ct, mat in _details_cutters():
+        piece = shell & ct
+        if piece is not None and not piece.is_valid:
+            piece = piece.fix()               # thin skin pieces come out of the common with tolerance faults
+        if nm == "body_grille":
+            piece = lib.safe_cut(piece, Compound(children=_grille_holes(ct)))   # one boolean, checked
+        sols = sorted(piece.solids(), key=lambda q: -q.volume)
+        if not sols:
+            continue
+        details.append((nm, sols[0], mat))
+        shell = lib.safe_cut(shell, ct)
     bb = outer.bounding_box()
     x0, x1 = bb.min.X, bb.max.X
     n = PR.BODY_SECTIONS
@@ -290,7 +414,7 @@ def shell_parts():
     holes += _spot_faces(bolts)
     holes += fan_vent()
     for h in holes:
-        shell = shell - h
+        shell = lib.safe_cut(shell, h)        # checked: one spot face once inverted the whole shell
     # lips: band 2.4 mm behind the skin around each joint, above the sill, clear of the arches
     band_all = (inner - lip_in) - below
     for ct in cutters:
@@ -307,10 +431,10 @@ def shell_parts():
     for k in range(n):
         xa, xb = edges[k + 1], edges[k]
         sec = shell & (Pos((xa + xb) / 2, 0, 100) * Box(xb - xa, big, 400))
-        if k > 0:
-            sec = sec + lips[k - 1]           # lip fused to the section behind the joint, keys into the one ahead
+        if k > 0:                             # lip fused to the section behind the joint, keys into the one ahead
+            sec = sec + lib.safe_cut(lips[k - 1], secs[k - 1])     # (trimmed by it: they overlapped 7 mm^3)
         secs.append(sec)
-    return secs, cuts, {"x0": x0, "x1": x1, "bolts": bolts}
+    return secs, cuts, {"x0": x0, "x1": x1, "bolts": bolts, "details": details}
 
 
 def body_insts():
@@ -321,6 +445,18 @@ def body_insts():
     names = ["body_front", "body_mid", "body_rear"] if len(secs) == 3 else [f"body_{k}" for k in range(len(secs))]
     for nm, s in zip(names, secs):
         out.append(Inst(nm, s, "paint", printed=True, print_rot=(0, 0, 0), multi=len(s.solids()) > 1))
+    from . import interior as IN
+    for nm, sh, mat, printed in IN.parts(outer_inner()[1]):
+        if nm == "interior_tub":              # the floor ran through the joint lips (89 mm^3): trim it by the shell
+            for s in secs:
+                sh = lib.safe_cut(sh, s)
+        out.append(Inst(nm, sh, mat, printed=printed, mass_kg=None if printed else IN.MASS_VISOR,
+                        bom=None if printed else "visor"))
+    for nm, sh, mat in info["details"] + mirrors(outer):
+        if nm.startswith("mirror_glass"):
+            out.append(Inst(nm, sh, mat, mass_kg=0.0002, bom="mirror_glass"))
+        else:
+            out.append(Inst(nm, sh, mat, printed=True, print_rot=(0, 0, 0)))
     # joint screws (button head outside) + nuts on the lip
     for k, (p, n, pin) in enumerate(info["bolts"]):
         t = float((p - pin) @ n)

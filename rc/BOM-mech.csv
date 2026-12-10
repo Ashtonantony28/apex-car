@@ -1,0 +1,42 @@
+item,description,qty,unit_cad_est,total_cad_est,source,note
+axle,5 mm wheel axles / CVD stubs,4,3.00,12.00,online,
+ball_cup,"5 mm ball cup, M3 thread",8,0.40,3.20,online,set ~$6
+ball_stud,"M3 ball stud, 5 mm ball",26,0.45,11.70,online,26 for ~$12
+battery,"2S 7.4 V hardcase shorty LiPo, ~4000 mAh, XT60",1,40.00,40.00,hobby shop,
+battery_strap,Hook-and-loop battery strap 19 mm,2,2.00,4.00,online,pair $4
+bearing_10x15x4,Ball bearing 10x15x4 (6700ZZ),2,2.50,5.00,online,pair $5
+bearing_5x10x4,Ball bearing 5x10x4 (MR105ZZ),12,1.00,12.00,online,pack of 12 $12
+body_clip,Body R-clip,4,0.20,0.80,hobby shop,in the post set
+body_post,6 mm nylon body post,4,0.60,2.40,hobby shop,set with clips ~$5
+bumper_foam,Front bumper foam (EVA),1,3.00,3.00,hobby shop,
+damper,"Mini oil coil-over damper, ~45 mm eye to eye",4,7.00,28.00,hobby shop,set of 4 $28
+dogbone,Dogbone 5 mm with cross pins (rear),2,5.00,10.00,online,pair ~$10
+dupont,2.54 mm crimp housing + pins (servo / hall / fan leads),3,0.20,0.60,online,kit ~$10
+fan30,"30 x 30 x 10 mm 6 V cooling fan (ESC fan class), on J12",1,8.00,8.00,hobby shop,rc/ecad parts.yaml fan
+fan_screw,M3 x 12 thread-forming fan screw (into the fan frame),4,0.15,0.60,online,pack ~$3
+gear_diff,"1:10 bevel gear diff, 40T ring / 15T pinion, mod 0.8",2,25.00,50.00,online,pinion included
+hall,Hall sensor (wired to the board),1,0.00,0.00,ECAD BOM,costed in the ECAD BOM
+hex,12 mm aluminium hex hubs with pins,4,2.00,8.00,online,set of 4 $8
+hinge_pin,3 mm hinge pin (cut from rod) + e-clips,8,0.90,7.20,online,rod + clips ~$7
+m3_nut,M3 hex nut,49,0.05,2.45,online,in the screw kit
+m3_screw,"M3 socket / countersunk screw, assorted lengths",71,0.12,8.52,online,kit ~$15
+magnet,Neodymium magnet 3 x 2 mm,2,1.00,2.00,online,pair $2
+mirror_glass,"Self-adhesive acrylic mirror disc, 1:10 door mirror",2,0.50,1.00,online,sheet ~$4
+motor,"540 brushed can motor, 27T class, 3.17 mm shaft",1,18.00,18.00,hobby shop,
+outdrive_cup,"Outdrive cup 5 mm bore, 2 mm pin",2,3.00,6.00,online,
+pinion,"Pinion 30T module 0.6, 3.17 mm bore, set screw",1,8.00,8.00,hobby shop,
+propshaft,Centre propshaft 4 mm with pinned ends,1,6.00,6.00,online,
+servo,"Standard servo, MG996R class, 25T spline",1,15.00,15.00,online,
+servo_link,Short double ball-cup link 15 mm,1,3.00,3.00,hobby shop,from a ball-cup set
+servo_saver,"Servo saver, 25T (Tamiya 51000 class)",1,8.00,8.00,hobby shop,
+spur,Spur 70T module 0.6 (5 mm bore adapter),1,9.00,9.00,hobby shop,
+spur_shaft,5 mm steel shaft (spur / centre),1,2.00,2.00,online,
+standoff,M3 x 12 nylon standoff,4,0.30,1.20,online,pack ~$3
+turnbuckle,"M3 turnbuckle rod, L/R thread",4,2.00,8.00,online,4 for $8
+tyre,"Touring tyre 65 x 26 mm, foam insert",4,0.00,0.00,hobby shop,in the wheel set
+visor,"Smoke visor, vacuum-formed PETG sheet (driver helmet)",1,0.50,0.50,online,from a sheet offcut
+wheel,"Touring wheel 52 mm, 12 mm hex (set of 4 with tyres)",4,7.50,30.00,hobby shop,set $30 incl. tyres
+wheel_nut,M4 serrated flange nut,4,1.00,4.00,online,pack of 4 $4
+xt60,"XT60 connector half (battery side male, board pigtail female)",2,1.50,3.00,hobby shop,pair ~$3
+petg,"PETG filament for 65 printed parts (1.2 mm solid skin + per-part infill core (build.PRINT, as in rc/BUILD.md), +10 % waste)",0.684 kg,28.00/kg,19.15,online,from out/rc/mass.json
+TOTAL,"ESTIMATED total, CAD, excl. tax/shipping and the electronics (ECAD BOM)",,,361.32,,all prices are estimates

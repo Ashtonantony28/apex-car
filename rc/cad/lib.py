@@ -78,6 +78,23 @@ def sphere(r, c=(0, 0, 0)) -> Solid:
     return Pos(*c) * Sphere(r)
 
 
+def ellipsoid(c, axes, z_dir=(0, 0, 1), x_hint=(1, 0, 0)) -> Solid:
+    """Ellipsoid with semi-axes (a, b, c) along the local x, y, z of the frame (origin c, z along z_dir)."""
+    from OCP.gp import gp_GTrsf, gp_Mat
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_GTransform
+    g = gp_GTrsf()
+    g.SetVectorialPart(gp_Mat(axes[0], 0, 0, 0, axes[1], 0, 0, 0, axes[2]))
+    e = Solid(BRepBuilderAPI_GTransform(Sphere(1.0).solids()[0].wrapped, g, True).Shape()).solids()[0]
+    return loc_from_matrix(frame_matrix(c, z_dir, x_hint)) * e
+
+
+def limb(p0, p1, r0, r1) -> Solid:
+    """Tapered round limb from p0 (radius r0) to p1 (radius r1) with spherical ends (figure arms, legs)."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    return cone(r0, r1, float(np.linalg.norm(d)), tuple(p0), tuple(d)) + sphere(r0, tuple(p0)) + sphere(r1, tuple(p1))
+
+
 def rbox(lx, ly, lz, r=0.0, c=(0, 0, 0), r_all=0.0):
     """Box centred at c, vertical edges rounded by r (and all edges by r_all)."""
     b = Box(lx, ly, lz)
@@ -200,6 +217,52 @@ def tube_through(points, r) -> Solid:
     return sweep(make_face(circ), path, transition=Transition.ROUND)
 
 
+def tube_polyline(points, r, bend_r=None) -> Solid:
+    """Cable along a polyline through 3D points: straight cylinders joined by torus bends of radius bend_r (default
+    3 x r, reduced where the segments are short). Analytic faces only, so B-rep distance queries stay fast (spline
+    sweeps made the pairwise audit stall)."""
+    P = [np.asarray(p, float) for p in points]
+    keep = [P[0]]
+    for p in P[1:]:
+        if np.linalg.norm(p - keep[-1]) > 1e-6:
+            keep.append(p)
+    P = keep
+    R0 = 3.0 * r if bend_r is None else bend_r
+    starts, ends, bends = [P[0]], [], []
+    for k in range(1, len(P) - 1):
+        u = P[k] - P[k - 1]
+        v = P[k + 1] - P[k]
+        lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+        u, v = u / lu, v / lv
+        c = float(np.clip(u @ v, -1.0, 1.0))
+        th = math.acos(c)
+        if th < 1e-3:
+            ends.append(P[k])
+            starts.append(P[k])
+            continue
+        t_max = 0.49 * min(lu if k == 1 else lu / 2, lv if k == len(P) - 2 else lv / 2)
+        R = min(R0, t_max / math.tan(th / 2))
+        R = max(R, 1.05 * r)
+        t = R * math.tan(th / 2)
+        A, B = P[k] - u * t, P[k] + v * t
+        n = v - u * c
+        n /= np.linalg.norm(n)
+        C = A + n * R
+        z = np.cross(u, v)
+        z /= np.linalg.norm(z)
+        x = (A - C) / R
+        bends.append(Solid.make_torus(R, r, Plane(origin=tuple(C), x_dir=tuple(x), z_dir=tuple(z)), 0, 360, math.degrees(th)))
+        ends.append(A)
+        starts.append(B)
+    ends.append(P[-1])
+    pieces = [rod(a, b, r) for a, b in zip(starts, ends) if np.linalg.norm(b - a) > 1e-3] + bends
+    out = pieces[0]
+    if len(pieces) > 1:
+        out = out.fuse(*pieces[1:]).clean()
+    sols = out.solids()
+    return sols[0] if len(sols) == 1 else out
+
+
 def spring(od, wire_d, length, turns, closed_ends=True) -> Solid:
     """Helical compression spring along +z from z=0 to z=length (mean dia od - wire_d)."""
     R = (od - wire_d) / 2
@@ -287,6 +350,38 @@ def bevel_gear(module, z, z_mate, face_w, bore=0.0, back_t=2.0) -> Solid:
 
 
 # ------------------------------------------------------------------------------------------------ hardware
+def safe_cut(a, b, tol=1e-3):
+    """a - b, checked: OCCT occasionally returns an inverted or empty result when cutting a large spline shell
+    (seen on a body joint spot face). Retry with a fuzzy boolean, then with the tool nudged 0.01 mm; raise if all
+    fail rather than pass on a broken solid."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+
+    def ok(r):
+        v = r.volume if r is not None and r.wrapped is not None else -1.0
+        # (volume of a large trimmed spline shell is only good to ~0.5 %: allow 2 % growth, catch inversions)
+        return r is not None and r.is_valid and 0.0 < v <= abs(a.volume) * 1.02 + tol
+
+    r = a - b
+    if ok(r):
+        return r
+    if r is not None and r.wrapped is not None:
+        rf = r.fix()                   # ShapeFix: repairs tolerance / orientation faults the boolean left
+        if ok(rf):
+            return rf
+    print(f"safe_cut: plain cut failed (valid {r.is_valid if r is not None else None}), retrying fuzzy", flush=True)
+    for fuzzy, nudge in ((1e-4, None), (1e-3, None), (1e-4, (0.01, 0.01, 0.01))):
+        tool = b.moved(Pos(*nudge)) if nudge else b
+        op = BRepAlgoAPI_Cut()
+        op.SetFuzzyValue(fuzzy)
+        try:
+            r = a._bool_op((a,), (tool,), op)
+        except Exception:       # noqa: BLE001  (OCCT raises on some failures; try the next variant)
+            continue
+        if ok(r):
+            return r
+    raise RuntimeError("boolean cut failed (inverted / empty result)")
+
+
 def socket_screw(length, d=3.0, head_d=PR.M3_HEAD_D, head_h=PR.M3_HEAD_H) -> Solid:
     """ISO 4762 socket head screw; head on +z side of z=0 (under-head plane), shank along -z."""
     head = revolve_profile([(0, 0), (head_d / 2, 0), (head_d / 2, head_h - 0.3), (head_d / 2 - 0.3, head_h),

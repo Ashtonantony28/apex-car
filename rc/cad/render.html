@@ -37,7 +37,9 @@ const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.03).texture;
 const mats = {};
 for (const [k, m] of Object.entries(S.materials)) {
   mats[k] = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(m.color), metalness: m.metalness, roughness: m.roughness,
-    clearcoat: m.clearcoat || 0, clearcoatRoughness: 0.25, envMapIntensity: 0.75, side: THREE.DoubleSide });
+    clearcoat: m.clearcoat || 0, clearcoatRoughness: 0.25, envMapIntensity: 0.75, side: THREE.DoubleSide,
+    transparent: !!m.transmission, opacity: m.transmission ? 1.0 - 0.6 * m.transmission : 1.0,
+    depthWrite: !m.transmission });
 }
 const loader = new GLTFLoader();
 const geoCache = {};
@@ -102,8 +104,8 @@ window.renderView = async (i) => {
     for (const g of geos) {
       const mesh = new THREE.Mesh(g, mat);
       mesh.matrixAutoUpdate = false; mesh.matrix.copy(m);
-      mesh.castShadow = o.opacity === undefined; mesh.receiveShadow = true;
-      if (o.opacity !== undefined) mesh.renderOrder = 2;
+      mesh.castShadow = o.opacity === undefined && !mat.transparent; mesh.receiveShadow = true;
+      if (o.opacity !== undefined || mat.transparent) mesh.renderOrder = 2;
       root.add(mesh);
     }
   }

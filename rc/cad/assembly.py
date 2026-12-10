@@ -49,9 +49,15 @@ class Inst:
     dyn: str | None = None            # rebuilt per pose: 'damper', 'link', 'dogbone', 'steer'
 
 
-def source_hash() -> str:
+BODY_ONLY = ("body.py", "interior.py", "render.py", "build.py", "audit.py")   # do not change chassis / corner shapes
+NO_SHAPES = ("render.py", "build.py", "audit.py", "tess.py")   # change no shapes at all: left out of every cache key
+
+
+def source_hash(chassis_only: bool = False) -> str:
     h = hashlib.sha1()
     for f in sorted((ROOT / "rc" / "cad").glob("*.py")):
+        if f.name in NO_SHAPES or (chassis_only and f.name in BODY_ONLY):
+            continue
         h.update(f.read_bytes())
     for f in ("spec/rc.yaml", "spec/car.yaml"):
         h.update((ROOT / f).read_bytes())
@@ -191,17 +197,16 @@ def chassis_insts():
     out.append(Inst("electronics_tray", C.electronics_tray(), "petg_grey", printed=True))
     bd = BD.board()
     c = L["board_c"]
-    for k, v in bd.items():
-        out.append(Inst(k, v.moved(Pos(*c)), "pcb" if k != "board_parts" else "chip",
-                        mass_kg=PR.masses()["board"] if k in ("board_pcb", "board_step") else 0.0, multi=True))
-    out.append(Inst("board_headers", BD.headers().moved(Pos(*c)), "header", mass_kg=0.001, multi=True))
+    for k, (v, mat) in bd.items():      # board mass (spec estimate) carried by the PCB, components included
+        out.append(Inst(k, v.moved(Pos(*c)), mat, mass_kg=PR.masses()["board"] if k == "board_pcb" else 0.0,
+                        multi=k != "board_pcb"))
     out.append(Inst("fan_mount", C.fan_mount(), "petg_black", printed=True, print_rot=(90, 0, 0)))
     for k, (name, x, y, zt, kind) in enumerate([b for b in C.bolts() if b[0].startswith("board_")]):
         so = lib.prism([(3.0 * math.cos(a), 3.0 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]],
                        LY.BOARD_STANDOFF - 2.4, z0=p.plate_top + 2.4)
         so = so.moved(Pos(x, y, 0)) - lib.cyl(1.5, 30, (x, y, 0))
         out.append(Inst(f"standoff_{k}", so, "nylon", density=1.14e-6, bom="standoff"))
-        scr = lib.socket_screw(5.0).moved(Pos(x, y, c[2] + p.board_t))
+        scr = lib.socket_screw(5.0).moved(Pos(x, y, c[2] + BD.top_z()))
         out.append(Inst(f"screw_board_top_{k}", scr, "bolt", density=STEEL, bom="m3_screw"))
     out += wiring_insts()
     _fasteners(out)
@@ -214,7 +219,11 @@ def bumper_foam():
     s = lib.prism_spline([(PR.PLATE_FRONT_X + 1.0, -30.0), (PR.PLATE_FRONT_X + 12.0, -24.0), (PR.PLATE_FRONT_X + 15.5, 0.0),
                           (PR.PLATE_FRONT_X + 12.0, 24.0), (PR.PLATE_FRONT_X + 1.0, 30.0), (PR.PLATE_FRONT_X + 5.0, 0.0)],
                          C.BUMPER_H, z0=PR.params().plate_top)   # under the body's splitter
-    return s - C.bumper()
+    s = s - C.bumper()
+    for name, x, y, zt, kind in C.bolts():     # head + driver clearance around the bumper screws
+        if name.startswith("bumper_"):
+            s = s - lib.cyl(PR.M3_HEAD_D / 2 + 0.3, C.BUMPER_H + 1.0, (x, y, zt - 0.5))
+    return s
 
 
 def servo_matrix():
@@ -366,6 +375,14 @@ def _pair_route(centre, half_sep):
     return [[p + s * half_sep * n for p, n in zip(P, offs)] for s in (-1.0, 1.0)]
 
 
+MOTOR_LEAD_Z = 5.5         # motor lead centre above the top copper: over the tallest part under the fan (L1 2.8) +1.5
+MOT_B_LANE_Y = 5.3         # board y (down) of the MOT_B lane: clear of the J12 plug (y <= 3.3)
+MOT_A_LANE_Y = 9.3         # MOT_A lane, 4 mm further in (two 2.4 mm leads, 1.6 mm apart); passes over L1 (2.8 high)
+PIGTAIL_SEP = 6.5          # battery pigtail centres apart where they cross (2 x 2.1 radius + 2.3 mm)
+HALL_LEAD_Z = 56.0         # hall lead height: over the motor can (50.4) and under the interior floor (64)
+FAN_SCREW_SHORT = 0.5      # fan screw tip stops 0.5 mm above the fan's outlet face
+
+
 def wiring_insts():
     """Battery leads -> in-line XT60 pair (lying on the battery strap) -> pigtail to the board's BAT+/BAT- pads;
     motor leads (end-bell tabs -> MOT_A/MOT_B pads, in under the fan); servo lead (grommet -> over the servo and the
@@ -374,9 +391,9 @@ def wiring_insts():
     L = LY.L()
     out = []
     c = L["board_c"]
-    top = c[2] + p.board_t
+    top = c[2] + BD.top_z()
     hdr_top = top + BD.HEADER_H
-    W = lambda name, pts, r, mat: out.append(Inst(name, lib.tube_through(pts, r), mat, density=4.0e-6))
+    W = lambda name, pts, r, mat: out.append(Inst(name, lib.tube_polyline(pts, r), mat, density=4.0e-6))
     pad = lambda key, dz=0.0: np.append(BD.vehicle_xy(key, c), top + dz)
     # --- battery: leads to the male XT60, mated female, pigtail to the pads
     ex, sp = B.battery_lead_exit()
@@ -398,41 +415,58 @@ def wiring_insts():
         e = f_end + (0, o, 0)
         q = pad(key)
         # straight off the plug, up over the strap and the propshaft, then straight down onto the pad
-        if key == "BAT+":
-            mid = [(e[0] - 8.0, e[1] + 3.0, e[2] + 6.0), (q[0], -2.0, top + 26.0), (q[0], q[1] - 12.0, top + 20.0)]
-        else:
-            mid = [(e[0] - 8.0, e[1] + 3.0, e[2] + 3.0), (q[0] + 2.0, q[1] - 12.0, top + 20.0)]
+        if key == "BAT+":     # the + lead rides over the - lead (PIGTAIL_SEP between centres)
+            mid = [(e[0] - 4.5, e[1] + 1.0, e[2] + 1.5 + PIGTAIL_SEP), (q[0], -2.0, top + 22.0 + PIGTAIL_SEP),
+                   (q[0], q[1] - 12.0, top + 20.0)]
+        else:     # the - lead first runs back along the strap, then crosses under the + lead
+            mid = [(e[0] - 12.0, e[1] + 1.0, e[2] + 1.0), (q[0] + 2.0, q[1] - 12.0, top + 20.0)]
         W(f"battery_pigtail_{k}", [e, e - (6.0, 0, 0)] + mid + [q + (0, 0, 10.0), q + (0, 0, PR.BATT_LEAD_D / 2)],
           PR.BATT_LEAD_D / 2, "wire_red" if key == "BAT+" else "wire_black")
-    # --- motor leads: tab tips (end bell, +-y) -> MOT pads, entering under the fan (fan frame at top + 10)
+    # --- motor leads: tab tips (end bell, +-y) -> MOT pads under the fan (fan frame at top + FAN_GAP). The 10 mm bulk
+    # capacitors C1-C3 stand along the board's -y edge (vehicle +y) and the J5-J7 header row along its +y edge, so
+    # both leads come in over the board's front edge in two lanes (board y MOT_B_LANE_Y / MOT_A_LANE_Y), between the
+    # J12 plug and L1, over the FETs and under the fan, then turn onto their pads.
     ma = L["motor_axis"]
     eb_x = ma[0] - p.motor_l - 3.0
     tip_r = PR.MOTOR_ENDBELL_D / 2 + 5.0
-    zw = top + 5.4                                       # wire centre: over the components (<= 2.2), under the fan
-    for k, (s, key) in enumerate(((1, "MOT_B"), (-1, "MOT_A"))):
-        tab = np.array([eb_x, ma[1] + s * tip_r, ma[2]])
+    zw = top + MOTOR_LEAD_Z                              # wire centre: over the parts (<= 2.8), under the fan
+    xb_front = c[0] + p.board[0] / 2                     # board front edge (vehicle x)
+    for k, (s_, key, lane) in enumerate(((1, "MOT_B", MOT_B_LANE_Y), (-1, "MOT_A", MOT_A_LANE_Y))):
+        tab = np.array([eb_x, ma[1] + s_ * tip_r, ma[2]])
         q = pad(key)
-        if s > 0:
-            mid = [(tab[0] - 7.0, tab[1] + 1.5, zw + 2.0), (q[0] + 7.2, q[1] + 18.4, zw), (q[0], q[1] + 8.4, zw)]
-        else:     # along the board's right edge, between the propshaft and the J5 header
-            mid = [(tab[0] - 9.0, 4.0, zw + 1.5), (q[0] + 4.0, 3.8, zw), (q[0], 9.0, zw)]
-        W(f"wire_motor_{k}", [tab, tab + (0, s * 3.0, 0)] + mid + [q + (0, 0, 4.0), q + (0, 0, 1.2)], 1.2,
+        yl = BD.vehicle_xy((0.0, lane), c)[1]
+        mid = [(tab[0] - 6.5, tab[1] - s_ * 1.5, zw + 3.0), (xb_front + 4.0, yl + s_ * 4.0, zw + 1.0), (xb_front - 4.0, yl, zw),
+               (q[0] + 6.0, yl, zw), (q[0], yl + 4.0 * (1 if q[1] > yl else -1), zw)]
+        W(f"wire_motor_{k}", [tab, tab + (0, s_ * 3.0, 0)] + mid + [q + (0, 0, 4.0), q + (0, 0, 1.2)], 1.2,
           "wire_red" if k == 0 else "wire_black")
-    # --- servo lead: grommet face (-y end of the case, near its bottom) -> J5
+
+    # --- plugs on the headers: 2.54 mm crimp housings over the pins, the leads leave their tops
+    def plug(key, n, rot, name):
+        hx, hy, rot, n = BD.header_centre(key)
+        xy = BD.vehicle_xy((hx, hy), c)
+        z0 = top + BD.HEADER_BASE
+        out.append(Inst(name, B.dupont(n).moved(Rot(0, 0, rot)).moved(Pos(xy[0], xy[1], z0)), "cup_black",
+                        mass_kg=0.0005, bom="dupont"))
+        return np.array([xy[0], xy[1], z0 + B.DUPONT_L])
+
+    # --- servo lead: grommet face (-y end of the case, near its bottom) -> J5 (pins along the board x: rot 90)
     g = ST.geometry()
     cc = g["case"]
     gx = cc["x1"] - 4.0                                  # grommet 4 mm from the case bottom (servo(): -H + 4)
     start = np.array([gx, cc["y0"] - 2.5, g["shaft"][2]])
-    j5 = pad("J5", BD.HEADER_H)
+    j5 = plug("J5", 3, 90, "plug_servo")
     W("wire_servo", [start, start + (0, -5.0, 0), start + (-1.0, -7.0, 8.0), (cc["x1"] - 12.0, -6.0, cc["z1"] + 6.0),
-                     (10.0, -3.0, 50.0), (-20.0, -3.0, 52.0), (-50.0, -3.0, 56.0), (-90.0, -1.0, 56.0),
-                     (-125.0, 4.0, 54.0), (j5[0], j5[1], j5[2] + 12.0), j5 + (0, 0, 4.0), j5], 1.0, "wire_black")
-    # --- hall lead: from the top of the hall pocket on the bearing bracket -> J8
+                     (10.0, -3.0, 50.5), (-20.0, -3.0, 54.0), (-50.0, -3.0, 56.5),   # over the hall arm (top z 52.5)
+                     (-90.0, -1.0, 56.0),
+                     (-125.0, 4.0, 54.0), (j5[0], j5[1], j5[2] + 10.0), j5 + (0, 0, 3.0), j5], 1.0, "wire_black")
+    # --- hall lead: from the top of the hall pocket on the bearing bracket -> J8, kept out of the fan's air column
     rm = C.hall_radius()
     h0 = np.array([L["spur_x1"] + 2.15, 0.0, L["z_ax"] - 0.2 + rm + 1.5])     # top of the hall body (in its channel)
-    j8 = pad("J8", BD.HEADER_H)
-    W("wire_hall", [h0, h0 + (0, 0, 7.0), (h0[0] - 10.0, 6.0, h0[2] + 12.0), (-80.0, 10.0, 62.0), (-125.0, 10.0, 62.0),
-                    (-165.0, 45.0, 56.0), (j8[0], j8[1], j8[2] + 8.0), j8 + (0, 0, 3.0), j8], 0.8, "wire_white")
+    j8 = plug("J8", 3, 90, "plug_hall")
+    fx = C.fan_mount_dims()["f0"][0] - BD.FAN_SIZE[0] / 2 - 10.0               # behind the fan's air column
+    W("wire_hall", [h0, h0 + (0, 0, 7.0), (h0[0] - 10.0, 6.0, h0[2] + 12.0), (-80.0, 10.0, HALL_LEAD_Z),
+                    (-125.0, 10.0, HALL_LEAD_Z), (fx, 12.0, HALL_LEAD_Z), (j8[0] + 4.0, j8[1] - 12.0, j8[2] + 9.0),
+                    (j8[0], j8[1], j8[2] + 6.0), j8 + (0, 0, 2.0), j8], 0.8, "wire_white")
     # --- fan + its lead to J12
     fd = C.fan_mount_dims()
     f0 = fd["f0"]
@@ -442,14 +476,24 @@ def wiring_insts():
                         bom="fan30" if k == "fan_frame" else None))
     for k, (sx, sy) in enumerate(((1, 1), (1, -1), (-1, 1), (-1, -1))):
         x, y = f0[0] + sx * BD.FAN_HOLE_PITCH / 2, f0[1] + sy * BD.FAN_HOLE_PITCH / 2
-        L_s = C.FAN_RING_T + BD.FAN_SIZE[2] + PR.M3_NUT_H + 0.6
+        L_s = C.FAN_RING_T + BD.FAN_SIZE[2] - FAN_SCREW_SHORT
         out.append(Inst(f"screw_fan_{k}", lib.socket_screw(L_s).moved(Pos(x, y, fd["z_top"] + C.FAN_RING_T)), "bolt",
-                        density=STEEL, bom="m3_screw"))
-        out.append(Inst(f"nut_fan_{k}", lib.hex_nut().moved(Pos(x, y, f0[2] - PR.M3_NUT_H)), "bolt", density=STEEL, bom="m3_nut"))
-    j12 = pad("J12", BD.HEADER_H)
+                        density=STEEL, bom="fan_screw"))
+    j12 = plug("J12", 2, 0, "plug_fan")
     lead0 = np.array([f0[0] + BD.FAN_SIZE[0] / 2, f0[1] - 6.0, f0[2] + 2.0])     # lead exits the frame side
-    W("wire_fan", [lead0, lead0 + (2.0, 0, 0), j12 + (0, 0, 4.0), j12], 0.6,
-      "wire_red")
+    W("wire_fan", [lead0, lead0 + (2.0, 0, 0), (j12[0] - 0.5, j12[1] - 2.0, j12[2] + 4.0), j12 + (0, 0, 2.0), j12],
+      0.6, "wire_red")
+    # lead ends seated in their connector boots / housings / the fan frame grommet: the connector shape is cut from the
+    # lead, so the two touch over the seat instead of overlapping
+    conns = [it for it in out if it.name.startswith(("xt60_", "plug_", "fan_frame"))]
+    for it in out:
+        if not it.name.startswith(("wire_", "battery_lead", "battery_pigtail")):
+            continue
+        for cn in conns:
+            bb_a, bb_b = it.shape.bounding_box(), cn.shape.bounding_box()
+            if bb_a.min.X <= bb_b.max.X and bb_b.min.X <= bb_a.max.X and bb_a.min.Y <= bb_b.max.Y and \
+                    bb_b.min.Y <= bb_a.max.Y and bb_a.min.Z <= bb_b.max.Z and bb_b.min.Z <= bb_a.max.Z:
+                it.shape = max((it.shape - cn.shape).solids(), key=lambda q: q.volume)
     return out
 
 
@@ -468,7 +512,7 @@ def corner_insts():
         W = h["wheel_centre"]
         TO = h["tie_rod_outer"] if axle == "front" else h["toe_link_outer"]
         d, D, Bw = PR.BEARING_SMALL
-        yb1 = SU.hex_inner_y(axle) - 0.4
+        yb0, yb1 = SU.bearing_y(axle)
         hsu = lib.ball_stud_height(SU.STUD_NECK_UP)
         Mw = lib.frame_matrix(W, (0, 1, 0), (1, 0, 0))
         parts_l = {
@@ -477,7 +521,7 @@ def corner_insts():
             "uca": [("uca", uca, "petg_grey", True, None), ("uca_cap", ucap, "petg_grey", True, None)],
             "upright": [("upright", upr, "petg_black", True, None), ("axle", ax, "steel", False, "axle"),
                         ("brg_out", _place(lib.bearing(d, D, Bw), (W[0], yb1 - Bw, W[2]), (0, 1, 0)), "bearing", False, "bearing_5x10x4"),
-                        ("brg_in", _place(lib.bearing(d, D, Bw), (W[0], yb1 - 2 * Bw - 0.4, W[2]), (0, 1, 0)), "bearing", False, "bearing_5x10x4"),
+                        ("brg_in", _place(lib.bearing(d, D, Bw), (W[0], yb0, W[2]), (0, 1, 0)), "bearing", False, "bearing_5x10x4"),
                         ("hex", _place(B.hex_hub(), (W[0], W[1], W[2]), (0, 1, 0), (1, 0, 0)), "alu_blue", False, "hex"),
                         ("rim", lib.loc_from_matrix(Mw) * wh["rim"], "rim", False, "wheel"),
                         ("tyre", lib.loc_from_matrix(Mw) * wh["tyre"], "rubber", False, "tyre"),
@@ -539,7 +583,7 @@ def corner_dyn(bumps: dict, rack: float, envelope=False):
         out.append(Inst(f"{nm}_rod_{cn}", rod, "steel", density=STEEL, bom="turnbuckle", dyn="link", group=(cn, "link")))
         if axle == "rear":
             W = h["wheel_centre"]
-            y_in = SU.hex_inner_y(axle) - 0.4 - 2 * PR.BEARING_SMALL[2] - 0.4 - 1.0
+            y_in = SU.bearing_y(axle)[0] - 1.0
             cup_ball = np.array([W[0], y_in - LY.CUP_L + 3.0, W[2]]) * m
             cb = (T @ np.r_[cup_ball, 1])[:3]
             ob = np.array([L["diff_c"][0], sg * (PR.DIFF_CASE_L / 2 + 8.0 - 3.0), L["z_ax"]])
@@ -549,20 +593,17 @@ def corner_dyn(bumps: dict, rack: float, envelope=False):
 
 
 # ------------------------------------------------------------------------------------------------ all
-def build_all(use_cache=True):
-    from . import body as BO
-    nobody = bool(os.environ.get("RC_NO_BODY"))      # fast iteration on the chassis (body skipped)
-    key = source_hash() + ("_nobody" if nobody else "")
-    CACHE.mkdir(parents=True, exist_ok=True)
+def _load(key):
     idx = CACHE / f"assembly_{key}.pkl"
-    if use_cache and idx.exists():
-        meta = pickle.loads(idx.read_bytes())
-        insts = []
-        for d in meta:
-            shp = import_brep(str(CACHE / key / f"{d['name']}.brep"))
-            insts.append(Inst(**{**d, "shape": shp}))
-        return insts
-    insts = chassis_insts() + corner_insts() + ([] if nobody else BO.body_insts())
+    if not idx.exists():
+        return None
+    insts = []
+    for d in pickle.loads(idx.read_bytes()):
+        insts.append(Inst(**{**d, "shape": import_brep(str(CACHE / key / f"{d['name']}.brep"))}))
+    return insts
+
+
+def _save(key, insts):
     empty = [it.name for it in insts if it.shape is None or it.shape.wrapped is None]
     if empty:
         raise ValueError(f"empty shapes: {empty}")
@@ -573,8 +614,28 @@ def build_all(use_cache=True):
         d = dict(it.__dict__)
         d.pop("shape")
         meta.append(d)
-    idx.write_bytes(pickle.dumps(meta))
-    return insts
+    (CACHE / f"assembly_{key}.pkl").write_bytes(pickle.dumps(meta))
+
+
+def build_all(use_cache=True):
+    """All instances. Chassis + corners and the body are cached separately (chassis key ignores the body-only
+    modules), so body work does not rebuild the chassis."""
+    from . import body as BO
+    nobody = bool(os.environ.get("RC_NO_BODY"))      # fast iteration on the chassis (body skipped)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    kc = "chassis_" + source_hash(chassis_only=True)
+    ch = _load(kc) if use_cache else None
+    if ch is None:
+        ch = chassis_insts() + corner_insts()
+        _save(kc, ch)
+    if nobody:
+        return ch
+    kb = "body_" + source_hash()
+    bo = _load(kb) if use_cache else None
+    if bo is None:
+        bo = BO.body_insts()
+        _save(kb, bo)
+    return ch + bo
 
 
 def posed(insts, bumps: dict, rack: float):

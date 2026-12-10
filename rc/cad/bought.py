@@ -96,8 +96,9 @@ def battery() -> dict:
     case = case - lib.rbox(0.6, W * 0.7, H * 0.5, r=1.0, c=(-L / 2, 0, H / 2))          # end-cap seam
     # lead exit boot + balance lead
     boot = lib.rbox(2.5, 16.0, 6.0, r=1.2, c=(L / 2 + 1.25, 0, H * 0.6))      # moulded onto the end cap
-    bal = lib.tube_through([(L / 2 + 2.5, 6.4, H * 0.6), (L / 2 + 7.0, 6.4, H * 0.6), (L / 2 + 12.0, 9.0, H * 0.5),
-                           (L / 2 + 16.0, 12.0, H * 0.45)], 1.4)
+    # balance lead starts inside the boot and is trimmed by it: square seat, contact without overlap
+    bal = lib.tube_polyline([(L / 2 + 1.0, 6.4, H * 0.6), (L / 2 + 7.0, 6.4, H * 0.6), (L / 2 + 12.0, 9.0, H * 0.5),
+                             (L / 2 + 16.0, 12.0, H * 0.45)], 1.4) - boot
     return {"battery_case": case, "battery_boot": boot, "battery_balance": bal}
 
 
@@ -288,6 +289,24 @@ def xt60(male: bool) -> object:
     return s
 
 
+FAN_HOLE_TAP = 2.5      # fan corner holes as threaded by M3 thread-forming fan screws (no nuts under the fan: the
+                        # board's 10 mm bulk capacitors C1-C3 reach under the frame's -y edge)
+DUPONT_L = 14.0         # 2.54 mm Dupont (DuPont / "jumper") crimp housing length (typ. 14 mm)
+DUPONT_PIN_DEPTH = 6.0  # header pin engagement in the housing (2.5 mm base + 6 mm of the 8.5 mm pins)
+
+
+def dupont(n: int) -> object:
+    """n-way 2.54 mm crimp housing (servo / hall / fan plug). Local: base face centre at the origin, pins along y,
+    the lead leaves the top at z = DUPONT_L. Square sockets 0.8 mm (pins 0.64) DUPONT_PIN_DEPTH deep."""
+    L = 2.54 * n
+    s = lib.rbox(2.5, L - 0.04, DUPONT_L, r=0.25, c=(0, 0, DUPONT_L / 2))
+    for k in range(n):
+        o = (k - (n - 1) / 2) * 2.54
+        s = s - lib.rbox(0.8, 0.8, DUPONT_PIN_DEPTH + 0.01, c=(0, o, DUPONT_PIN_DEPTH / 2 - 0.005))
+        s = s - lib.rbox(1.2, 1.0, 0.6, c=(1.25, o, DUPONT_L * 0.55))        # latch windows on the face
+    return s
+
+
 def fan30() -> dict:
     """30 x 30 x 10 mm axial fan (3010 class, parts.yaml fan). Local: frame underside (outlet, the side facing the
     board) centre at the origin, intake at z = 10, air blows toward -z. Frame with venturi bore, 4 corner holes on a
@@ -297,7 +316,7 @@ def fan30() -> dict:
     frame = frame - lib.cyl(14.4, h + 2, (0, 0, -1))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            frame = frame - lib.cyl(1.6, h + 2, (sx * 12.0, sy * 12.0, -1))
+            frame = frame - lib.cyl(FAN_HOLE_TAP / 2, h + 2, (sx * 12.0, sy * 12.0, -1))
             frame = frame - Pos(sx * 12.0, sy * 12.0, h / 2) * Box(5.2, 5.2, h - 2 * 1.6)   # corner flange pockets
     hub_seat = lib.cyl(9.0, 1.2, (0, 0, 0))
     for k in range(3):                                   # three struts at the outlet
