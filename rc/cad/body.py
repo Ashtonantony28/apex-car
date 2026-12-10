@@ -36,7 +36,6 @@ from . import params as PR
 POST_D = 6.0               # standard 1:10 body post (nylon, 6 mm, typ.)
 POST_ABOVE = 6.0           # post length above the body skin (R-clip hole 2.5 mm below its top)
 RCLIP_WIRE = 1.0           # R-clip spring wire (typ. 1.0 mm)
-BBOX_MESH = (0.1, 0.3)     # deflection (mm, rad) of the triangulation the skin parts carry for their bounding boxes
 HEAD_GAP = 0.02            # joint screw heads sit on the convex skin itself (a head seat would thin the wall)
 SCALE = 0.1
 # Bump when car/cad/body_lines.py or the car params this file reads change: rc.cad.assembly's body cache key hashes
@@ -58,8 +57,7 @@ JOINT_X = (-600.0, -1856.0)
 JOINT_LIP = (5.0, 10.0)    # splice tab reach behind / ahead of a joint plane (the screw sits mid-way along the front reach)
 JOINT_T = ((3.3, 9.3), (3.3, 11.0))   # section parameters of the two tabs / screws a side at each joint: low on the body
 #                            side, and on the bonnet / roof (gently curved skin clear of the shoulder crease and scallop)
-TAB_FIT = 0.06             # fit clearance of a splice tab's lip under the section behind the joint (< TOUCH_TOL)
-TAB_SPLIT = 1.0            # the lip starts this far ahead of the joint plane (the joint face leans with the skin normal)
+TAB_FIT = 0.06             # glue line between a splice tab and the inner skins of the two sections (< TOUCH_TOL)
 TAB_W = 11.0               # tab width along the section
 GLASS_MARGIN = 2.0         # glazing stops 2 mm inside the car's glass seams (1:10 pillars stay printable)
 GLASS_FILLET = 30.0        # glazing corner radius (car mm)
@@ -68,6 +66,7 @@ MESH_BAR = 1.5             # bar between holes (mid-wall) and frame round the fi
 LAMP_BUCKET = (0.9, 3.0, 1.4)   # headlamp bucket: flange outside the lens outline, depth, projector dish depth
 LAMP_AIR = (0.12, 0.25)     # air gap between the bucket face and the lens / DRL (> TOUCH_TOL: the lens is held by
 #                            its opening, the bucket by its rim), run of the sloped pocket wall inside the lens outline
+LAMP_SLAB_MAX = 0.2        # the air pocket is a thin slab of the block under the lens: a larger cut is a failed boolean
 BEVEL = 0.3                # 45 deg bevel on both skin edges of every small inserted piece and mesh hole
 DRL_W = 2.4                # DRL blade width along the outboard edge of the headlamp (mm)
 DRL_FILLET = 1.2           # corner radius of the blade
@@ -522,10 +521,14 @@ def bumper_notch() -> Solid:
     return Solid.extrude(Face(w), (0.0, 2 * yn, 0.0))
 
 
+ARCH_CUT_OUT = 0.6          # the arch cutter's wall stands this far outside the skin: the audit's bounding boxes are
+#                             built on the poles of the cut faces, whose surface runs the cutter's full reach
+
+
 def opening_cutters() -> list:
     out = floor_plugs() + [bumper_notch()]
     for axle in ("front", "rear"):
-        a = ncut(arch_loop(axle), inn=PR.BODY_WALL + 1.2, out=3.0)
+        a = ncut(arch_loop(axle), inn=PR.BODY_WALL + 1.2, out=ARCH_CUT_OUT)
         out += [a, _mirror(a)]
     return out
 
@@ -825,7 +828,14 @@ def _lamp_units() -> list:
     nm /= np.linalg.norm(nm)
     # the pocket is the part of the block inside that outline and above the block's own face moved `air` down, so its
     # floor follows the real inner skin (thicker at the nose) and nothing is left hollow underneath
-    bucket = _largest(_sub(outer, _sub(outer & pocket, Pos(*(nm * air)) * outer)))
+    col = outer & pocket
+    for src in (section_inners()[_section_of(outer)], outer):
+        slab = _sub(col, Pos(*(nm * air)) * src)
+        if slab is not None and 0.0 < slab.volume < LAMP_SLAB_MAX * col.volume:
+            break
+    else:                                                  # OCCT returns the whole column when the cut fails
+        raise RuntimeError("_lamp_units: the air pocket behind the lens could not be cut")
+    bucket = _largest(_sub(outer, slab))
     lp = np.asarray(CP.HEADLAMP_LOOP, float)
     xr, xf = lp[:, 0].min(), lp[:, 0].max()
     for f, t, r in CP.HEADLAMP_PROJ:
@@ -888,15 +898,11 @@ def joint_tabs() -> list:
             tab = pad(lp, PR.BODY_FLANGE_T)
             m = -CB.skin_loop(lp)[1].mean(axis=0)
             m = m / np.linalg.norm(m)
-            # the tab is built on the front section's inner skin (glued there, with the screw); the lip under the
-            # section behind sits TAB_FIT lower: the two sections' inner skins are separate lofts up to 0.05 mm
-            # apart, and a flush lip ran 0.2 mm^3 into the rear section's wall
-            xs = xj * SCALE + TAB_SPLIT
-            big = 500.0
-            down = -m * np.array([0.0, 1.0, 1.0])                 # in the split plane: a shift with an x part opens a slit
-            down *= TAB_FIT / np.linalg.norm(down)
-            lip = Pos(*down) * _largest(tab & _box(xs - big, xs, -big, big, -big, big))
-            tab = _largest(_largest(tab & _box(xs, xs + big, -big, big, -big, big)) + lip)
+            # the tab sits TAB_FIT (a glue line, < the audit's contact tolerance) off the inner skin: the two sections'
+            # inner skins are separate lofts up to 0.05 mm apart, and a flush tab ran 0.2 mm^3 into the rear section's
+            # wall. (A lip stepped down behind the joint left a 0.06 mm step face looking along the sloping skin,
+            # which the wall check reads as a feather edge; OCCT fails to split these pads on a plane square to them.)
+            tab = Pos(*(-TAB_FIT * m)) * tab
             out += [(j, tab, m), (j, _mirror(tab), m * np.array([1.0, -1.0, 1.0]))]
     return out
 
@@ -1095,11 +1101,4 @@ def body_insts():
         out.append(Inst(f"rclip_{k}", clip, "steel", density=PR.masses()["steel"], bom="body_clip"))
         scr = lib.socket_screw(8.0).rotate(Axis.X, 180).moved(Pos(x, y, zb - 3.6))   # head under the bridge
         out.append(Inst(f"screw_body_post_{k}", scr, "bolt", density=PR.masses()["steel"], bom="m3_screw"))
-    # The skin parts carry a coarse triangulation (kept in the BREP cache): OCCT then takes their bounding boxes from
-    # it. Without one it boxes the poles of each trimmed B-spline face, which for the three sections is up to 3 mm
-    # outside the solid (the audit's 1 % dimension check read 182.8 mm for a body that is 176.8 mm wide).
-    from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    for it in out:
-        if it.name.startswith("body_") and it.printed:
-            BRepMesh_IncrementalMesh(it.shape.wrapped, BBOX_MESH[0], False, BBOX_MESH[1], True)
     return out

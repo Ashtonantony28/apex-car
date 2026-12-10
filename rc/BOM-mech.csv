@@ -38,5 +38,5 @@ visor,"Smoke visor, vacuum-formed PETG sheet (driver helmet)",1,0.50,0.50,online
 wheel,"Touring wheel 52 mm, 12 mm hex (set of 4 with tyres)",4,7.50,30.00,hobby shop,set $30 incl. tyres
 wheel_nut,M4 serrated flange nut,4,1.00,4.00,online,pack of 4 $4
 xt60,"XT60 connector half (battery side male, board pigtail female)",2,1.50,3.00,hobby shop,pair ~$3
-petg,"PETG filament for 65 printed parts (1.2 mm solid skin + per-part infill core (build.PRINT, as in rc/BUILD.md), +10 % waste)",0.684 kg,28.00/kg,19.15,online,from out/rc/mass.json
-TOTAL,"ESTIMATED total, CAD, excl. tax/shipping and the electronics (ECAD BOM)",,,361.32,,all prices are estimates
+petg,"PETG filament for 81 printed parts (1.2 mm solid skin + per-part infill core (build.PRINT, as in rc/BUILD.md), +10 % waste)",0.662 kg,28.00/kg,18.54,online,from out/rc/mass.json
+TOTAL,"ESTIMATED total, CAD, excl. tax/shipping and the electronics (ECAD BOM)",,,360.71,,all prices are estimates

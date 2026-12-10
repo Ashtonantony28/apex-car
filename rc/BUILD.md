@@ -52,20 +52,33 @@ Per-part settings (generated from `rc/cad/build.py PRINT`; sizes are in print or
 | uca | 4 | 30 x 38 x 12 | 3.1 | PETG grey | 0.2 | 4 | 60 % gyroid | none | flat, hinge sleeves horizontal |
 | uca_cap | 4 | 7 x 7 x 3 | 0.1 | PETG grey | 0.12 | 3 | 100 % | none | flange down |
 | upright | 4 | 24 x 25 x 13 | 2.3 | PETG black | 0.16 | 4 | 60 % gyroid | tree, touching the plate | hub axis vertical |
-| body_front | 1 | 135 x 173 x 79 | 56.0 | PETG red (sand + paint) | 0.16 | 3 | solid (1.2 mm wall) | tree, touching the plate | upright, open underside down |
-| body_mid | 1 | 142 x 173 x 107 | 65.4 | PETG red (sand + paint) | 0.16 | 3 | solid (1.2 mm wall) | tree, touching the plate | upright, open underside down |
-| body_rear | 1 | 142 x 175 x 106 | 82.0 | PETG red (sand + paint) | 0.16 | 3 | solid (1.2 mm wall) | tree, touching the plate | upright, open underside down |
-| interior_tub | 1 | 96 x 166 x 35 | 46.4 | PETG dark grey | 0.2 | 3 | 15 % gyroid | tree under the dash top | floor down |
+| body_front | 1 | 142 x 171 x 79 | 69.7 | PETG red (sand + paint) | 0.16 | 3 | solid (1.2 mm wall) | tree, touching the plate | upright, open underside down |
+| body_mid | 1 | 126 x 169 x 106 | 56.4 | PETG red (sand + paint) | 0.16 | 3 | solid (1.2 mm wall) | tree, touching the plate | upright, open underside down |
+| body_rear | 1 | 137 x 177 x 106 | 51.6 | PETG red (sand + paint) | 0.16 | 3 | solid (1.2 mm wall) | tree, touching the plate | upright, open underside down |
+| interior_tub | 1 | 96 x 161 x 35 | 45.5 | PETG dark grey | 0.2 | 3 | 15 % gyroid | tree under the dash top | floor down |
 | driver_figure | 1 | 64 x 29 x 31 | 8.9 | PETG (paint) | 0.08 | 2 | 15 % | tree | upright |
 | driver_helmet | 1 | 23 x 22 x 23 | 3.3 | PETG (paint) | 0.08 | 2 | 15 % | tree | upright |
 | steering_wheel | 1 | 23 x 18 x 18 | 0.5 | PETG (paint) | 0.08 | 2 | 15 % | tree | upright |
-| body_headlamp | 2 | 16 x 24 x 9 | 0.4 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
-| body_taillamp | 2 | 3 x 34 x 6 | 0.7 | PETG translucent red | 0.12 | 3 | solid | none | outer face up |
-| body_windscreen | 1 | 42 x 125 x 29 | 7.3 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
-| body_backlight | 1 | 37 x 123 x 20 | 6.3 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
-| body_sideglass | 2 | 92 x 18 x 23 | 2.9 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
-| body_grille | 1 | 8 x 54 x 10 | 3.6 | PETG black | 0.12 | 3 | solid | none | flat on its back |
-| body_mirror | 2 | 9 x 22 x 10 | 1.0 | PETG red | 0.08 | 2 | solid | tree | glass pocket up |
+| body_windscreen | 1 | 42 x 125 x 31 | 6.1 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
+| body_backlight | 1 | 37 x 114 x 18 | 6.6 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
+| body_sideglass | 2 | 85 x 16 x 23 | 4.1 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
+| body_headlamp_drl | 2 | 17 x 11 x 9 | 0.1 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
+| body_headlamp | 2 | 29 x 23 x 15 | 0.5 | PETG clear (or vac-formed 0.5 mm PETG) | 0.12 | 3 | solid | none | outer face up |
+| body_grille | 1 | 5 x 67 x 13 | 1.6 | PETG black | 0.12 | 3 | solid | none | flat on its back |
+| body_grille_side | 2 | 4 x 14 x 11 | 0.2 | PETG black | 0.12 | 3 | solid | none | flat on its back |
+| body_grille_scoop | 2 | 11 x 6 x 20 | 0.3 | PETG black | 0.12 | 3 | solid | none | flat on its back |
+| body_taillamp | 1 | 2 x 107 x 3 | 0.3 | PETG translucent red | 0.12 | 3 | solid | none | outer face up |
+| body_tailband | 1 | 2 x 110 x 6 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_0 | 1 | 15 x 4 x 11 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_1 | 1 | 15 x 4 x 11 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_2 | 1 | 16 x 12 x 8 | 0.5 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_3 | 1 | 16 x 12 x 8 | 0.5 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_4 | 1 | 15 x 4 x 11 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_5 | 1 | 15 x 4 x 11 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_6 | 1 | 15 x 11 x 4 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_tab_7 | 1 | 15 x 11 x 4 | 0.4 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_lampbucket | 2 | 33 x 26 x 19 | 1.8 | PETG | 0.2 | 3 | 40 % gyroid | as needed | as exported |
+| body_mirror | 2 | 9 x 18 x 10 | 1.0 | PETG red | 0.08 | 2 | solid | tree | glass pocket up |
 <!-- print-table:end -->
 
 Post-processing:

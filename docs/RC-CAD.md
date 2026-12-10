@@ -75,8 +75,9 @@ body-only edit does not rebuild the chassis.
   section, outer and inner skin alike. The inner skin is the car's skin offset along its true 3D normal by
   `BODY_WALL` (1.30 mm) plus local extras where the surface turns fast along x (`body.wall_at`: cowl, nose tip, tail
   edge, the slope ahead of the tower blister). Each section has its own inner loft. The 1 % dimension check runs
-  against the car's own solid; the skin parts carry a coarse triangulation so that OCCT's bounding boxes are the
-  solid's and not its spline poles'.
+  against the car's own solid. The audit's bounding boxes are built on the poles of each trimmed face, so a cutter
+  wall that reaches far outside the skin widens the box of the part it cut: the arch cutter stands only
+  `ARCH_CUT_OUT` (0.6 mm) outside the skin for that reason.
 - **Printable edges.** Joints are cut along the skin normals (`joint_keeper`), so the end faces are square to the
   wall. Every inserted piece (glass, lenses, DRL, grilles, tail band) and every mesh hole is cut with a cutter that
   follows the skin normal and breaks both skin edges with a 45 deg bevel (`bevel_cutter`): a small plate with square
@@ -90,6 +91,8 @@ body-only edit does not rebuild the chassis.
   + `BODY_ARCH_CLEAR`, so they are larger than the car's. (5) No shut-line grooves, handle recess or filler flap.
 - **Lamps.** The lens is held by its opening; the bucket behind it is glued by its rim and has a 0.12 mm pocket
   under the lens and the DRL (`LAMP_AIR`), so lens and bucket do not share a face.
+- **Splice tabs.** Each tab sits `TAB_FIT` (0.06 mm, a glue line inside the audit's contact tolerance) off the
+  inner skins: the two sections' inner skins are separate lofts up to 0.05 mm apart and a flush tab cut into one.
 - **Steering.** The drag link carries both inner tie-rod balls, as the sim models it. Lateral travel equals
   rack travel, and rack = 12 mm × sin(servo angle).
 - **Rear dampers.** They sit at x = −233 mm, moved 12 mm ahead of the axle at the RC CAD's request, so the
@@ -106,5 +109,5 @@ body-only edit does not rebuild the chassis.
 - **Known gaps.** C1-C3 (10 mm polymer caps) reach the fan underside exactly at nominal height and sit 2.7 mm
   inside the fan footprint: the ECAD should move them or use 8 mm parts. The front share is set by the packaging
   (servo, motor, board forward) and is reported, not tuned.
-  The wall check passes on every body part; `driver_figure` (0.63 mm, `interior.py`) still fails it. The mass is 1.593 kg
-  against 1.45 (+9.9 %, inside the ±10 % gate). The CG height is 37.3 mm against 30.
+  The wall check passes on every body part; `driver_figure` (0.63 mm, `interior.py`) still fails it. The mass is 1.573 kg
+  against 1.45 (+8.5 %, inside the ±10 % gate). The CG height is 37.0 mm against 30.
