@@ -109,6 +109,9 @@ def battery_lead_exit() -> tuple:
 
 
 # ------------------------------------------------------------------------------------------------ wheel + tyre
+RIM_SPOKE_W = 3.0   # spoke width (printed PETG: 2.5 x print.min_wall)
+RIM_PAIR_DEG = 11.0 # half angle between the two spokes of a pair (car.cad.params.WHEEL_PAIR_DEG)
+RIM_WINDOW_R0, RIM_SLOT_R0, RIM_WINDOW_FILLET = 11.5, 15.0, 0.9   # inner radius of the windows / of the slots, corner radius
 RIM_HUB_R = 8.6     # hub boss round the 12 mm hex (corners r 6.93): 1.7 mm wall, clear of the upright's ball-stud bosses
 def wheel() -> dict:
     """Wheel rim (axis +z, z=0 = wheel centre plane = hub mounting face, +z outboard; 12 mm hex pocket on the
@@ -125,19 +128,23 @@ def wheel() -> dict:
     face = lib.revolve_profile([(8.0, 1.0), (rb - t + 0.2, w / 2 - 3.0), (rb - t + 0.2, w / 2 - 1.2), (8.0, 4.0)])
     hub = lib.revolve_profile([(2.6, -PR.HEX_LEN), (RIM_HUB_R, -PR.HEX_LEN), (RIM_HUB_R, 3.0), (RIM_HUB_R - 0.6, 4.2), (2.6, 4.2)])
     disc = face + hub
+    # five twin spokes (the car's wheel at 1:10: ten spokes in pairs, a slot inside each pair, a window between
+    # pairs); every spoke RIM_SPOKE_W wide all the way out
     n = PR.RIM_SPOKES
-    for k in range(n):
-        a = 2 * math.pi * k / n + math.pi / n
-        r0, r1 = 11.5, rb - t - 2.6
+    hw = RIM_SPOKE_W / 2
+    r1 = rb - t - 2.6
+
+    def window(a, half, r0):
+        """Window centred on angle a between two spoke flanks `half` rad either side of it, from r0 to r1."""
         pts = []
-        for i in range(9):
-            th = a - 0.36 + 0.72 * i / 8
-            pts.append((r1 * math.cos(th), r1 * math.sin(th)))
-        for i in range(9):
-            th = a + 0.22 - 0.44 * i / 8
-            pts.append((r0 * math.cos(th), r0 * math.sin(th)))
-        win = lib.prism(lib.round_poly(pts, 1.6, 3), 12.0, z0=-2.0)
-        disc = disc - win
+        for r, sg in ((r1, 1.0), (r0, -1.0)):
+            h = half - math.asin(hw / r)
+            pts += [(r * math.cos(a + sg * (-h + 2 * h * i / 8)), r * math.sin(a + sg * (-h + 2 * h * i / 8))) for i in range(9)]
+        return lib.prism(lib.round_poly(pts, RIM_WINDOW_FILLET, 3), 12.0, z0=-2.0)
+    pair = math.radians(RIM_PAIR_DEG)
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        disc = disc - window(a, pair, RIM_SLOT_R0) - window(a + math.pi / n, math.pi / n - pair, RIM_WINDOW_R0)
     hexr = (p.hex_af + 0.05) / math.sqrt(3)
     disc = disc - lib.prism([(hexr * math.cos(a), hexr * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]],
                             PR.HEX_LEN + 0.01, z0=-PR.HEX_LEN - 0.005)

@@ -24,6 +24,7 @@ WORK = U.OUT / "render_work"
 RENDERS = U.OUT / "renders"
 # Tessellation: absolute chordal deflection (mm) and angular deflection (rad). The body skin gets the tight
 # pair so no faceting shows on reflections or silhouettes (0.05 mm on a 4 m car; 2.3 deg between facets).
+DRAFT = False
 BODY_TESS = (0.05, 0.04)
 PART_TESS = (0.10, 0.14)
 FRAME_TESS = (0.15, 0.18)
@@ -35,9 +36,12 @@ MATERIALS = {
     "carbon":       {"color": "#1d1f23", "metalness": 0.4, "roughness": 0.38, "clearcoat": 0.8},
     "glass":        {"color": "#27323a", "metalness": 0.0, "roughness": 0.05, "clearcoat": 1.0, "opacity": 0.42, "env": 1.2},
     "lens":         {"color": "#39424c", "metalness": 0.85, "roughness": 0.06, "clearcoat": 1.0, "clearcoatRoughness": 0.02, "env": 1.2},
-    "lens_clear":   {"color": "#e8eef2", "metalness": 0.0, "roughness": 0.03, "clearcoat": 1.0, "opacity": 0.22, "env": 1.3},
+    "lens_clear":   {"color": "#9aa6b0", "metalness": 0.0, "roughness": 0.03, "clearcoat": 1.0, "opacity": 0.10, "env": 0.8},
     "lens_red":     {"color": "#d0121c", "metalness": 0.2, "roughness": 0.10, "clearcoat": 1.0, "emissive": "#8a0a10"},
     "lamp":         {"color": "#f4f6f8", "metalness": 0.9, "roughness": 0.15},
+    "lamp_housing": {"color": "#2a2d33", "metalness": 0.85, "roughness": 0.28, "clearcoat": 0.6},
+    "drl":          {"color": "#f6f8ff", "metalness": 0.0, "roughness": 0.2, "emissive": "#dfe8ff"},
+    "mesh":         {"color": "#0e0f11", "metalness": 0.5, "roughness": 0.5},
     "frame_paint":  {"color": "#2b3038", "metalness": 0.35, "roughness": 0.42, "clearcoat": 0.5},
     "steel":        {"color": "#9ca3ab", "metalness": 1.0, "roughness": 0.25},
     "steel_dark":   {"color": "#5f656c", "metalness": 0.95, "roughness": 0.34},
@@ -136,9 +140,16 @@ def _fingerprint(part) -> str:
     return hashlib.sha256(txt.encode()).hexdigest()[:20]
 
 
+# Parts meshed by OCCT alone: the lamp housing's pocket wall comes out of the mesher with edges down to 1e-4 mm, on
+# which the exact-surface refinement never converges (one face ran to a 350 MB mesh). Its faces are plane, cylinder,
+# sphere and gently curved walls, which OCCT's own deflection control covers.
+NO_REFINE = ("headlamp_unit",)
+DRAFT_BODY_TESS = (0.25, 0.10)      # --draft: body panels at a fifth of the triangles (the full set takes > 30 min)
+
+
 def tess_for(part):
     if part.system == "body" or part.system == "glass":
-        return BODY_TESS
+        return DRAFT_BODY_TESS if DRAFT else BODY_TESS
     if part.system == "chassis":
         return FRAME_TESS
     return PART_TESS
@@ -154,7 +165,7 @@ def part_mesh(part):
     if f.exists():
         d = np.load(f)
         return Mesh(d["pos"], d["nrm"], d["tri"], d["fid"])
-    m = triangulate(part.shape, lin, ang)
+    m = triangulate(part.shape, lin, ang, refine=not part.name.split("/")[-1].startswith(NO_REFINE))
     np.savez(f, pos=m.pos.astype(np.float32), nrm=m.nrm.astype(np.float32), tri=m.tri.astype(np.int32), fid=m.face_id.astype(np.int32))
     return m
 
@@ -193,6 +204,10 @@ VIEWS = {   # name: (scene, direction to the camera, fov, extra view keys)
     "interior": ("cutaway", (-0.30, 1.0, 0.50), 24.0, {}),
     "lock_bump": ("lock", (0.95, 0.52, 0.16), 24.0, {}),
     "lock_bump_chassis": ("lock_chassis", (0.90, 0.75, 0.30), 24.0, {}),
+    # close-ups (fixed camera, no auto-fit): lamps, intakes and splitter; tail band, plate recess and diffuser
+    "nose_detail": ("static", (0.80, 0.52, 0.30), 20.0, {"target": (560.0, 330.0, 420.0), "dist": 3300.0}),
+    "tail_detail": ("static", (-0.85, -0.40, 0.25), 20.0, {"target": (-3050.0, -250.0, 520.0), "dist": 3600.0}),
+    "wheel_detail": ("static", (0.25, 1.0, 0.12), 18.0, {"target": (0.0, 800.0, 330.0), "dist": 2600.0}),
 }
 
 
@@ -228,7 +243,10 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default="", help="comma-separated view names")
     ap.add_argument("--quick", action="store_true", help="half resolution, for layout checks")
     ap.add_argument("--out", default=str(RENDERS))
+    ap.add_argument("--draft", action="store_true", help="coarser body tessellation (DRAFT_BODY_TESS), for styling checks")
     a = ap.parse_args(argv)
+    global DRAFT
+    DRAFT = a.draft
     names = [n for n in a.only.split(",") if n] or list(VIEWS)
     WORK.mkdir(parents=True, exist_ok=True)
     scenes, views = {}, []
@@ -238,11 +256,14 @@ def main(argv=None) -> int:
             t = time.time()
             scenes[scene], tris = write_scene_glbs(scene_parts(scene), scene)
             print(f"scene {scene}: {tris / 1e6:.2f} M triangles, {time.time() - t:.0f} s", flush=True)
-        cam = look(direction, (-1200.0, 0.0, 550.0), 9000.0, fov, 0.92)
+        if "dist" in extra:
+            cam = look(direction, extra["target"], extra["dist"], fov, 0.0)
+        else:
+            cam = look(direction, (-1200.0, 0.0, 550.0), 9000.0, fov, 0.92)
         if "up" in extra:
             cam["up"] = list(extra["up"])
         v = {"name": n, "objects": scenes[scene], "camera": cam}
-        v.update({k: list(val) if isinstance(val, tuple) else val for k, val in extra.items() if k != "up"})
+        v.update({k: list(val) if isinstance(val, tuple) else val for k, val in extra.items() if k not in ("up", "target", "dist")})
         views.append(v)
     w, h = (1000, 625) if a.quick else (1920, 1200)
     out = render(views, WORK, Path(a.out), w, h)

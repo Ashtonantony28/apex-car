@@ -13,8 +13,10 @@ PIVOT_BOLT_R = 6.0            # M12 pivot bolts
 # ---------------------------------------------------------------- body
 ARCH_CLEARANCE = 40.0         # wheel-arch radius = unloaded tyre radius + bump travel + this (audit requires >= 15)
 ARCH_INNER_Y = 560.0          # arch cut-outs start this far from the centre plane (inboard of the tyre at lock)
-BODY_LOFT_STATIONS = 46       # loft sections between the nose and tail run-outs (plus 16 clustered in them)
-UNDERSIDE_INSET = 100.0       # floor opening: plan outline inset from the widest line (keeps the sill returns)
+BODY_LOFT_STATIONS = 60       # loft sections between the nose and tail run-outs (plus 16 clustered in them and the
+#                               feature stations of body_lines.FEATURE_STATIONS)
+UNDERSIDE_INSET = 88.0        # floor opening: plan outline inset from the widest line (keeps the sill returns; the sill tubes at
+#                               y 722 stay inside the opening at the waist of the body, half width 828)
 UNDERSIDE_TOP_Z = 400.0       # floor opening is cut up to this height inside the inset outline
 UNDERSIDE_X = (-3050.0, 600.0)  # floor opening from the diffuser front edge to the splitter rear edge
 INNER_SKIN_END = 0.35         # inner skin loft starts/ends at this fraction of the nose / tail run-out
@@ -27,6 +29,11 @@ WHEEL_PCD = 114.3
 WHEEL_STUD_R = 6.0            # M12x1.5 studs
 WHEEL_CENTRE_BORE_R = 32.0    # 64 mm hub-centric bore
 WHEEL_SPOKES = 10
+WHEEL_PAIR_DEG = 11.0         # the ten spokes stand in five pairs: half angle between the two spokes of a pair
+WHEEL_SPOKE_W = 26.0          # spoke width at the back of the dish
+WHEEL_SPOKE_DRAFT_DEG = 3.0   # draft of the spoke flanks (windows open towards the wheel face)
+WHEEL_WINDOW_R0, WHEEL_SLOT_R0 = 98.0, 126.0   # inner radius of the windows between pairs / of the slots inside a pair
+WHEEL_NUT_AF, WHEEL_NUT_H = 19.0, 17.0         # M12 x 1.5 wheel nut (19 mm AF, typ.)
 RIM_FLANGE_H = 17.5           # J flange height
 RIM_WALL = 6.0
 RIM_DROP = 20.0               # drop-centre depth
@@ -75,6 +82,7 @@ MATERIALS = {
     "leather": (900.0, "leather"), "dash": (1050.0, "dash"), "radiator": (2700.0, "radiator"),
     "tank": (2700.0, "tank"), "battery": (2300.0, "battery"), "hdpe": (950.0, "plastic"), "copper": (8900.0, "copper"),
     "harness": (1100.0, "harness"), "red_plastic": (1050.0, "red_plastic"),
+    "lamp_housing": (1200.0, "lamp_housing"), "drl": (1200.0, "drl"), "mesh": (1150.0, "mesh"),
 }
 
 # ---------------------------------------------------------------- suspension hardware (mm)
@@ -218,33 +226,56 @@ BONNET_EDGE = 0.78            # bonnet side shut line as a fraction of the local
 ROOF_X = (-1150.0, -1940.0)   # roof panel front / rear edge (windscreen header, backlight top)
 BACKLIGHT_X = -2350.0         # rear window base
 # Seam between the body side and the top panels as the section parameter t (control index of the section
-# B-spline: 6 = shoulder, 7 = glass base, 9 = cant rail, 11 = centre line) against station x: bonnet edge on the
-# wing crown, up the A-pillar to the cant rail, down the C-pillar to the boot-lid edge.
-TOP_EDGE_T = ((455.0, 7.2), (-695.0, 7.2), (-1150.0, 9.3), (-1940.0, 9.3), (-2350.0, 7.9), (-2530.0, 7.2), (-2860.0, 7.2))
-T_FLOOR = 2.0                 # lower edge of the body side: the floor opening starts at the rocker tuck-under
+# B-spline: 7 = shoulder / wing crest, 8 = glass base / bonnet valley, 10 = cant rail, 12 = centre line) against station x:
+# bonnet edge in the valley inboard of the wing crest, up the A-pillar to the cant rail, down the C-pillar to the boot-lid edge.
+TOP_EDGE_T = ((455.0, 8.25), (-695.0, 8.25), (-1150.0, 10.3), (-1940.0, 10.3), (-2350.0, 8.9), (-2530.0, 8.25), (-2860.0, 8.25))
+T_FLOOR = 2.1                 # lower edge of the body side: the floor opening starts at the rocker tuck-under (at 2.0 the
+#                               sill's return lip reached y 715, into the S1-D1 / S2-W1 uprights at y 700 +- 19)
 GLASS_BOND_GAP = 0.4          # bonded glass / roof joints: adhesive line (below the audit contact tolerance)
 PANEL_STATION_PITCH = 90.0    # loft sections of a panel are at most this far apart (the one-piece skin uses 88 mm)
 PANEL_T_STEP = 0.1            # section-parameter spacing of the points each panel arc is interpolated through
-T_SIDE_MAX, T_TOP_MIN = 9.6, 6.9   # the side / top lofts run to these fixed parameters and are then trimmed to the seam in plan
+T_SIDE_MAX, T_TOP_MIN = 10.6, 7.9   # the side / top lofts run to these fixed parameters and are then trimmed to the seam in plan
 SEAM_Z = 600.0                # the plan-view seam trim only acts above this height (the seam is always higher)
 PANEL_SLIVER_MM3 = 3000.0     # offcuts smaller than this where two shut lines cross are discarded
+NOSE_TIP_SOLID = 0.30         # the same at the nose: deeper (15 mm), because the leading edge turns under into the intake face
 CLIP_TIP_SOLID = 0.12         # the last fraction of the nose / tail run-out is a solid fascia (the skin is too steep to offset)
 SILL_JOINT_X = (-375.0, -2075.0)   # sill / door joint runs from inside the front arch to inside the rear arch
-GRILLE_SLOTS = 4
 BODY_PAD_R = 9.0              # ball pad on the end of a panel post, bonded to the inner skin
 BODY_SIDED = ("wing", "door", "sill", "bodyside")
-TAIL_SPLIT_T = 4.6            # tail panel (ducktail) above / rear bumper below: section parameter of the joint (z ~ 655)
-TAIL_SPLIT_Z = 655.0          # nominal height of that joint (aim height for posts)
-BELT = ((-700.0, 890.0), (-1880.0, 915.0))        # door top / side-glass base line (x, z)
+TAIL_SPLIT_T = 4.35           # tail panel (ducktail) above / rear bumper below: section parameter of the joint (z ~ 620)
+TAIL_SPLIT_Z = 620.0          # nominal height of that joint (aim height for posts)
+BELT = ((-700.0, 905.0), (-1880.0, 908.0))        # door top / side-glass base line (x, z)
 DOOR_X = (-695.0, -1850.0)    # door front (= scuttle joint) / rear edge
 SIDE_GLASS = ((-790.0, 0.0), (-1235.0, 1140.0), (-1500.0, 1165.0), (-1790.0, 1150.0), (-1850.0, 0.0))  # (x, z); z = 0: on the belt
-GRILLE_HALF_W, GRILLE_Z, GRILLE_BAR = 270.0, (300.0, 400.0), 9.0    # nose intake: four slots feeding the radiator
-SIDE_INTAKE = ((-1895.0, 440.0), (-2005.0, 470.0), (-1990.0, 630.0), (-1895.0, 600.0))   # (x, z) ahead of the rear arch
-EXHAUST_CUTOUT_HALF_W, EXHAUST_CUTOUT_Z = 150.0, 352.0   # notch in the rear valance for the two tailpipes
-HEADLAMP_C, HEADLAMP_AB = (612.0, 492.0), (78.0, 118.0)    # plan centre (x, y) and semi-axes of the lens outline
-TAIL_LAMP_Y, TAIL_LAMP_Z = (300.0, 640.0), (690.0, 748.0)
+# Nose intakes, (y, z) outlines cut along x through the intake face (left half; mirrored): the centre opening feeds the
+# radiator (core 580 x 220 behind it), the outboard pair are the front brake ducts.
+INTAKE_MAIN = ((0.0, 205.0), (300.0, 205.0), (345.0, 338.0), (0.0, 338.0))
+INTAKE_SIDE = ((395.0, 212.0), (520.0, 222.0), (545.0, 320.0), (405.0, 330.0))
+INTAKE_FILLET = 26.0
+GRILLE_X = (744.0, 748.0)     # nose grille carrier: a moulded bulkhead plate across the nose behind the intake face
+GRILLE_Z_MAX = 372.0          # top edge of the grille carrier (below the leading-edge fascia)
+MESH_HOLE, MESH_PITCH = 15.0, 21.0   # grille mesh: diamond hole across flats / diagonal pitch (6 mm bars)
+MESH_T = 4.0                  # moulded mesh thickness
+SIDE_INTAKE = ((-1882.0, 485.0), (-1992.0, 520.0), (-1972.0, 705.0), (-1882.0, 672.0))   # (x, z) on the scallop's return wall
+#                               ahead of the rear arch (rear-brake / oil-cooler duct)
+EXHAUST_CUTOUT_HALF_W, EXHAUST_CUTOUT_Z = 500.0, 452.0   # rear valance cut-out: diffuser exit and the two tailpipes
+# Headlamp lens outline on the nose as (x, t): a slim blade that follows the wing crest (t = 7) back from the leading
+# edge, swept back at its outer rear corner. Rounded in (x, HEADLAMP_T_MM x t) space.
+HEADLAMP_LOOP = ((474.0, 7.02), (522.0, 8.50), (752.0, 8.12), (792.0, 7.74), (742.0, 7.22))
+HEADLAMP_T_MM, HEADLAMP_FILLET = 90.0, 20.0
+HEADLAMP_HOUSING = (9.0, 22.0, 60.0, 42.0)   # housing outline inside the lens outline, pocket inside the housing outline (mm),
+#                               housing depth and pocket depth below the lens
+HEADLAMP_PROJ = ((0.32, 7.78, 25.0), (0.60, 7.72, 21.0))   # projector lenses: (fraction of the lamp length from the rear, t, radius)
+HEADLAMP_PROJ_DEPTH = 31.0    # projector centre below the outer skin
+HEADLAMP_DRL = (0.16, 0.86, 0.19, 0.11)   # LED strip: from / to (fractions of the lamp length), offset inboard of the outer
+#                               edge and width (both in t)
+# Tail: a full-width light band in the cut-off tail face, (y, z) outlines (left half; mirrored about y = 0)
+TAIL_BAND = ((0.0, 742.0), (575.0, 742.0), (600.0, 812.0), (0.0, 812.0))       # gloss-black band
+TAIL_LAMP = ((0.0, 766.0), (330.0, 766.0), (352.0, 754.0), (552.0, 754.0), (570.0, 800.0), (352.0, 800.0), (330.0, 788.0), (0.0, 788.0))
+#                               red lens: a slim strip across the car that thickens into the lamp clusters at each end
+PLATE_RECESS = (260.0, (520.0, 640.0), 14.0, 3.0)   # number plate: half width, z range, recess depth, tray wall
 MIRROR_FOOT, MIRROR_HEAD = (-800.0, 690.0, 890.0), (-812.0, 852.0, 946.0)   # stalk root inside the door skin, head centre
-DIFFUSER_X, DIFFUSER_Z, DIFFUSER_HALF_W = (-2690.0, -3040.0), (120.0, 228.0), 560.0   # underside on the spec ground clearance;
+DIFFUSER_X, DIFFUSER_Z, DIFFUSER_HALF_W = (-2690.0, -3185.0), (120.0, 250.0), 560.0   # underside on the spec ground clearance;
 #                               front edge behind the rear lower wishbone (rear leg, bush housing and tabs reach x -2671): at
 #                               full droop the wishbone swings down through the height of a plate under it (extreme-pose audit)
 DIFFUSER_FIN_Y, DIFFUSER_FIN_H = (165.0, 420.0), 70.0   # strake stations (clear of the R2-RE1 rails at y 250) and exit height
@@ -257,12 +288,10 @@ ARCH_LINER_LIP_INSET = 1.0    # the liner ends this far inside the outer skin su
 ARCH_LINER_SECTIONS = 37      # loft sections over the upper half of the arch (every 5 deg)
 ARCH_LINER_WALL_R = {"rear": 300.0}   # inner wall of the rear liner: annulus from this radius (coil-over, arms, links and
 #                               half-shaft all pass inside r 255 at y 580 over the travel) out to the liner band
-DOOR_HANDLE_AT, DOOR_HANDLE_SEMI = (-1745.0, 900.0, 800.0), (62.0, 15.0, 11.0)   # aim point near the skin; semi-axes (x, across, proud)
-FILLER_AT, FILLER_R, FILLER_PROUD = (-2185.0, 900.0, 800.0), 62.0, 3.0           # fuel filler flap on the rear quarter, over the tank
-HEADLAMP_UNIT_INSET = 0.93    # lamp unit outline relative to the lens outline
-HEADLAMP_BLOCK_T, HEADLAMP_DEPTH = 1.6, 85.0     # section-parameter half range and depth of the unit under the lens
-HEADLAMP_BOWL, HEADLAMP_BOWL_DEPTH = 0.84, 62.0  # reflector bowl opening relative to the lens outline, and its depth
-HEADLAMP_PROJECTOR = (46.0, 27.0)                # projector sphere: centre below the lens along the skin normal, radius
+DOOR_HANDLE_AT, DOOR_HANDLE_SEMI = (-1740.0, 900.0, 800.0), (70.0, 24.0, 24.0)   # aim point near the skin; recess semi-axes (x, across) and depth
+DOOR_HANDLE_BLADE = (62.0, 9.0, 7.0)   # flush pull blade across the top of the recess: half length, half height, thickness
+FILLER_AT, FILLER_R, FILLER_PROUD = (-2185.0, 900.0, 830.0), 62.0, 3.0           # fuel filler flap on the rear quarter, over the tank
+FILLER_GAP, FILLER_BACK = 3.0, (14.0, 10.0)   # shut line round the flush flap; backing ring: overlap behind the skin, depth
 BODY_STAY_R = 6.0             # body mounting posts (12 mm tube)
 MIRROR_HEAD_R, MIRROR_HEAD_SCALE = 84.0, (0.52, 1.0, 0.62)   # ellipsoidal mirror head: radius and (x, y, z) semi-axis ratios
 MIRROR_STALK = ((44.0, 17.0), (36.0, 15.0))                     # stalk elliptical semi-axes at foot and head (mm)
@@ -297,15 +326,20 @@ BODY_STAYS = {
     "bonnet": [("STL", (20.0, 478.0, 900.0)), ("STR", (20.0, -478.0, 900.0)), ("DLL", (-610.0, 250.0, 1000.0)), ("DLR", (-610.0, -250.0, 1000.0))],
     "wing": [("N2L", (420.0, 800.0, 560.0)), ("E2L", (-425.0, 900.0, 520.0)), ("D2L", (-640.0, 830.0, 800.0))],
     "door": [("S1L-D1L@0.55", (-745.0, 900.0, 338.0)), ("D1L-D2L@0.35", (-745.0, 900.0, 626.0)), ("S3L-H1L@0.7", (-1820.0, 900.0, 434.0))],
-    "sill": [("S1L-S2L@0.4", (-912.0, 900.0, 225.0)), ("S2bL-S3L@0.5", (-1785.0, 900.0, 225.0))],
-    "bodyside": [("WHL", (-1225.0, 580.0, 1250.0)), ("H3L", (-1960.0, 540.0, 1260.0)), ("H2L-RSTL@0.6", (-2250.0, 900.0, 790.0)), ("RE2L", (-2800.0, 900.0, 610.0))],
+    "sill": [("S2L-W1L@0.22", (-1200.0, 900.0, 232.0)), ("S3L-H1L@0.17", (-1950.0, 900.0, 232.0)), ("S1L-D1L@0.2", (-720.0, 900.0, 232.0))],
+    "bodyside": [("WHL", (-1225.0, 580.0, 1250.0)), ("H3L", (-1960.0, 540.0, 1260.0)), ("H2L", (-2040.0, 900.0, 860.0)), ("RE2L", (-2800.0, 900.0, 610.0))],
     "roof": [("WHL", (-1260.0, 380.0, 1300.0)), ("WHR", (-1260.0, -380.0, 1300.0)), ("H3L", (-1900.0, 360.0, 1300.0)), ("H3R", (-1900.0, -360.0, 1300.0))],
     "boot_lid": [("RU2L", (-2620.0, 365.0, 1100.0)), ("RU2R", (-2620.0, -365.0, 1100.0)), ("RE2L", (-2830.0, 300.0, 1000.0)), ("RE2R", (-2830.0, -300.0, 1000.0))],
-    "tail_panel": [("RE2L", (-3120.0, 330.0, 950.0)), ("RE2R", (-3120.0, -330.0, 950.0))],
+    "tail_panel": [("RE1L-RE2L@0.8", (-3060.0, 330.0, 950.0)), ("RE1R-RE2R@0.8", (-3060.0, -330.0, 950.0))],
     "rear_bumper": [("RE1L", (-2960.0, 850.0, 440.0)), ("RE1R", (-2960.0, -850.0, 440.0)), ("RE1L-RE2L@0.6", (-3010.0, 800.0, 570.0)), ("RE1R-RE2R@0.6", (-3010.0, -800.0, 570.0))],
 }
 CLIP_SPLIT = 0.4             # moulding split on the bottom centre line of the nose / tail clip skins (mm)
 DIFFUSER_FLAT, DIFFUSER_T = 30.0, 4.0    # flat lip ahead of the ramp and plate thickness
+SPLITTER_X, SPLITTER_Z, SPLITTER_OUT = (440.0, 768.0), (122.0, 130.0), 22.0   # front splitter blade: rear / front edge, underside /
+#                               top (2 mm above the spec ground-clearance line; the spec clearance excludes the splitter), and how far
+#                               it stands outboard of the body's floor edge
+SPLITTER_STAY_Y = 150.0       # the blade hangs on two stays from the N1L-N1R nose cross tube (clear of the N1 nodes at +-250)
+HEADLAMP_DRL_CLEAR = 3.0      # gap between the DRL light guide and the projector lenses
 DIFFUSER_STAY_INSET = 15.0    # a stay lands at least this far behind the plate's front edge
 STUD_NUT_H = 9.0              # ball-joint / tie-rod stud nut height
 TAB_RELIEF, BOLT_HEAD_ALLOW = 0.5, 14.0   # wishbone leg relief beside a clevis tab: side clearance, bolt head / nut height

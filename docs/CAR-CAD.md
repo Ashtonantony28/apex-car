@@ -59,7 +59,7 @@ Packaging decisions that came out of the audit (constants and reasons in `car/ca
 
 ## Audit result (`python -m car.cad.audit`)
 
-**PASS**: 761 parts, 761 solids, 3602 s.
+**PASS**: 778 parts, 778 solids, 2293 s.
 
 | Check | Result | Required |
 |---|---|---|
@@ -77,22 +77,22 @@ Packaging decisions that came out of the audit (constants and reasons in `car/ca
 | Clashes at pose `full_bump` | 0 | 0 |
 | Clashes at pose `full_droop` | 0 | 0 |
 
-Candidate pairs examined exactly at static: 2512 (contacts found: 1686). Of these, 384 pairs lie wholly inside the imported Redline engine: they count for the contact graph but their fits are audited in redline-engine, not here.
+Candidate pairs examined exactly at static: 2537 (contacts found: 1702). Of these, 384 pairs lie wholly inside the imported Redline engine: they count for the contact graph but their fits are audited in redline-engine, not here.
 
-Method. Default: exact B-rep distance and boolean common per near pair, overlap verified with the solid classifier. Skin against skin (50 pairs): pairs of spline-surfaced body panels / glass (both >= 800 mm long) are sampled at 1.0 mm: closest points refined with exact point-to-face distance, penetration deeper than 0.05 mm confirmed with the exact solid classifier; overlap volume is an estimate; the exact boolean of two long spline panels takes minutes per pair.
+Method. Default: exact B-rep distance and boolean common per near pair, overlap verified with the solid classifier. Skin against skin (47 pairs): pairs of spline-surfaced body panels / glass (both >= 800 mm long) are sampled at 1.0 mm: closest points refined with exact point-to-face distance, penetration deeper than 0.05 mm confirmed with the exact solid classifier; overlap volume is an estimate; the exact boolean of two long spline panels takes minutes per pair.
 
 ### Parts by system
 
 | System | Parts |
 |---|---|
-| chassis | 264 |
+| chassis | 268 |
 | suspension | 192 |
 | powertrain | 189 |
+| body | 38 |
 | wheels | 32 |
-| body | 28 |
 | interior | 23 |
 | steering | 23 |
-| glass | 8 |
+| glass | 11 |
 | electrics | 2 |
 
 ### Swept wheel clearance

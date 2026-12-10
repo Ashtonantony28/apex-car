@@ -67,9 +67,34 @@ def test_diffuser_sits_on_the_ground_clearance_line_and_strakes_miss_the_rails()
 
 
 def test_lamp_unit_and_pods_fit_their_panels():
-    a, b = P.HEADLAMP_AB
-    assert P.HEADLAMP_BOWL < P.HEADLAMP_UNIT_INSET < 1.0                     # bowl inside the unit, unit inside the lens
-    assert P.HEADLAMP_BOWL_DEPTH < P.HEADLAMP_PROJECTOR[0] + P.HEADLAMP_PROJECTOR[1] < P.HEADLAMP_DEPTH   # projector roots in the floor
+    lens_x = [x for x, _ in P.HEADLAMP_LOOP]
+    lens_t = [t for _, t in P.HEADLAMP_LOOP]
+    assert P.NOSE_SPLIT_X < min(lens_x) and max(lens_x) < bl.bbox()[1] * MM   # the lens lies on the nose clip
+    assert 7.0 <= min(lens_t) and max(lens_t) < 9.0                           # between the wing crest and the bonnet valley
+    edge, pocket, depth, pocket_depth = P.HEADLAMP_HOUSING
+    assert 0.0 < edge < pocket and pocket_depth < depth                       # housing inside the lens, pocket inside the housing
+    for f, t, r in P.HEADLAMP_PROJ:                                           # projectors inside the outline, rooted in the floor
+        assert 0.0 < f < 1.0 and min(lens_t) < t < max(lens_t)
+        assert P.HEADLAMP_PROJ_DEPTH + r > pocket_depth
+    f0, f1, off, w = P.HEADLAMP_DRL
+    assert 0.0 < f0 < f1 < 1.0 and off > 0.0 and w > 0.0
+    band_z = [z for _, z in P.TAIL_BAND]
+    for y, z in P.TAIL_LAMP:                                                  # the lamp lies inside the black band
+        assert min(band_z) < z < max(band_z) and y <= max(q[0] for q in P.TAIL_BAND)
     assert P.DOOR_X[1] < P.DOOR_HANDLE_AT[0] - P.DOOR_HANDLE_SEMI[0] and P.DOOR_HANDLE_AT[0] + P.DOOR_HANDLE_SEMI[0] < P.DOOR_X[0]
     assert P.SILL_Z < P.DOOR_HANDLE_AT[2] < min(z for _, z in P.BELT) - P.DOOR_HANDLE_SEMI[1]
     assert P.TANK_X[0] - 2 * P.FILLER_R < P.FILLER_AT[0] < P.TANK_X[1] + 2 * P.FILLER_R    # filler over the tank
+
+
+def test_wheel_spoke_pattern_leaves_real_spokes_and_windows():
+    """Ten spokes in five pairs: the slot inside a pair and the window between pairs both keep a positive width at
+    their inner radius after the spoke half-widths (plus draft at the wheel face) are taken off."""
+    import math
+    assert P.WHEEL_SPOKES == 10 and 0.0 < P.WHEEL_PAIR_DEG < 180.0 / P.WHEEL_SPOKES
+    sw = P.WHEEL_SPOKE_W / 2
+    slot = math.radians(P.WHEEL_PAIR_DEG) - math.asin(sw / P.WHEEL_SLOT_R0)
+    window = math.radians(360.0 / P.WHEEL_SPOKES - P.WHEEL_PAIR_DEG) - math.asin(sw / P.WHEEL_WINDOW_R0)
+    assert slot * P.WHEEL_SLOT_R0 > 6.0 and window * P.WHEEL_WINDOW_R0 > 15.0          # half widths (mm) > corner radii
+    face_w = P.WHEEL_SPOKE_W - 2 * 70.0 * math.tan(math.radians(P.WHEEL_SPOKE_DRAFT_DEG))   # ~70 mm from the back plane to the face
+    assert face_w > 12.0
+    assert P.WHEEL_NUT_AF / math.sqrt(3) + 1.0 <= 13.0                                 # nut collar inside its 13 mm seat

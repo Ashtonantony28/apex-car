@@ -131,10 +131,11 @@ PRINT_SKIN_T = 1.2
 PRINT_INFILL = 0.40         # rc/BUILD.md: 40 % gyroid on structural parts (trays and interior print at 15-20 %: conservative)
 
 # body
-BODY_WALL = 1.2             # printed body wall (= spec print.min_wall, 3 perimeters of a 0.4 nozzle; 1.6 put the car 10 % over its mass target)
+BODY_WALL = 1.30            # printed body wall, measured along the skin normal: spec print.min_wall (1.2, 3 perimeters of a 0.4
+#                             nozzle) + 0.10 for the loft and tessellation error of the two skins (0.08 along the front wing crest; 1.6 put the car 10 % over its mass target)
 BODY_SECTIONS = 3           # split along x so every section fits the bed
 BODY_FLANGE_T = 2.4         # joint flange thickness
-BODY_ARCH_CLEAR = 2.5       # swept tyre envelope offset cut from the body (>= CLEAR)
+BODY_ARCH_CLEAR = 2.2       # swept tyre envelope offset cut from the body (>= CLEAR)
 
 
 @dataclass(frozen=True)

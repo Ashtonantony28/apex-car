@@ -64,6 +64,8 @@ MATERIALS = {
     "glass_tint": {"color": "#26323d", "metalness": 0.1, "roughness": 0.04, "clearcoat": 1.0, "transmission": 1.0},
     "lens_red": {"color": "#c0161a", "metalness": 0.0, "roughness": 0.08, "clearcoat": 1.0, "transmission": 0.35},
     "grille_black": {"color": "#0f1012", "metalness": 0.2, "roughness": 0.5},
+    "lamp_housing": {"color": "#b9bec4", "metalness": 0.9, "roughness": 0.22},
+    "drl": {"color": "#f6f8ff", "metalness": 0.0, "roughness": 0.2, "emissive": "#dfe8ff"},
     "skin": {"color": "#d7a684", "metalness": 0.0, "roughness": 0.6},
     "suit": {"color": "#1f3f8a", "metalness": 0.0, "roughness": 0.7},
     "helmet": {"color": "#f2f2f0", "metalness": 0.1, "roughness": 0.25, "clearcoat": 1.0},
@@ -128,7 +130,8 @@ def look(direction, target, dist, fov=26.0, fit=0.9):
 
 EXPLODE = [  # (name regex, offset mm) first match wins
     (r"^(body_post|rclip_)", (0, 0, 150)), (r"^(interior_|driver_|steering_wheel)", (0, 0, 95)),
-    (r"^(body_headlamp|body_grille)", (60, 0, 140)), (r"^body_taillamp", (-60, 0, 140)),
+    (r"^body_lampbucket", (60, 0, 115)), (r"^body_tab_[0-3]$", (30, 0, 125)), (r"^body_tab_", (-30, 0, 125)),
+    (r"^(body_headlamp|body_grille)", (75, 0, 150)), (r"^(body_taillamp|body_tailband)", (-80, 0, 140)),
     (r"^(body_windscreen|body_backlight|body_sideglass|body_mirror|mirror_glass|screw_body_joint|nut_body_joint)", (0, 0, 160)), (r"^body_front", (60, 0, 140)), (r"^body_mid", (0, 0, 160)), (r"^body_rear", (-60, 0, 140)),
     (r"^tower_front|stud_damper_top_F|pin_uca_F", (0, 0, 70)), (r"^tower_rear|stud_damper_top_R|stud_toe_inner|pin_uca_R", (0, 0, 70)),
     (r"^(battery_strap)", (0, -40, 90)), (r"^(battery_|xt60)", (0, -40, 60)), (r"^(board_|screw_board_top)", (0, 40, 70)),

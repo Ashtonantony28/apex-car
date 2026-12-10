@@ -117,17 +117,28 @@ def rim(axle: str):
         if not face.is_valid:
             raise RuntimeError(f"rim {axle}: spoke-disc profile is not a valid face")
         disc = revolve(face, Axis.Z)
+        # ten spokes in five pairs (pair axes on the wheel studs): a slot inside each pair, a window between pairs.
+        # The spokes are WHEEL_SPOKE_W wide at the back of the dish and drafted WHEEL_SPOKE_DRAFT_DEG a side towards
+        # the face (the windows open outboard like a cast wheel's), so the spoke flanks catch the light
         n = P.WHEEL_SPOKES
-        half = math.pi / n
-        r0, r1, sw = 98.0, rb - 14.0, 13.0  # window radii and half spoke width
-        a_in, a_out = half - math.asin(sw / r0), half - math.asin(sw / r1)
-        pts = [(r0 * math.cos(-a_in), r0 * math.sin(-a_in)), (r1 * math.cos(-a_out), r1 * math.sin(-a_out)),
-               (r1 * math.cos(a_out), r1 * math.sin(a_out)), (r0 * math.cos(a_in), r0 * math.sin(a_in))]
-        with BuildSketch(Plane.XY.offset(20.0)) as wsk:
-            Polygon(*pts, align=None)
-            fillet(wsk.vertices(), 9.0)
-        window = extrude(wsk.sketch, 90.0)
-        wins = [Rot(0, 0, 360.0 * (k + 0.5) / n) * window for k in range(n)]
+        sw = P.WHEEL_SPOKE_W / 2
+        z_back = 20.0                       # the window prisms start inboard of the dish
+        r1 = rb - 14.0
+
+        def window(a_mid, half, r0, fil):
+            a_in, a_out = half - math.asin(sw / r0), half - math.asin(sw / r1)
+            pts = [(r0 * math.cos(-a_in), r0 * math.sin(-a_in)), (r1 * math.cos(-a_out), r1 * math.sin(-a_out)),
+                   (r1 * math.cos(a_out), r1 * math.sin(a_out)), (r0 * math.cos(a_in), r0 * math.sin(a_in))]
+            with BuildSketch(Plane.XY.offset(z_back)) as wsk:
+                Polygon(*pts, align=None)
+                fillet(wsk.vertices(), fil)
+            return Rot(0, 0, math.degrees(a_mid)) * extrude(wsk.sketch, 90.0, taper=-P.WHEEL_SPOKE_DRAFT_DEG)
+        pair = math.radians(P.WHEEL_PAIR_DEG)
+        wins = []
+        for k in range(n // 2):
+            a = 4 * math.pi * k / n
+            wins.append(window(a, pair, P.WHEEL_SLOT_R0, 6.0))
+            wins.append(window(a + 2 * math.pi / n, 2 * math.pi / n - pair, P.WHEEL_WINDOW_R0, 9.0))
         holes = [Rot(0, 0, 72.0 * k) * Pos(P.WHEEL_PCD / 2, 0, a0 - 1) * Cylinder(P.WHEEL_STUD_R + 1.0, 40.0, align=U.BOTTOM)
                  for k in range(5)]
         seats = [Rot(0, 0, 72.0 * k) * Pos(P.WHEEL_PCD / 2, 0, a0 + P.WHEEL_PAD_T) * Cylinder(13.0, 40.0, align=U.BOTTOM)
@@ -138,15 +149,27 @@ def rim(axle: str):
 
 
 def wheel_nuts():
-    """Five M12 wheel nuts (one compound part) seated on the pad face."""
+    """Five M12 x 1.5 wheel nuts (one compound part) seated on the pad face: hexagon WHEEL_NUT_AF across flats with
+    a 30 deg chamfered crown and a round seat collar."""
+    from build123d import RegularPolygon
     a0 = P.WHEEL_ET + P.WHEEL_PAD_T
-    nut = Cylinder(10.5, 18.0, align=U.BOTTOM) - Cylinder(P.WHEEL_STUD_R, 18.0, align=U.BOTTOM)
+    af, h = P.WHEEL_NUT_AF, P.WHEEL_NUT_H
+    rc = af / math.sqrt(3)
+    with BuildSketch() as hx:
+        RegularPolygon(rc, 6)
+    nut = extrude(hx.sketch, h)
+    crown = _rev([(0, 0), (rc + 1, 0), (rc + 1, h - (rc - af / 2 + 1.5) * math.tan(math.radians(30))), (af / 2 - 1.5, h), (0, h)])
+    nut = (nut & crown) + Cylinder(af / 2 + 1.0, 3.0, align=U.BOTTOM) - Cylinder(P.WHEEL_STUD_R, h + 1, align=U.BOTTOM)
+    nut = max(nut.solids(), key=lambda q: q.volume)
     return Compound(children=[(Rot(0, 0, 72.0 * k) * Pos(P.WHEEL_PCD / 2, 0, a0) * nut) for k in range(5)])
 
 
 def centre_cap():
+    """Centre cap: a plug in the centre bore with a domed face, a raised rim and a recessed badge disc."""
     a0 = P.WHEEL_ET + P.WHEEL_PAD_T + 6.0
-    return _rev([(0, a0 - 14), (P.WHEEL_CENTRE_BORE_R, a0 - 14), (P.WHEEL_CENTRE_BORE_R, a0), (30.0, a0 + 5), (0, a0 + 8)])
+    cb = P.WHEEL_CENTRE_BORE_R
+    return _rev([(0, a0 - 14), (cb, a0 - 14), (cb, a0), (30.0, a0 + 3.0), (30.0, a0 + 6.5), (26.0, a0 + 8.0), (22.0, a0 + 8.0),
+                 (21.0, a0 + 6.5), (0, a0 + 7.5)])
 
 
 if __name__ == "__main__":

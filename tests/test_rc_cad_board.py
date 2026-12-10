@@ -101,18 +101,46 @@ def test_nothing_under_the_fan_taller_than_the_gap():
 
 
 def test_body_detail_cutters_follow_the_car():
-    """Lamp, glazing and grille cutters come from car.cad.params x 0.1 and sit inside the 1:10 body envelope."""
+    """Lamp, glazing and grille cutters come from the car's own outlines x 0.1 and sit on the 1:10 body where the
+    car has them (0.5 mm: the 1:10 outlines round their corners in true skin length and hold the lens off the wing
+    crest and the nose tip, see rc.cad.body LENS_*)."""
     from rc.cad import body as BO
     cs = {n: c for n, c, m in BO._details_cutters()}
     if not cs:
         pytest.skip("car.cad.params not available")
-    for n in ("body_headlamp_L", "body_taillamp_R", "body_windscreen", "body_backlight", "body_sideglass_L", "body_grille"):
+    for n in ("body_headlamp_L", "body_headlamp_R", "body_tailband", "body_windscreen", "body_backlight", "body_sideglass_L",
+              "body_grille", "body_grille_side_L", "body_grille_scoop_R"):
         assert n in cs
+    from car.cad import body as CB
     from car.cad import params as CP
     hl = cs["body_headlamp_L"].bounding_box()
-    assert (hl.min.X + hl.max.X) / 2 == pytest.approx(CP.HEADLAMP_C[0] * 0.1, abs=0.05)
-    assert (hl.min.Y + hl.max.Y) / 2 == pytest.approx(CP.HEADLAMP_C[1] * 0.1, abs=0.05)
-    assert math.isclose(cs["body_grille"].bounding_box().max.Y, CP.GRILLE_HALF_W * 0.1, abs_tol=1e-6)
+    car = CB.skin_loop(CB.headlamp_loop())[0] * BO.SCALE
+    assert car[:, 0].min() - 6.0 < hl.min.X and hl.max.X < car[:, 0].max() + 6.0     # cutter = lens + its run-out along the (raked) skin normals
+    assert hl.min.Y > 0.0 and cs["body_headlamp_R"].bounding_box().max.Y < 0.0
+    assert BO.LENS_X_MAX <= max(x for x, _ in CP.HEADLAMP_LOOP) and BO.LENS_T_MIN >= min(t for _, t in CP.HEADLAMP_LOOP)
+    gr = cs["body_grille"].bounding_box()
+    assert gr.max.Y == pytest.approx(max(y for y, _ in CP.INTAKE_MAIN) * BO.SCALE, abs=1.5)   # walls lean with the skin normals
+    assert gr.max.Y == pytest.approx(-gr.min.Y, abs=1e-6)
+    tl = BO.tail_outlines()
+    band, lamp = np.array(tl["band"]), np.array(tl["lamp"])
+    assert np.abs(band[:, 0]).max() <= BO.TAIL_FLAT[0] + 1e-9 and band[:, 1].max() <= BO.TAIL_FLAT[1] + 1e-9
+    assert band[:, 1].min() == pytest.approx(min(z for _, z in CP.TAIL_BAND) * BO.SCALE)
+    assert np.abs(lamp[:, 0]).max() <= np.abs(band[:, 0]).max() - BO.TAIL_RIM + 1e-9
+    assert lamp[:, 1].min() >= band[:, 1].min() + BO.TAIL_RIM - 1e-9 and lamp[:, 1].max() <= band[:, 1].max() - BO.TAIL_RIM + 1e-9
+
+
+def test_body_printability_margins():
+    """The numbers the wall check depends on: wall over min_wall, mesh bars and bevels that leave min_wall, the body
+    cache key covering the car's body lines."""
+    from rc.cad import body as BO
+    from rc.cad import params as PR
+    mw = PR.params().min_wall
+    assert PR.BODY_WALL >= mw + 0.05 and PR.BODY_FLANGE_T >= mw
+    assert BO.MESH_BAR >= mw + 0.2 and BO.MESH_BAR - 2 * BO.BEVEL > 0.5       # bar at mid-wall / at the skins
+    assert (PR.BODY_WALL - BO.BEVEL) * math.sqrt(2.0) >= mw                   # ray from a bevel through the wall
+    assert BO.DRL_W >= mw + 2 * BO.BEVEL and BO.TAIL_RIM >= mw + BO.BEVEL
+    assert PR.BODY_ARCH_CLEAR >= PR.CLEAR
+    assert BO.LINES_REV == BO.lines_hash(), "car body lines changed: set rc.cad.body.LINES_REV = lines_hash() (rebuilds the RC body cache)"
 
 
 def test_interior_clears_the_fan_air_column():

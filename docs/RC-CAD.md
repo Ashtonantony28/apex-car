@@ -28,9 +28,9 @@ body-only edit does not rebuild the chassis.
 | `steering.py` | Servo-saver horn, servo link, drag link and parallelogram bellcranks, matching the sim's drag-link model |
 | `chassis.py` | Split plate (dovetail + splice), bolt registry, arm blocks, towers, steering post, servo brackets, motor mount, bearing bracket with hall arm, diff housing, trays, bumper |
 | `suspension.py` | Wishbones with ball sockets and caps, uprights/knuckles, axles, dogbones, ball-cup links |
-| `bought.py` | Bought parts modelled to their real shape: 540 motor, servo, saver, LiPo, wheels/tyres, hexes, dampers, gear diff |
+| `bought.py` | Bought parts modelled to their real shape: 540 motor, servo, saver, LiPo, wheels/tyres (five twin-spoke rim echoing the car's, 12 mm hex), hexes, dampers, gear diff |
 | `board.py` | Main board from `rc/ecad/fab/apex_rc.step` (PCB + the 97 component models it carries) plus datasheet-size package bodies for the 34 footprints the STEP has no model for, placed from the KiCad pos file (headers: pin-1 origin). Header centres, the fan mount point and the board-to-vehicle mapping |
-| `body.py` | 1:10 body from the car's body lines: shell, floor opening, arches, 3 sections with lips and screws, posts and R-clips; scale details cut from the shell as separate parts (clear headlamp lenses, red tail lenses, tinted windscreen / backlight / side glass, diamond-mesh grille), mirrors with chrome glass |
+| `body.py` | 1:10 body from the car's body lines: shell with a true-normal offset wall, floor opening, bumper notch, arches, 3 sections joined on glued splice tabs with M3 screws, posts and R-clips; scale details cut from the shell along the skin normal as separate bevelled parts (clear headlamp lenses with a separate DRL blade, lamp buckets with two projector dishes behind them, black tail band with a red lamp bar, tinted windscreen / backlight / side glass, mesh grilles in the nose intakes and side scoops), mirrors with a stick-on mirror disc |
 | `interior.py` | Interior tub (floor with the fan intake hole, transmission tunnel, hollow dash), seat, driver figure (limbs as tapered capsules, helmet, visor), steering wheel and column; right-hand drive like the car |
 | `assembly.py` | Part instances (static and posed), cache, wiring (battery -> XT60 -> pigtails, motor bullets, servo, hall and fan leads as cylinder + torus polylines) |
 | `audit.py` | Checks |
@@ -71,10 +71,25 @@ body-only edit does not rebuild the chassis.
 
 ## Design notes
 
-- **Body.** The body is re-lofted from `car.cad.body_lines` at 1:10, using 20 mid stations and 17 points per
-  half section instead of the car's 46 and 49. Its volume is within 0.2 % of the car's `body_solid(0.1)`.
-  The car's full-resolution 1:10 shell is a 400 MB BREP, too heavy for a pairwise audit. The 1 % dimension
-  check runs against the car's own solid.
+- **Body.** The body is re-lofted from `car.cad.body_lines` at 1:10 through 120 stations and 121 points per half
+  section, outer and inner skin alike. The inner skin is the car's skin offset along its true 3D normal by
+  `BODY_WALL` (1.30 mm) plus local extras where the surface turns fast along x (`body.wall_at`: cowl, nose tip, tail
+  edge, the slope ahead of the tower blister). Each section has its own inner loft. The 1 % dimension check runs
+  against the car's own solid; the skin parts carry a coarse triangulation so that OCCT's bounding boxes are the
+  solid's and not its spline poles'.
+- **Printable edges.** Joints are cut along the skin normals (`joint_keeper`), so the end faces are square to the
+  wall. Every inserted piece (glass, lenses, DRL, grilles, tail band) and every mesh hole is cut with a cutter that
+  follows the skin normal and breaks both skin edges with a 45 deg bevel (`bevel_cutter`): a small plate with square
+  walls fails the wall sampler on any lean of its walls. Lamp outlines are drawn in (x, arc length), not (x, t):
+  across the wing crest the section parameter runs several times faster than the surface.
+- **Where the RC body leaves the car's lines.** (1) `_blister`: both skins are lifted over the front shock tower
+  bridge (soft maximum, up to 6 mm at its front edge, gone before the headlamps): the styled car's bonnet falls to
+  the nose sooner than the 1:10 chassis allows. (2) `bumper_notch`: the chin undertray is cut away round the foam
+  bumper, its screws and the servo. (3) The lens tip is held back to x = 77 mm and its outboard edge inboard of the
+  wing crest, whose radius at 1:10 is about the wall thickness. (4) Arches are cut from the swept tyre envelope
+  + `BODY_ARCH_CLEAR`, so they are larger than the car's. (5) No shut-line grooves, handle recess or filler flap.
+- **Lamps.** The lens is held by its opening; the bucket behind it is glued by its rim and has a 0.12 mm pocket
+  under the lens and the DRL (`LAMP_AIR`), so lens and bucket do not share a face.
 - **Steering.** The drag link carries both inner tie-rod balls, as the sim models it. Lateral travel equals
   rack travel, and rack = 12 mm × sin(servo angle).
 - **Rear dampers.** They sit at x = −233 mm, moved 12 mm ahead of the axle at the RC CAD's request, so the
@@ -91,8 +106,5 @@ body-only edit does not rebuild the chassis.
 - **Known gaps.** C1-C3 (10 mm polymer caps) reach the fan underside exactly at nominal height and sit 2.7 mm
   inside the fan footprint: the ECAD should move them or use 8 mm parts. The front share is set by the packaging
   (servo, motor, board forward) and is reported, not tuned.
-  The audit's wall check fails on 13 body-skin parts: body_front 0.18, body_mid 0.37, body_rear 0.46, the glass
-  (0.06-0.31), the headlamps (0.11), the mirrors (0.36), the grille (0.93) and driver_figure (0.63), all against
-  min_wall. These are knife edges where the vertical cutters trim the curved 1.2 mm skin at a slant. The fix is to
-  cut along the skin normal or to blunt the edges. The headlamp lenses are flat extrusions. The mass is 1.593 kg
+  The wall check passes on every body part; `driver_figure` (0.63 mm, `interior.py`) still fails it. The mass is 1.593 kg
   against 1.45 (+9.9 %, inside the ±10 % gate). The CG height is 37.3 mm against 30.
