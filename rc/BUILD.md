@@ -147,8 +147,12 @@ battery leads only; the board is built and tested by the ECAD workstream), threa
       (CAD clearance 1.6 mm) or the spur.
 10. **Bumper.** Bumper and foam (2 x M3).
 11. **Body.**
-    1. Glue the lenses, glazing and grille into the shell sections (thin CA or clear epoxy on the lips).
-    2. Join the three sections at their internal lips (4 x M3 + nuts per joint).
+    1. Glue the two lamp buckets behind the headlamp openings by their rims (inside the front section), then the
+       lenses, DRL strips, glazing and grilles into their openings (thin CA or clear epoxy on the lips).
+    2. Join the three sections on the eight splice tabs (four per joint: one low on each flank, two under the
+       bonnet / roof). Glue each tab to the inner skin of the section behind the joint, let it set, then butt the
+       next section onto the tabs' free halves and fix each with its M3 button-head screw from outside and a nut
+       on the tab's flat inner face (4 x M3 + nuts per joint).
     3. Glue the interior tub in (its floor and dash edges sit on the inner skin), then the driver, helmet visor and
        steering wheel. Mirrors last, with their acrylic discs.
     4. Fit the four 6 mm posts on the tower bridges (M3 from below). Drop the body over the posts, R-clips.

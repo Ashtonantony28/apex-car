@@ -74,7 +74,7 @@ body-only edit does not rebuild the chassis.
 - **Body.** The body is re-lofted from `car.cad.body_lines` at 1:10 through 120 stations and 121 points per half
   section, outer and inner skin alike. The inner skin is the car's skin offset along its true 3D normal by
   `BODY_WALL` (1.30 mm) plus local extras where the surface turns fast along x (`body.wall_at`: cowl, nose tip, tail
-  edge, the slope ahead of the tower blister). Each section has its own inner loft. The 1 % dimension check runs
+  edge, the bonnet's rise behind the nose). Each section has its own inner loft. The 1 % dimension check runs
   against the car's own solid. The audit's bounding boxes are built on the poles of each trimmed face, so a cutter
   wall that reaches far outside the skin widens the box of the part it cut: the arch cutter stands only
   `ARCH_CUT_OUT` (0.6 mm) outside the skin for that reason.
@@ -84,11 +84,14 @@ body-only edit does not rebuild the chassis.
   walls fails the wall sampler on any lean of its walls. Lamp outlines are drawn in (x, arc length), not (x, t):
   across the wing crest the section parameter runs several times faster than the surface.
 - **Where the RC body leaves the car's lines.** (1) `_blister`: both skins are lifted over the front shock tower
-  bridge (soft maximum, up to 6 mm at its front edge, gone before the headlamps): the styled car's bonnet falls to
-  the nose sooner than the 1:10 chassis allows. (2) `bumper_notch`: the chin undertray is cut away round the foam
+  bridge by a soft maximum. Since the second styling pass the car's own bonnet line clears the bridge by
+  `TOWER_CLEAR` (0.6 mm) up to its front edge, so the lift is under 0.4 mm and gone 6.5 mm ahead of it
+  (`BLISTER_X`): the lump over the tower is no longer a feature of the RC body, the car's power dome covers it. (2) `bumper_notch`: the chin undertray is cut away round the foam
   bumper, its screws and the servo. (3) The lens tip is held back to x = 77 mm and its outboard edge inboard of the
-  wing crest, whose radius at 1:10 is about the wall thickness. (4) Arches are cut from the swept tyre envelope
-  + `BODY_ARCH_CLEAR`, so they are larger than the car's. (5) No shut-line grooves, handle recess or filler flap.
+  wing crest, whose radius at 1:10 is about the wall thickness. (4) Arches take the car's outline form (radius = a + b sin(theta), lower at the ends than at the top) but are
+  sized by the 1:10 swept tyre envelope + `BODY_ARCH_CLEAR` + `ARCH_MARGIN`: front 42.7 mm at the ends / 46.5 mm at
+  the top, rear 39.7 / 43.7, against 34.6 / 38.4 for the car's lip at 1:10. The RC tyre is larger than scale and
+  its steering and bump travel are not 1:10 of the car's, so the arches stay larger than the car's. (5) No shut-line grooves, handle recess or filler flap.
 - **Lamps.** The lens is held by its opening; the bucket behind it is glued by its rim and has a 0.12 mm pocket
   under the lens and the DRL (`LAMP_AIR`), so lens and bucket do not share a face.
 - **Splice tabs.** Each tab sits `TAB_FIT` (0.06 mm, a glue line inside the audit's contact tolerance) off the
@@ -109,5 +112,6 @@ body-only edit does not rebuild the chassis.
 - **Known gaps.** C1-C3 (10 mm polymer caps) reach the fan underside exactly at nominal height and sit 2.7 mm
   inside the fan footprint: the ECAD should move them or use 8 mm parts. The front share is set by the packaging
   (servo, motor, board forward) and is reported, not tuned.
-  The wall check passes on every body part; `driver_figure` (0.63 mm, `interior.py`) still fails it. The mass is 1.573 kg
+  The driver figure's fists rest against the back of the wheel rim, its torso stops under the chin bar and its
+  underside is cut flat on the seat cushion: wrapped round the rim and the cushion it had 0.4 - 0.8 mm shells. The mass is 1.573 kg
   against 1.45 (+8.5 %, inside the ±10 % gate). The CG height is 37.0 mm against 30.

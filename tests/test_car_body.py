@@ -48,11 +48,18 @@ def test_split_lines_lie_on_the_body():
     assert P.GAP_FIXED > 0 and P.GAP_OPENING >= P.GAP_FIXED
 
 
-def test_arch_radius_covers_tyre_at_full_bump():
+def test_arch_outlines_cover_tyre_at_full_bump():
+    """Analytic floor under the sweep-grid fit: over the wheel the lip clears the unsteered tyre at full bump by the
+    audit's 15 mm, the house (liner) is never inside the lip, and the outline never drops below the tyre radius."""
+    from car.cad import body as B
     for axle in ("front", "rear"):
         s = apex_spec.car()["suspension"][axle]
-        r = (apex_spec.tyre_radius("car", axle) + s["travel_bump"]) * MM + P.ARCH_CLEARANCE
-        assert P.ARCH_CLEARANCE >= 15.0 and r > apex_spec.tyre_radius("car", axle) * MM
+        r_tyre = apex_spec.tyre_radius("car", axle) * MM
+        top = r_tyre + s["travel_bump"] * MM
+        liner = P.ARCH_LINER_T + P.ARCH_LINER_FIT
+        assert B.arch_rho(axle, np.pi / 2, "house") - liner >= top + 15.0
+        for th in np.linspace(0.0, np.pi, 37):
+            assert B.arch_rho(axle, th, "house") >= B.arch_rho(axle, th) > r_tyre + 15.0
 
 
 def test_diffuser_sits_on_the_ground_clearance_line_and_strakes_miss_the_rails():

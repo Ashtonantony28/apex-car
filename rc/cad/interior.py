@@ -31,6 +31,10 @@ HELMET_R = 11.0            # 1:10 helmet (0.22 m)
 WHEEL_R = 7.5              # 1:10 of a 350 mm wheel, + rim section below
 WHEEL_RIM_R = 1.2            # rim section 2.4 mm
 COLUMN_R = 1.2
+HAND_R = 2.6               # fist
+HAND_GAP = 0.1             # the fists rest against the back of the rim (wrapped round it, the rim cut left 0.8 mm shells)
+TORSO_HALF_H = 11.0        # torso top stays 1.5 mm under the chin bar (it ran into it and left a feather ring)
+SEAT_PAN = (15.0, 13.0, 0.5)   # flat underside of the figure: behind / ahead of the cushion centre, and each side (mm)
 
 
 def _hip():
@@ -86,15 +90,15 @@ def driver_raw():
     h = _hip()
     y = SEAT_Y
     sh = h + np.array([-4.0, 0.0, 28.0])                         # shoulder line centre
-    torso = lib.ellipsoid(tuple(h + np.array([-1.0, 0.0, 15.0])), (6.5, 10.5, 15.5), z_dir=(0.24, 0, 1))
+    torso = lib.ellipsoid(tuple(h + np.array([-1.0, 0.0, 15.0])), (6.5, 10.5, TORSO_HALF_H), z_dir=(0.24, 0, 1))
     pelvis = lib.ellipsoid(tuple(h + np.array([2.0, 0.0, 4.5])), (8.0, 9.5, 5.0))
     s = torso + pelvis
     wc = wheel_centre()
     for sg in (1, -1):
         sp = sh + np.array([0.0, sg * 9.5, 0.0])
         el = np.array([sh[0] + 18.0, y + sg * 11.5, sh[2] - 11.0])
-        hand = wc + np.array([1.0, sg * (WHEEL_R - 0.5), 1.5])
-        s = s + lib.limb(sp, el, 3.4, 2.8) + lib.limb(el, hand, 2.8, 2.2) + lib.sphere(2.4, tuple(hand))
+        hand = wc + np.array([0.0, sg * WHEEL_R, 0.0]) - wheel_axis() * (HAND_R + WHEEL_RIM_R + HAND_GAP)
+        s = s + lib.limb(sp, el, 3.4, 2.8) + lib.limb(el, hand, 2.8, 2.2) + lib.sphere(HAND_R, tuple(hand))
         hp = h + np.array([4.0, sg * 5.0, 4.0])
         kn = np.array([HIP_X + 30.0, y + sg * 6.5, h[2] + 9.0])
         ft = np.array([DASH_X[0] - 6.0, y + sg * 7.0, h[2] + 4.0])
@@ -129,11 +133,15 @@ def wheel_centre():
     return np.array([DASH_X[0] - 17.0, SEAT_Y, DASH_TOP + 2.0])
 
 
+def wheel_axis():
+    ax = np.array([1.0, 0.0, 0.45])
+    return ax / np.linalg.norm(ax)
+
+
 def steering_wheel():
     """Wheel rim + 3 spokes + column into the dash binnacle."""
     wc = wheel_centre()
-    ax = np.array([1.0, 0.0, 0.45])
-    ax /= np.linalg.norm(ax)
+    ax = wheel_axis()
     # one revolve (rim section as splines + a 1.5 mm web), then three windows cut from the web leave the spokes
     # (OCCT fuses of round spokes into a torus came out inverted, so the wheel is built this way)
     R, r, w = WHEEL_R, WHEEL_RIM_R, 0.75          # web 1.5 mm (>= print.min_wall)
@@ -161,6 +169,11 @@ def parts(inner_skin):
     hm = helmet()
     vz = visor()
     drv = driver_raw() - t - sw - helmet(HELMET_SEAT_GAP)    # glued seat: touching, not overlapping
+    # the figure sits flat on the cushion: without this the pelvis and thighs wrapped round the cushion's rounded
+    # front and rear edges in slivers under 0.6 mm (print.min_wall 1.2)
+    h = _hip()
+    drv = drv - lib.rbox(SEAT_PAN[0] + SEAT_PAN[1], SEAT_W + 2 * SEAT_PAN[2], 40.0, r=0.0,
+                         c=(h[0] + 6.0 + (SEAT_PAN[1] - SEAT_PAN[0]) / 2, SEAT_Y, h[2] + 4.0 - 20.0))
     drv = max(drv.solids(), key=lambda q: q.volume)
     sw = max(sw.solids(), key=lambda q: q.volume)
     return [("interior_tub", t, "interior", True), ("driver_figure", drv, "suit", True),

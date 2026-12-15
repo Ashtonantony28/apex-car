@@ -41,7 +41,7 @@ MATERIALS = {
     "lamp":         {"color": "#f4f6f8", "metalness": 0.9, "roughness": 0.15},
     "lamp_housing": {"color": "#2a2d33", "metalness": 0.85, "roughness": 0.28, "clearcoat": 0.6},
     "drl":          {"color": "#f6f8ff", "metalness": 0.0, "roughness": 0.2, "emissive": "#dfe8ff"},
-    "mesh":         {"color": "#0e0f11", "metalness": 0.5, "roughness": 0.5},
+    "mesh":         {"color": "#6b7178", "metalness": 0.85, "roughness": 0.4},   # satin metal: reads against the black ducts
     "frame_paint":  {"color": "#2b3038", "metalness": 0.35, "roughness": 0.42, "clearcoat": 0.5},
     "steel":        {"color": "#9ca3ab", "metalness": 1.0, "roughness": 0.25},
     "steel_dark":   {"color": "#5f656c", "metalness": 0.95, "roughness": 0.34},

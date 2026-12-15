@@ -28,8 +28,8 @@ from car.cad import util as U
 _ME = __import__("sys").modules[__name__]
 
 
-SKIN_REV = "3"       # bump when the loft / shell construction below changes (the skin cache key ignores this file)
-_SKIN_PARAMS = ("ARCH_CLEARANCE", "ARCH_INNER_Y", "BODY_LOFT_STATIONS", "UNDERSIDE_INSET", "UNDERSIDE_TOP_Z", "UNDERSIDE_X",
+SKIN_REV = "4"       # bump when the loft / shell construction below changes (the skin cache key ignores this file)
+_SKIN_PARAMS = ("ARCH_LIP", "ARCH_INNER_Y", "BODY_LOFT_STATIONS", "UNDERSIDE_INSET", "UNDERSIDE_TOP_Z", "UNDERSIDE_X",
                 "INNER_SKIN_END")
 
 
@@ -86,22 +86,32 @@ def _outer() -> Solid:
     return U.cached("body_outer", _key(), lambda: _loft(bl.station_list(P.BODY_LOFT_STATIONS)))
 
 
+ARCH_N = 61                 # samples of an arch outline over the wheel (0 .. 180 deg)
+
+
+def arch_rho(axle: str, th: float, which: str = "lip") -> float:
+    """Radius (mm) of the wheel-arch outline about the static wheel centre at angle th (rad; 0 forwards, pi / 2 up):
+    the opening in the skin ("lip") or the liner behind it ("house"). See params.ARCH_LIP."""
+    a, b = (P.ARCH_LIP if which == "lip" else P.ARCH_HOUSE)[axle]
+    return apex_spec.tyre_radius("car", axle) * U.MM + a + b * abs(float(np.sin(th)))
+
+
 def arch_radius(axle: str) -> float:
-    """Wheel-arch radius (mm)."""
-    c = apex_spec.car()
-    return (apex_spec.tyre_radius("car", axle) + c["suspension"][axle]["travel_bump"]) * U.MM + P.ARCH_CLEARANCE
+    """Largest radius of the arch opening (over the top of the wheel), mm."""
+    return arch_rho(axle, np.pi / 2)
 
 
 def _arch_cutters():
+    """One prism per wheel: the lip outline over the wheel centre, straight down below it, from ARCH_INNER_Y outwards."""
     out = []
     for axle in ("front", "rear"):
         wc = apex_spec.hardpoints("car", axle)["wheel_centre"] * U.MM
-        r = arch_radius(axle)
-        for sgn in (1.0, -1.0):
-            y0 = sgn * P.ARCH_INNER_Y
-            out.append(Pos(wc[0], y0 + sgn * 250.0, wc[2]) * Rot(90, 0, 0) * Cylinder(r, 500.0))
-            # below the wheel centre the opening runs straight down (no return under the tyre)
-            out.append(U.box(wc[0] - r, wc[0] + r, min(y0, y0 + sgn * 500.0), max(y0, y0 + sgn * 500.0), -50.0, wc[2]))
+        ths = np.linspace(0.0, np.pi, ARCH_N)
+        arc = [(wc[0] + arch_rho(axle, t) * np.cos(t), P.ARCH_INNER_Y, wc[2] + arch_rho(axle, t) * np.sin(t)) for t in ths]
+        low = [(arc[-1][0], P.ARCH_INNER_Y, -50.0), (arc[0][0], P.ARCH_INNER_Y, -50.0)]
+        face = Face(Wire([spl(arc), *Polyline(arc[-1], *low, arc[0]).edges()]))
+        left = Solid.extrude(face, (0.0, 500.0, 0.0))
+        out += [left, U.mirror_y(left)]
     return out
 
 
@@ -605,7 +615,7 @@ def _side_pieces(filler: bool = True) -> dict:
             name = "bodyside"
         if name in out:
             raise RuntimeError(f"two side pieces classified as {name}: {out[name].volume:.0f} and {sdl.volume:.0f} mm^3")
-        out[name] = sdl
+        out[name] = sdl if sdl.is_valid else U.healed(sdl)     # the sill comes back from the arch cuts needing a heal
     missing = [n for n in ("wing", "sill", "door_glass", "bodyside") + (("fuel_flap",) if filler else ()) if n not in out]
     if missing:
         raise RuntimeError(f"side split did not produce {missing}; got {sorted(out)}")
@@ -632,6 +642,9 @@ def _top_panels() -> dict:
         seam = [q for q in seam_xy(-go / 2 - side_gap) if x1 - 60.0 <= q[0] <= x0 + 60.0]
         keep = _prism_xy(seam + [(x, -y) for x, y in seam[::-1]], P.SEAM_Z, 1500.0)
         out[name] = U.largest(strip(x0, x1, P.T_TOP_MIN, 2 * T_MAX - P.T_TOP_MIN) & keep)
+    slots = _bonnet_vent_slots()
+    for tool in slots + [U.mirror_y(c) for c in slots]:
+        out["bonnet"] = U.largest(out["bonnet"].cut(tool))
     return out
 
 
@@ -665,10 +678,12 @@ def _tail_pieces() -> dict:
     x_skin = x_in + P.GLASS_BOND_GAP               # the skins stop one adhesive line short of the solid fascia
     out = {"tail_panel": strip(x_cut, x_skin, ts, 2 * T_MAX - ts, gf / 2, gf / 2)}
     bumper = strip(x_cut, x_skin, 2 * T_MAX - ts, 2 * T_MAX + ts, gf / 2, gf / 2)
-    hw, zt = P.EXHAUST_CUTOUT_HALF_W, P.EXHAUST_CUTOUT_Z
-    notch = _prism_yz([(-hw, 100.0), (hw, 100.0), (hw - 60.0, zt), (-hw + 60.0, zt)], P.TAIL_SPLIT_X + 60.0, -3400.0, fillet=40.0)
-    out["rear_bumper"] = U.largest(bumper.cut(_underside_cutter(), notch))
-    fascia = U.largest(_part_loft(x_in, x_tip, 0.0).cut(notch))
+    # valance: closed under the silencer; a round hole round each tailpipe is all that is cut (the diffuser runs
+    # under the valance, not through it)
+    pipes = [Pos(-3400.0, sg * P.TAILPIPE_Y, P.TAILPIPE_Z) * Rot(0, 90, 0) * Pos(0, 0, 300.0) * Cylinder(P.TAILPIPE_HOLE_R, 600.0)
+             for sg in (1.0, -1.0)]
+    out["rear_bumper"] = U.largest(bumper.cut(_underside_cutter(), *pipes))
+    fascia = U.largest(_part_loft(x_in, x_tip, 0.0).cut(*pipes))
     band = _prism_yz(_sym(P.TAIL_BAND), -2900.0, -3400.0, fillet=16.0)
     lamp = _prism_yz(_sym(P.TAIL_LAMP), -2900.0, -3400.0, fillet=8.0)
     hwp, (z0, z1), dep, wall = P.PLATE_RECESS
@@ -946,6 +961,44 @@ def _side_mesh(bodyside: Solid) -> Solid:
     return U.largest(U.largest(_cut_each(patch, holes)).cut(bodyside))
 
 
+def _bonnet_vent_slots() -> list:
+    """Cutters of the left bank of bonnet louvres (slots across the car between the power dome and the wing crest)."""
+    (xf, xr), (yi, yo), (n, w) = P.BONNET_VENT_X, P.BONNET_VENT_Y, P.BONNET_VENT_SLOTS
+    pitch = (xf - xr - w) / (n - 1)
+    return [_prism_xy([(xf - k * pitch, yi), (xf - k * pitch, yo), (xf - k * pitch - w, yo), (xf - k * pitch - w, yi)], 300.0, 1500.0,
+                      fillet=w / 2 - 1.0) for k in range(n)]
+
+
+def _bonnet_vent_tray(bonnet: Solid) -> Solid:
+    """Dark tray bonded under the left louvres (rim against the inside of the bonnet): nothing under the bonnet shows
+    through the slots. (A real one would be ducted to the radiator exit; here it is a closed tray.)"""
+    (xf, xr), (yi, yo), _ = P.BONNET_VENT_X, P.BONNET_VENT_Y, P.BONNET_VENT_SLOTS
+    m, depth, wall = P.BONNET_VENT_TRAY
+    t_skin = apex_spec.car()["body"]["panel_thickness"] * U.MM
+    a = t_skin + P.GLASS_BOND_GAP
+    xm = (xf + xr) / 2
+    t = lambda y, grow: top_param_at_y(xm, y + grow)
+    block = _layer(xf + m + wall, xr - m - wall, t(yo, m + wall), t(yi, -m - wall), a, a + depth)
+    pocket = _layer(xf + m, xr - m, t(yo, m), t(yi, -m), a - 1.0, a + depth - wall)
+    return U.largest(U.largest(block.cut(pocket)).cut(bonnet))
+
+
+def _intake_ducts(nose: Solid) -> dict:
+    """Black ducts behind the nose intakes: the main one runs from the grille carrier to the radiator face, the two
+    outboard (brake) ducts are stubs with a closed back, so the mesh reads against a dark surface."""
+    from car.cad.ancillaries import inset_polygon
+    grow, wall, gap, x_back = P.INTAKE_DUCT
+    x0 = P.GRILLE_X[0] - gap
+    out = {}
+    for name, poly, x1, closed in (("intake_duct_main", _sym(P.INTAKE_MAIN), P.RADIATOR_FACE_X + gap, False),
+                                   ("intake_duct_L", P.INTAKE_SIDE, x_back, True)):
+        q = np.asarray(poly, float)
+        tube = _prism_yz(inset_polygon(q, -grow - wall), x0, x1, fillet=P.INTAKE_FILLET + grow)
+        bore = _prism_yz(inset_polygon(q, -grow), x0 + 1.0, x1 + (wall if closed else -1.0), fillet=P.INTAKE_FILLET + grow - wall)
+        out[name] = U.largest(U.largest(tube.cut(bore)).cut(nose))
+    return out
+
+
 def arch_lip_y(x: float, z: float) -> float:
     """Outer-skin half width where the left half section at station x first reaches height z (from the floor edge
     upwards): the y of the wheel-arch lip at that point of the arch circle."""
@@ -955,25 +1008,27 @@ def arch_lip_y(x: float, z: float) -> float:
 
 
 def _arch_liner(axle: str) -> Solid:
-    """Left wheel-arch liner: a moulded band just inside the arch radius over the upper half of the arch, from
-    ARCH_LINER_Y out to the lip (it ends inside the skin thickness, ARCH_LINER_FIT under the cut edge, bonded).
-    The rear liner also carries an inner wall (an annulus outside everything that moves with the suspension) that
-    closes the view through the arch; the front one cannot: the steered tyre sweeps that zone at full lock."""
+    """Left wheel-arch liner over the upper half of the arch. In section (y, radius): a return that follows the lip
+    radius for ARCH_LINER_RETURN inboard of the skin (it ends inside the skin thickness, ARCH_LINER_FIT under the cut
+    edge, bonded), a step out to the house radius, the house band in to ARCH_LINER_Y and there an inner wall (an
+    annulus from ARCH_LINER_WALL_R out to the band) that closes the view through the arch."""
     wc = apex_spec.hardpoints("car", axle)["wheel_centre"] * U.MM
-    r1 = arch_radius(axle) - P.ARCH_LINER_FIT
-    r0 = r1 - P.ARCH_LINER_T
-    y0 = P.ARCH_LINER_Y
-    rw = P.ARCH_LINER_WALL_R.get(axle)
+    T, W, y0 = P.ARCH_LINER_T, P.ARCH_LINER_RETURN, P.ARCH_LINER_Y
+    rw = P.ARCH_LINER_WALL_R[axle]
     ths = np.linspace(0.0, np.pi, P.ARCH_LINER_SECTIONS)
-    ye = np.array([arch_lip_y(wc[0] + arch_radius(axle) * np.cos(th), wc[2] + arch_radius(axle) * np.sin(th)) for th in ths])
+    rl = np.array([arch_rho(axle, th) for th in ths])
+    rh = np.array([arch_rho(axle, th, "house") for th in ths])
+    ye = np.array([arch_lip_y(wc[0] + r * np.cos(th), wc[2] + r * np.sin(th)) for th, r in zip(ths, rl)])
     if np.isnan(ye).any():
-        raise RuntimeError(f"{axle} arch liner: the arch circle leaves the skin")
+        raise RuntimeError(f"{axle} arch liner: the arch outline leaves the skin")
     ye = ye - P.ARCH_LINER_LIP_INSET
     b = BRepOffsetAPI_ThruSections(True, False, 1e-3)
-    for th, y1 in zip(ths, ye):
+    for th, y1, r_lip, r_house in zip(ths, ye, rl - P.ARCH_LINER_FIT, rh):
         e = np.array([np.cos(th), 0.0, np.sin(th)])
-        prof = [(y0, r0), (y1, r0), (y1, r1), (y0, r1)] if rw is None else \
-            [(y0, rw), (y0 + P.ARCH_LINER_T, rw), (y0 + P.ARCH_LINER_T, r0), (y1, r0), (y1, r1), (y0, r1)]
+        ys = y1 - W
+        r_house = max(r_house, r_lip + 2 * T)                      # the step is at least one wall high
+        prof = [(y0, rw), (y0 + T, rw), (y0 + T, r_house - T), (ys - T, r_house - T), (ys - T, r_lip - T), (y1, r_lip - T),
+                (y1, r_lip), (ys, r_lip), (ys, r_house), (y0, r_house)]
         pts = [tuple(map(float, np.array([wc[0], y, wc[2]]) + e * r)) for y, r in prof]
         b.AddWire(Wire(Polyline(*pts, close=True).edges()).wrapped)
     b.CheckCompatibility(False)
@@ -1090,6 +1145,12 @@ def _body_parts() -> list:
         out.append((f"{n}_R", U.mirror_y(sh), m))
     out.append(("fuel_flap", seat(_fuel_flap(flap_disc), ("bodyside_L",)), "grp"))
     out.append(("nose_grille", _nose_grille(skin["nose"]), "mesh"))
+    for n, sh in _intake_ducts(skin["nose"]).items():
+        out.append((n, sh, "grp_black"))
+        if n.endswith("_L"):
+            out.append((n[:-1] + "R", U.mirror_y(sh), "grp_black"))
+    tray = _bonnet_vent_tray(skin["bonnet"])
+    out += [("bonnet_vent_tray_L", tray, "grp_black"), ("bonnet_vent_tray_R", U.mirror_y(tray), "grp_black")]
     for axle, tag in (("front", "F"), ("rear", "R")):
         liner = _arch_liner(axle)
         out.append((f"arch_liner_{tag}L", liner, "hdpe"))

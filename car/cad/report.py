@@ -40,7 +40,8 @@ python -m sim.report               # spaceframe torsion (frame data are shared w
 | `car/cad/driveline.py` | Back-plate, bellhousing, 6-speed gearbox, mounts, propshaft with two UJs, LSD unit, inner CVs |
 | `car/cad/ancillaries.py` | Radiator, fan, hoses, exhaust (cat, muffler, tailpipes), fuel tank, battery, floor, pedal box |
 | `car/cad/interior.py` | Bucket seats at the H-point on rails, dash with binnacle, tunnel panels, gear lever |
-| `car/cad/body.py` | One lofted B-spline skin split into panels along shut lines, glass, clear headlamp lenses over lamp units, tail lamps, mirrors, door handles, filler flap, diffuser, panel posts to the frame |
+| `car/cad/body_lines.py` | The body surface: 13-point B-spline half sections driven by guide curves along the car (heights, widths, shoulder, glasshouse, door scallop, bonnet power dome) |
+| `car/cad/body.py` | That skin lofted and split into panels along shut lines; glass; clear headlamp lenses over lamp units with two projectors and a DRL blade; nose grille carrier with mesh and black intake ducts; bonnet louvres over dark trays; tail fascia with light band, lamp and plate recess; closed rear valance with tailpipe holes; wheel-arch openings and liners set from the swept tyre grid; mirrors, door handles, filler flap, side intake mesh, splitter, diffuser, panel posts to the frame |
 | `car/cad/assembly.py` | `parts(steer, bumps, body)`: the flat part list used by audit, build and render |
 
 Moving parts: every left-corner solid is built once at static ride height and carries a motion group (fixed,
@@ -66,6 +67,14 @@ Packaging decisions that came out of the audit (constants and reasons in `car/ca
 - **Diffuser behind the rear lower wishbones.** At full droop the wishbone swings through the height of a plate under
   it, so the diffuser starts behind the R2 pivots (`DIFFUSER_X`); its underside is on the spec ground-clearance line and
   the strakes sit between the R2-RE1 rails.
+- **Wheel arches from the sweep grid.** The arch opening and the liner behind it are polar outlines about the wheel
+  centre (`ARCH_LIP`, `ARCH_HOUSE`: tyre radius + a + b |sin theta|), fitted 15 mm or more outside the tyre envelope at
+  every steer x bump pose of the audit grid. The opening is tighter than the liner because the tyre crown swings
+  inboard of the lip at lock. Each liner has an inner wall where no pose of the tyre reaches (front: beyond r 346 mm).
+- **Rear valance.** The body underside runs down to 0.21 - 0.24 m at the tail, below the silencer; the valance is cut
+  only round the two tailpipes and the diffuser exits under it.
+- **Bonnet.** The engine's intake plenum (z 878 mm, 241 mm off the centre line) sets a wide flat-topped power dome;
+  the wing crests are held up by the 1:10 car's tyre at full bump, which shares these lines.
 - **Bonded pods are cut by the panels they sit on.** Mirror stalks, door handles, the filler flap and the lamp units
   are trimmed to a local under-skin loft and then to the panel solids, so they touch without sharing volume.
 - **Anti-roll bar drop links** stand on the lower wishbones, so the bar arms are solved for the wishbone angle at
@@ -168,7 +177,11 @@ GAPS = """## Known gaps
 - No wiring, brake lines, fuel lines, wipers or heater in the CAD.
 - The Redline engine has no cam cover or alternator model; pistons, rods and valves are hidden, not removed.
 - Headlamps are a reflector bowl with a projector sphere behind a clear lens; the tail lamps are lens sections of the
-  tail fascia with no unit behind them. No wheel-arch liners: the frame and panel posts show through the arches.
+  tail fascia with no unit behind them. The wheel-arch liners cover the upper half of each arch only: below the wheel
+  centre the frame shows between the tyre and the arch edge.
+- The bonnet louvres open into closed trays, not a duct from the radiator; the intake ducts are plain sleeves.
+- Body surfaces are single lofts with soft transitions: there are no sharp press lines beyond the shoulder crease, the
+  power-dome edges and the door scallop.
 - Door handles, the fuel filler flap and the mirrors are bonded pods on the skin, not mechanisms.
 - Swept checks use a 9 x 7 grid of poses, not a continuous sweep.
 - Rubber parts are rigid solids: the outer CV boots turn with the shaft, the rack gaiters and inner CV boots are

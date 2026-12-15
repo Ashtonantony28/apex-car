@@ -91,6 +91,8 @@ PRINT = [
     (r"^body_(headlamp|windscreen|backlight|sideglass)", "PETG clear (or vac-formed 0.5 mm PETG)", 0.12, 3, "solid", "none", "outer face up"),
     (r"^body_taillamp", "PETG translucent red", 0.12, 3, "solid", "none", "outer face up"),
     (r"^body_grille", "PETG black", 0.12, 3, "solid", "none", "flat on its back"),
+    (r"^body_tab_", "PETG red", 0.2, 3, "100 %", "none", "skin face down"),
+    (r"^body_lampbucket", "PETG silver or grey (paint the bowl dark chrome)", 0.12, 3, "solid", "none", "rim down"),
     (r"^body_mirror", "PETG red", 0.08, 2, "solid", "tree", "glass pocket up"),
     (r"^interior_tub", "PETG dark grey", 0.2, 3, "15 % gyroid", "tree under the dash top", "floor down"),
     (r"^(driver_|steering_wheel)", "PETG (paint)", 0.08, 2, "15 %", "tree", "upright"),

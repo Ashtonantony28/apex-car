@@ -11,7 +11,14 @@ CLEVIS_TAB_R = 19.0           # tab eye radius (M12 bolt + 13 mm land)
 PIVOT_BOLT_R = 6.0            # M12 pivot bolts
 
 # ---------------------------------------------------------------- body
-ARCH_CLEARANCE = 40.0         # wheel-arch radius = unloaded tyre radius + bump travel + this (audit requires >= 15)
+# Wheel-arch outlines in side view, polar about the static wheel centre (theta 0 = forwards, 90 = up):
+#   rho(theta) = unloaded tyre radius + a + b * |sin(theta)|,   straight down below the wheel centre.
+# "lip" is the opening in the skin, "house" the liner behind it. Both are set from the audit's sweep grid (every
+# steer x bump pose of the tyre envelope): the lip is >= 15 mm outside every swept tyre point within 60 mm of the
+# skin, the house >= 15 mm outside every swept point (the tyre crown at lock + bump swings inboard of the lip, so
+# the house is larger than the lip). The audit (car.cad.audit, ARCH_MIN) checks both at every pose.
+ARCH_LIP = {"front": (38.0, 38.0), "rear": (27.0, 40.0)}
+ARCH_HOUSE = {"front": (52.0, 35.0), "rear": (31.0, 42.0)}
 ARCH_INNER_Y = 560.0          # arch cut-outs start this far from the centre plane (inboard of the tyre at lock)
 BODY_LOFT_STATIONS = 60       # loft sections between the nose and tail run-outs (plus 16 clustered in them and the
 #                               feature stations of body_lines.FEATURE_STATIONS)
@@ -218,7 +225,7 @@ GEAR_KNOB_Z = 705.0           # knob centre height (a hand's reach below the whe
 
 # ---------------------------------------------------------------- body panels (mm)
 GAP_OPENING, GAP_FIXED = 3.5, 2.0     # shut-line width of opening panels (doors, bonnet, boot lid) / fixed joints
-NOSE_SPLIT_X = 455.0          # front clip joint: ahead of the front arch lip (arch front edge at x = 388)
+NOSE_SPLIT_X = 455.0          # front clip joint: ahead of the front arch lip (arch front edge at x = 346)
 SCUTTLE_X = -695.0            # bonnet rear edge = door front edge = windscreen base station
 TAIL_SPLIT_X = -2860.0        # rear clip joint: behind the rear arch lip
 SILL_Z = 265.0                # sill / door joint height
@@ -235,11 +242,11 @@ GLASS_BOND_GAP = 0.4          # bonded glass / roof joints: adhesive line (below
 PANEL_STATION_PITCH = 90.0    # loft sections of a panel are at most this far apart (the one-piece skin uses 88 mm)
 PANEL_T_STEP = 0.1            # section-parameter spacing of the points each panel arc is interpolated through
 T_SIDE_MAX, T_TOP_MIN = 10.6, 7.9   # the side / top lofts run to these fixed parameters and are then trimmed to the seam in plan
-SEAM_Z = 600.0                # the plan-view seam trim only acts above this height (the seam is always higher)
+SEAM_Z = 450.0                # the plan-view seam trim only acts above this height (the seam is always higher)
 PANEL_SLIVER_MM3 = 3000.0     # offcuts smaller than this where two shut lines cross are discarded
 NOSE_TIP_SOLID = 0.30         # the same at the nose: deeper (15 mm), because the leading edge turns under into the intake face
 CLIP_TIP_SOLID = 0.12         # the last fraction of the nose / tail run-out is a solid fascia (the skin is too steep to offset)
-SILL_JOINT_X = (-375.0, -2075.0)   # sill / door joint runs from inside the front arch to inside the rear arch
+SILL_JOINT_X = (-330.0, -2120.0)   # sill / door joint runs from inside the front arch to inside the rear arch
 BODY_PAD_R = 9.0              # ball pad on the end of a panel post, bonded to the inner skin
 BODY_SIDED = ("wing", "door", "sill", "bodyside")
 TAIL_SPLIT_T = 4.35           # tail panel (ducktail) above / rear bumper below: section parameter of the joint (z ~ 620)
@@ -256,9 +263,16 @@ GRILLE_X = (744.0, 748.0)     # nose grille carrier: a moulded bulkhead plate ac
 GRILLE_Z_MAX = 372.0          # top edge of the grille carrier (below the leading-edge fascia)
 MESH_HOLE, MESH_PITCH = 15.0, 21.0   # grille mesh: diamond hole across flats / diagonal pitch (6 mm bars)
 MESH_T = 4.0                  # moulded mesh thickness
+RADIATOR_FACE_X = 566.0       # front face of the radiator core (car.cad.ancillaries; checked by the audit's contact graph)
+INTAKE_DUCT = (14.0, 2.0, 0.5, 640.0)   # black duct behind each nose intake: outline grown by, wall, end gap to the grille
+#                                         carrier / radiator face, and the closed back of the two side (brake) ducts (x)
+BONNET_VENT_X = (330.0, 180.0)   # bonnet heat-extraction louvres each side of the power dome: front / rear station
+BONNET_VENT_Y = (430.0, 560.0)   # inboard / outboard edge
+BONNET_VENT_SLOTS = (4, 18.0)    # slots across the car, each this long (x)
+BONNET_VENT_TRAY = (14.0, 24.0, 2.0)   # dark tray bonded under the louvres: margin round the slots, depth, wall
 SIDE_INTAKE = ((-1882.0, 485.0), (-1992.0, 520.0), (-1972.0, 705.0), (-1882.0, 672.0))   # (x, z) on the scallop's return wall
 #                               ahead of the rear arch (rear-brake / oil-cooler duct)
-EXHAUST_CUTOUT_HALF_W, EXHAUST_CUTOUT_Z = 500.0, 452.0   # rear valance cut-out: diffuser exit and the two tailpipes
+TAILPIPE_HOLE_R = 42.0        # round cut-out in the valance round each tailpipe (pipe radius 30 + 12 running clearance)
 # Headlamp lens outline on the nose as (x, t): a slim blade that follows the wing crest (t = 7) back from the leading
 # edge, swept back at its outer rear corner. Rounded in (x, HEADLAMP_T_MM x t) space.
 HEADLAMP_LOOP = ((474.0, 7.02), (522.0, 8.50), (752.0, 8.12), (792.0, 7.74), (742.0, 7.22))
@@ -275,7 +289,7 @@ TAIL_LAMP = ((0.0, 766.0), (330.0, 766.0), (352.0, 754.0), (552.0, 754.0), (570.
 #                               red lens: a slim strip across the car that thickens into the lamp clusters at each end
 PLATE_RECESS = (260.0, (520.0, 640.0), 14.0, 3.0)   # number plate: half width, z range, recess depth, tray wall
 MIRROR_FOOT, MIRROR_HEAD = (-800.0, 690.0, 890.0), (-812.0, 852.0, 946.0)   # stalk root inside the door skin, head centre
-DIFFUSER_X, DIFFUSER_Z, DIFFUSER_HALF_W = (-2690.0, -3185.0), (120.0, 250.0), 560.0   # underside on the spec ground clearance;
+DIFFUSER_X, DIFFUSER_Z, DIFFUSER_HALF_W = (-2690.0, -3185.0), (120.0, 215.0), 560.0   # underside on the spec ground clearance;
 #                               front edge behind the rear lower wishbone (rear leg, bush housing and tabs reach x -2671): at
 #                               full droop the wishbone swings down through the height of a plate under it (extreme-pose audit)
 DIFFUSER_FIN_Y, DIFFUSER_FIN_H = (165.0, 420.0), 70.0   # strake stations (clear of the R2-RE1 rails at y 250) and exit height
@@ -286,8 +300,11 @@ ARCH_LINER_T, ARCH_LINER_FIT = 2.0, 0.3     # wheel-arch liner wall, and its fit
 ARCH_LINER_Y = 580.0          # liner inner edge from the centre plane (outboard of the damper tops and their clevis tabs)
 ARCH_LINER_LIP_INSET = 1.0    # the liner ends this far inside the outer skin surface (within the 2.5 mm skin)
 ARCH_LINER_SECTIONS = 37      # loft sections over the upper half of the arch (every 5 deg)
-ARCH_LINER_WALL_R = {"rear": 300.0}   # inner wall of the rear liner: annulus from this radius (coil-over, arms, links and
-#                               half-shaft all pass inside r 255 at y 580 over the travel) out to the liner band
+ARCH_LINER_RETURN = 20.0      # the liner follows the lip this far inboard of the skin, then steps out to the house radius
+ARCH_LINER_WALL_R = {"front": 346.0, "rear": 300.0}   # inner wall of the liner (closes the view through the arch): an
+#                               annulus at y ARCH_LINER_Y from this radius out to the house. Rear: coil-over, arms, links and
+#                               half-shaft all pass inside r 255 there. Front: no swept tyre point beyond r 340 comes
+#                               inboard of y 604 at any steer x bump pose, and the damper top stays inside r 326
 DOOR_HANDLE_AT, DOOR_HANDLE_SEMI = (-1740.0, 900.0, 800.0), (70.0, 24.0, 24.0)   # aim point near the skin; recess semi-axes (x, across) and depth
 DOOR_HANDLE_BLADE = (62.0, 9.0, 7.0)   # flush pull blade across the top of the recess: half length, half height, thickness
 FILLER_AT, FILLER_R, FILLER_PROUD = (-2185.0, 900.0, 830.0), 62.0, 3.0           # fuel filler flap on the rear quarter, over the tank

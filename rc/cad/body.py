@@ -40,7 +40,7 @@ HEAD_GAP = 0.02            # joint screw heads sit on the convex skin itself (a 
 SCALE = 0.1
 # Bump when car/cad/body_lines.py or the car params this file reads change: rc.cad.assembly's body cache key hashes
 # rc/cad/*.py and car/cad/body.py only (tests/test_rc_cad_board.py checks this against lines_hash()).
-LINES_REV = "00f4d471c7"
+LINES_REV = "21678efaa5"
 
 RC_STATIONS = 120          # loft stations between the nose and tail run-outs, outer and inner skin alike (the car's 60 left
 #                            the two lofts up to 0.15 mm apart from their sections where the skin turns quickly along x:
@@ -48,14 +48,17 @@ RC_STATIONS = 120          # loft stations between the nose and tail run-outs, o
 N_HALF = 121               # samples per half section of the inner skin (uniform in the section parameter)
 T_FLOOR = 2.15             # floor opening edge: section parameter just outboard of the floor edge (t = 2), where the
 #                            car's own floor opening (widest line - UNDERSIDE_INSET) runs
-CUT_OUT, CUT_IN = 2.5, 0.9 # normal cutters reach this far outside the skin / inside the inner skin (mm)
-ARCH_MARGIN = 0.3          # arch radius beyond the swept tyre envelope (itself BODY_ARCH_CLEAR off the tyre)
+CUT_OUT, CUT_IN = 0.8, 0.9 # normal cutters reach this far outside the skin / inside the inner skin (mm): the audit boxes the
+#                            poles of the cut faces, which run the cutter's full reach (2.5 read 0.97 % long, 0.99 % tall)
+ARCH_MARGIN = 0.9          # arch radius beyond the swept tyre envelope (itself BODY_ARCH_CLEAR off the tyre): the cut
+#                            walls follow the skin normal, which leans under the wing shoulder, so the inner edge of the
+#                            lip lies up to 0.5 mm inside the side-view outline there
 ARCH_T = (2.5, 7.4)        # section-parameter range the arch outline lives in (sill to wing crest)
 # Joints (car x, mm): behind the front arch, ahead of the scuttle; on the door's rear shut line, between the side
 # glass and the side intake. Sections 142 / 126 / 137 mm long (bed 220).
 JOINT_X = (-600.0, -1856.0)
 JOINT_LIP = (5.0, 10.0)    # splice tab reach behind / ahead of a joint plane (the screw sits mid-way along the front reach)
-JOINT_T = ((3.3, 9.3), (3.3, 11.0))   # section parameters of the two tabs / screws a side at each joint: low on the body
+JOINT_T = ((3.3, 8.5), (3.3, 11.0))   # section parameters of the two tabs / screws a side at each joint: low on the body
 #                            side, and on the bonnet / roof (gently curved skin clear of the shoulder crease and scallop)
 TAB_FIT = 0.06             # glue line between a splice tab and the inner skins of the two sections (< TOUCH_TOL)
 TAB_W = 11.0               # tab width along the section
@@ -134,9 +137,9 @@ def _mirror(s):
 N_OUTER = 121              # samples per half section of the outer skin (144 round the section)
 
 
-TOWER_CLEAR = 1.0          # inner skin over the front tower bridge: at least this far above it (mm)
+TOWER_CLEAR = 0.6          # inner skin over the front tower bridge: at least this far above it (mm)
 BLISTER_SOFT = 0.8         # blend length (mm) where the lifted skin meets the car's own (a soft maximum, no crease)
-BLISTER_X = (20.5, 39.5)   # the lift is full up to the front edge of the bridge and gone by here: the headlamp bucket
+BLISTER_X = (20.5, 27.0)   # the lift is full up to the front edge of the bridge and gone by here: the headlamp bucket
 #                            starts at x = 40.6 and the lamp cutters follow the car's own skin
 BLISTER_Y = (55.0, 70.0)   # full inside the bridge's half width (52 mm) + margin, gone before the wing flank
 BLISTER_Z_MIN = 50.0       # only the bonnet side of a section is lifted (the floor and arch points lie below this)
@@ -144,8 +147,8 @@ BLISTER_Z_MIN = 50.0       # only the bonnet side of a section is lifted (the fl
 
 def _blister(x: float, yz_in: np.ndarray, pts: np.ndarray) -> np.ndarray:
     """Section points `pts` (y, z in 1:10 mm) at car station x (m) with the bonnet lifted clear of the front shock
-    tower bridge. The styled car's bonnet falls to the nose sooner than the 1:10 chassis allows: the bridge the
-    front body posts stand on is 5.7 mm above the car's inner skin at its front edge. The lift is a function of
+    tower bridge. The car's bonnet line (body_lines zt / bg at s 0.105 - 0.2025) is drawn to clear the bridge the
+    front body posts stand on, so the lift is a guard of under 0.4 mm, not a visible lump. It is a function of
     (x, y) only, the same for the outer and the inner skin: soft maximum of the car's inner skin `yz_in` and the
     bridge top + TOWER_CLEAR, windowed by BLISTER_X / BLISTER_Y. It is an RC-only departure from the car's lines."""
     xm = x * SCALE * PR.MM
@@ -184,12 +187,9 @@ def _outer_wire(x: float) -> Wire:
     return Wire([CB.spl([(x * k, q[0], q[1]) for q in sec], periodic=True)])
 
 
-WALL_EXTRA = ((-800.0, -100.0, 0.15, 60.0),    # (car x from, to, extra wall mm, ramp car mm): the bonnet's rise into the cowl
-              (170.0, 380.0, 0.55, 40.0))      # ahead of the tower blister both skins are lifted by the same amount, so
-#                             the wall across the slope down to the nose is thinner by the cosine of that slope (it
-#                             ends before the lamp bucket at x = 40.6 mm, which is built on a BODY_WALL skin)
-#                             and the scuttle crease turn so fast along x that the two lofts, each a spline through
-#                             stations 3.4 mm apart, come out 0.1 - 0.2 mm closer than the offset they are lofted from
+WALL_EXTRA = ((-800.0, -100.0, 0.15, 60.0),   # (car x from, to, extra wall mm, ramp car mm): the bonnet's rise into the cowl
+              (130.0, 420.0, 0.2, 40.0))      # the bonnet's steep rise behind the nose (1.17 without; 0.55 here pinched
+#                                               the wing crest's sharper crease to 1.0)
 NOSE_EXTRA = (0.5, 9.0)     # extra wall at the nose tip, fading out over the last 9 mm: the run-out turns through 90 deg
 #                             in 5 mm and the wall over the top of the nose face came out 0.5 - 1.0 mm
 TAIL_EXTRA = (0.22, 8.0)    # extra wall in the tail run-out (the last 8 mm): the offset of the crisp cut-off edge, resliced
@@ -446,7 +446,7 @@ def arch_geometry() -> dict:
     th = np.linspace(0.0, np.pi, ARCH_N)
     for axle, cn in (("front", "FL"), ("rear", "RL")):
         wc = S.hardpoints("car", axle)["wheel_centre"] * PR.MM * SCALE
-        r = np.full(ARCH_N, CB.arch_radius(axle) * SCALE)
+        r = np.array([CB.arch_rho(axle, t) for t in th]) * SCALE      # the car's lip outline at 1:10
         z_lo = CB.skin_point(wc[0] / SCALE, T_FLOOR)[0][2] * SCALE + 3.0       # above the floor edge
         for c, s in sweeps:
             if c != cn:
@@ -459,10 +459,9 @@ def arch_geometry() -> dict:
             dx, dz = v[:, 0] - wc[0], np.maximum(v[:, 2] - wc[2], 0.0)
             idx = np.clip(np.round(np.arctan2(dz, dx) / np.pi * (ARCH_N - 1)).astype(int), 0, ARCH_N - 1)
             np.maximum.at(r, idx, np.hypot(dx, dz) + ARCH_MARGIN)
-        # smallest ellipse of the samples' aspect (half width a at the wheel-centre height, height b) that holds them all
-        a, b = float((r * np.abs(np.cos(th))).max()), float((r * np.sin(th)).max())
-        ell = a * b / np.hypot(b * np.cos(th), a * np.sin(th))
-        r = ell * float((r / ell).max())
+        # the car's own outline form, a + b |sin theta| with the car's b, raised until it holds every sample
+        b = (CB.arch_rho(axle, np.pi / 2) - CB.arch_rho(axle, 0.0)) * SCALE
+        r = float((r - b * np.sin(th)).max()) + b * np.sin(th)
         out[axle] = (float(wc[0]), float(wc[2]), r)
     return out
 
